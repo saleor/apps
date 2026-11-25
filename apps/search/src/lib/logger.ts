@@ -8,25 +8,28 @@ if (env.NODE_ENV !== "production") {
   attachLoggerConsoleTransport(rootLogger);
 }
 
+/*
+ * Awaited, not `.then()`: tslog copies the transport list into a sub-logger when it's created, so
+ * every `createLogger` call that ran before the transports were attached logged nothing on Vercel.
+ * Top-level await makes importers of this module wait until they are attached.
+ */
 if (typeof window === "undefined") {
-  /**
-   * Dynamic imports to prevent node-specific code from being bundled for the browser
-   */
-  Promise.all([
+  // Dynamic imports keep node-specific code out of the browser bundle
+  const [transports, packageJson, { loggerContext }] = await Promise.all([
     import("@saleor/apps-logger/node"),
     import("../../package.json"),
     import("./logger-context"),
-  ]).then(([transports, packageJson, loggerContextModule]) => {
-    transports.attachLoggerSentryTransport(rootLogger);
+  ]);
 
-    if (env.NODE_ENV === "production") {
-      transports.attachLoggerVercelRuntimeTransport(
-        rootLogger,
-        packageJson.default.version,
-        loggerContextModule.loggerContext,
-      );
-    }
-  });
+  transports.attachLoggerSentryTransport(rootLogger);
+
+  if (env.NODE_ENV === "production") {
+    transports.attachLoggerVercelRuntimeTransport(
+      rootLogger,
+      packageJson.default.version,
+      loggerContext,
+    );
+  }
 }
 
 export const createLogger = (name: string, params?: Record<string, unknown>) =>

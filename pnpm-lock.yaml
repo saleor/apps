@@ -82,8 +82,8 @@ catalogs:
       specifier: 1.62.1
       version: 1.62.1
     '@saleor/app-sdk':
-      specifier: 1.16.0
-      version: 1.16.0
+      specifier: 1.18.1
+      version: 1.18.1
     '@saleor/macaw-ui':
       specifier: 3.1.0
       version: 3.1.0
@@ -262,7 +262,7 @@ importers:
         version: 16.3.8(eslint@9.23.0(jiti@2.7.0))
       '@saleor/app-sdk':
         specifier: 'catalog:'
-        version: 1.16.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        version: 1.18.1(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@stylistic/eslint-plugin':
         specifier: 4.2.0
         version: 4.2.0(eslint@9.23.0(jiti@2.7.0))(typescript@5.8.2)
@@ -323,6 +323,12 @@ importers:
       '@saleor/apps-shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@saleor/apps-ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -338,6 +344,9 @@ importers:
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
+      lucide-react:
+        specifier: 'catalog:'
+        version: 0.536.0(react@18.2.0)
       neverthrow:
         specifier: 'catalog:'
         version: 8.1.1
@@ -465,6 +474,9 @@ importers:
       '@saleor/apps-ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -483,6 +495,9 @@ importers:
       '@vercel/otel':
         specifier: 'catalog:'
         version: 1.10.1(@opentelemetry/api-logs@0.57.2)(@opentelemetry/api@1.9.1)(@opentelemetry/instrumentation@0.57.2(@opentelemetry/api@1.9.1))(@opentelemetry/resources@1.30.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-logs@0.57.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-metrics@1.30.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.30.1(@opentelemetry/api@1.9.1))
+      clsx:
+        specifier: 'catalog:'
+        version: 1.2.1
       dotenv:
         specifier: 'catalog:'
         version: 16.3.1
@@ -631,6 +646,9 @@ importers:
       '@saleor/apps-ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -679,6 +697,9 @@ importers:
       avatax:
         specifier: 26.3.2
         version: 26.3.2
+      clsx:
+        specifier: 'catalog:'
+        version: 1.2.1
       decimal.js-light:
         specifier: 'catalog:'
         version: 2.5.1
@@ -890,6 +911,9 @@ importers:
       '@saleor/apps-ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -1098,6 +1122,12 @@ importers:
       '@saleor/apps-shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@saleor/apps-ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -1249,6 +1279,12 @@ importers:
       '@saleor/apps-shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@saleor/apps-ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -1261,6 +1297,9 @@ importers:
       graphql:
         specifier: 'catalog:'
         version: 16.7.1
+      lucide-react:
+        specifier: 'catalog:'
+        version: 0.536.0(react@18.2.0)
       next:
         specifier: 'catalog:'
         version: 16.4.5(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.1.0)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -1319,6 +1358,9 @@ importers:
       '@saleor/apps-shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/macaw-ui':
         specifier: 'catalog:'
         version: 3.1.0(@types/react-dom@18.2.5)(@types/react@18.3.22)(@vanilla-extract/css@1.21.3)(lucide-react@0.536.0(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -1633,6 +1675,9 @@ importers:
       '@saleor/apps-ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/dynamo-config-repository':
         specifier: workspace:*
         version: link:../../packages/dynamo-config-repository
@@ -1678,6 +1723,9 @@ importers:
       '@vercel/otel':
         specifier: 'catalog:'
         version: 1.10.1(@opentelemetry/api-logs@0.57.2)(@opentelemetry/api@1.9.1)(@opentelemetry/instrumentation@0.57.2(@opentelemetry/api@1.9.1))(@opentelemetry/resources@1.30.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-logs@0.57.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-metrics@1.30.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.30.1(@opentelemetry/api@1.9.1))
+      clsx:
+        specifier: 'catalog:'
+        version: 1.2.1
       dynamodb-toolbox:
         specifier: 'catalog:'
         version: 2.8.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))
@@ -2309,9 +2357,6 @@ importers:
       '@aws-sdk/util-dynamodb':
         specifier: 'catalog:'
         version: 3.996.2(@aws-sdk/client-dynamodb@3.1004.0)
-      '@hookform/resolvers':
-        specifier: 'catalog:'
-        version: 3.3.1(react-hook-form@7.43.9(react@18.2.0))(zod@3.24.1)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.9.1
@@ -2354,6 +2399,9 @@ importers:
       '@saleor/apps-ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@saleor/apps-ui-next':
+        specifier: workspace:*
+        version: link:../../packages/ui-next
       '@saleor/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -2372,9 +2420,6 @@ importers:
       '@saleor/webhook-utils':
         specifier: workspace:*
         version: link:../../packages/webhook-utils
-      '@sentry/cli':
-        specifier: 'catalog:'
-        version: 1.77.3
       '@sentry/nextjs':
         specifier: 'catalog:'
         version: 10.74.0(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.57.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.30.1(@opentelemetry/api@1.9.1))(next@16.4.5(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.1.0)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react@18.2.0)(webpack@5.89.0(lightningcss@1.30.2))
@@ -2408,9 +2453,6 @@ importers:
       clsx:
         specifier: 'catalog:'
         version: 1.2.1
-      debug:
-        specifier: 4.3.4
-        version: 4.3.4
       dotenv:
         specifier: 'catalog:'
         version: 16.3.1
@@ -2426,6 +2468,9 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 0.536.0(react@18.2.0)
+      neverthrow:
+        specifier: 'catalog:'
+        version: 8.1.1
       next:
         specifier: 'catalog:'
         version: 16.4.5(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.1.0)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -2435,9 +2480,6 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 18.2.0(react@18.2.0)
-      react-helmet:
-        specifier: 6.1.0
-        version: 6.1.0(react@18.2.0)
       react-hook-form:
         specifier: 'catalog:'
         version: 7.43.9(react@18.2.0)
@@ -2448,15 +2490,12 @@ importers:
         specifier: 'catalog:'
         version: 3.24.1
     devDependencies:
+      '@graphql-codegen/add':
+        specifier: 5.0.2
+        version: 5.0.2(graphql@16.7.1)
       '@graphql-codegen/cli':
         specifier: 'catalog:'
         version: 5.0.2(@types/node@24.1.0)(enquirer@2.4.1)(graphql@16.7.1)(typescript@5.8.2)
-      '@graphql-codegen/introspection':
-        specifier: 'catalog:'
-        version: 4.0.3(graphql@16.7.1)
-      '@graphql-codegen/schema-ast':
-        specifier: 4.0.2
-        version: 4.0.2(graphql@16.7.1)
       '@graphql-codegen/typed-document-node':
         specifier: 'catalog:'
         version: 5.0.5(graphql@16.7.1)
@@ -2469,6 +2508,9 @@ importers:
       '@graphql-typed-document-node/core':
         specifier: 'catalog:'
         version: 3.2.0(graphql@16.7.1)
+      '@saleor/e2e-saleor':
+        specifier: workspace:*
+        version: link:../../packages/e2e-saleor
       '@saleor/typescript-config-apps':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -2499,9 +2541,6 @@ importers:
       graphql-config:
         specifier: 5.0.3
         version: 5.0.3(@types/node@24.1.0)(graphql@16.7.1)(typescript@5.8.2)
-      node-mocks-http:
-        specifier: 'catalog:'
-        version: 1.16.1(@types/express@5.0.6)(@types/node@24.1.0)
       tsx:
         specifier: 'catalog:'
         version: 4.19.3
@@ -3285,7 +3324,7 @@ importers:
         version: 3.2.0(graphql@16.7.1)
       '@saleor/app-sdk':
         specifier: 'catalog:'
-        version: 1.16.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        version: 1.18.1(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@saleor/apps-logger':
         specifier: workspace:*
         version: link:../logger
@@ -3321,7 +3360,7 @@ importers:
     dependencies:
       '@saleor/app-sdk':
         specifier: 'catalog:'
-        version: 1.16.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        version: 1.18.1(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@saleor/errors':
         specifier: workspace:*
         version: link:../errors
@@ -3464,6 +3503,34 @@ importers:
         specifier: 3.1.1
         version: 3.1.1(@types/debug@4.1.12)(@types/node@26.5.1)(jiti@2.7.0)(jsdom@20.0.3)(lightningcss@1.30.2)(msw@2.10.2(@types/node@26.5.1)(typescript@5.8.2))(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1)
 
+  packages/e2e-saleor:
+    dependencies:
+      '@aws-sdk/client-dynamodb':
+        specifier: 'catalog:'
+        version: 3.1004.0
+    devDependencies:
+      '@saleor/typescript-config-apps':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.1.0
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 3.1.1(vitest@3.1.1(@types/debug@4.1.12)(@types/node@24.1.0)(jiti@2.7.0)(jsdom@20.0.3)(lightningcss@1.30.2)(msw@2.10.2(@types/node@24.1.0)(typescript@5.8.2))(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1))
+      tsx:
+        specifier: 'catalog:'
+        version: 4.19.3
+      typescript:
+        specifier: 'catalog:'
+        version: 5.8.2
+      vite:
+        specifier: 'catalog:'
+        version: 6.2.4(@types/node@24.1.0)(jiti@2.7.0)(lightningcss@1.30.2)(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 3.1.1(@types/debug@4.1.12)(@types/node@24.1.0)(jiti@2.7.0)(jsdom@20.0.3)(lightningcss@1.30.2)(msw@2.10.2(@types/node@24.1.0)(typescript@5.8.2))(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1)
+
   packages/errors:
     dependencies:
       zod-validation-error:
@@ -3494,6 +3561,28 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 3.24.1
+
+  packages/feature-flags:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 3.24.1
+    devDependencies:
+      '@saleor/typescript-config-apps':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 3.1.1(vitest@3.1.1(@types/debug@4.1.12)(@types/node@26.5.1)(jiti@2.7.0)(jsdom@20.0.3)(lightningcss@1.30.2)(msw@2.10.2(@types/node@26.5.1)(typescript@5.8.2))(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1))
+      typescript:
+        specifier: 'catalog:'
+        version: 5.8.2
+      vite:
+        specifier: 'catalog:'
+        version: 6.2.4(@types/node@26.5.1)(jiti@2.7.0)(lightningcss@1.30.2)(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 3.1.1(@types/debug@4.1.12)(@types/node@26.5.1)(jiti@2.7.0)(jsdom@20.0.3)(lightningcss@1.30.2)(msw@2.10.2(@types/node@26.5.1)(typescript@5.8.2))(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1)
 
   packages/handlebars:
     devDependencies:
@@ -3703,6 +3792,9 @@ importers:
       '@urql/exchange-auth':
         specifier: 2.1.4
         version: 2.1.4(graphql@16.7.1)
+      neverthrow:
+        specifier: 'catalog:'
+        version: 8.1.1
       semver:
         specifier: 'catalog:'
         version: 7.7.4
@@ -3818,7 +3910,7 @@ importers:
     devDependencies:
       '@saleor/app-sdk':
         specifier: 'catalog:'
-        version: 1.16.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.14.2)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        version: 1.18.1(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.14.2)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@saleor/typescript-config-apps':
         specifier: workspace:*
         version: link:../typescript-config
@@ -7360,8 +7452,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@saleor/app-sdk@1.16.0':
-    resolution: {integrity: sha512-wYC5aLEDwEZmBgB3ZrhNMPgSd0bMYLju7ePnsYFW1PQO87S2RtHaSNxRM1gI/ozRl49nLedzdCXp1y87QY4oSQ==}
+  '@saleor/app-sdk@1.18.1':
+    resolution: {integrity: sha512-X5fhI10fV2a73saF7sqwn5qTp4fFihR+PFx2Raps2P9vt7R7tchQ98q5GYBUlNWwUMNC8ZmUFuaGDRaD42VJaQ==}
     peerDependencies:
       '@aws-sdk/client-dynamodb': ^3.848.0
       '@aws-sdk/lib-dynamodb': ^3.850.0
@@ -9176,15 +9268,6 @@ packages:
 
   debug@3.1.0:
     resolution: {integrity: sha512-OX8XqP7/1a9cqkxYw2yXss15f26NKWBpDXQd0/uK/KPqdQhxbPa994hnzjcE2VqQpDslf55723cKPUOGSmMY3g==}
-    peerDependencies:
-      supports-color: '*'
-    peerDependenciesMeta:
-      supports-color:
-        optional: true
-
-  debug@4.3.4:
-    resolution: {integrity: sha512-PRWFHuSU3eDtQJPvnNY7Jcket1j0t5OuOsFzPPzsekD52Zl8qUfFIPEiswXqIvHWGVHOgX+7G/vCNNhehwxfkQ==}
-    engines: {node: '>=6.0'}
     peerDependencies:
       supports-color: '*'
     peerDependenciesMeta:
@@ -11300,9 +11383,6 @@ packages:
 
   ms@2.0.0:
     resolution: {integrity: sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A==}
-
-  ms@2.1.2:
-    resolution: {integrity: sha512-sGkPx+VjMtmA6MX27oA4FBFELFCZZ4S4XqeGOXCv68tT+jb3vk/RyaKWP0PTKyWtmLSM0b+adUTEvbs1PEaH2w==}
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
@@ -14628,7 +14708,7 @@ snapshots:
       '@babel/types': 7.28.6
       '@jridgewell/remapping': 2.3.5
       convert-source-map: 2.0.0
-      debug: 4.3.4
+      debug: 4.4.3
       gensync: 1.0.0-beta.2
       json5: 2.2.3
       semver: 6.3.1
@@ -14931,7 +15011,7 @@ snapshots:
       '@babel/parser': 7.28.6
       '@babel/template': 7.28.6
       '@babel/types': 7.28.6
-      debug: 4.3.4
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -15422,7 +15502,7 @@ snapshots:
   '@eslint/config-array@0.19.2':
     dependencies:
       '@eslint/object-schema': 2.1.7
-      debug: 4.3.4
+      debug: 4.4.3
       minimatch: 3.1.5
     transitivePeerDependencies:
       - supports-color
@@ -15440,7 +15520,7 @@ snapshots:
   '@eslint/eslintrc@3.3.7':
     dependencies:
       ajv: 6.15.0
-      debug: 4.3.4
+      debug: 4.4.3
       espree: 10.4.0
       globals: 14.0.0
       ignore: 5.3.2
@@ -16030,7 +16110,7 @@ snapshots:
       '@types/json-stable-stringify': 1.0.36
       '@whatwg-node/fetch': 0.9.16
       chalk: 4.1.2
-      debug: 4.3.4
+      debug: 4.4.3
       dotenv: 16.3.1
       graphql: 16.7.1
       graphql-request: 6.1.0(graphql@16.7.1)
@@ -16058,7 +16138,7 @@ snapshots:
       '@types/json-stable-stringify': 1.0.36
       '@whatwg-node/fetch': 0.9.16
       chalk: 4.1.2
-      debug: 4.3.4
+      debug: 4.4.3
       dotenv: 16.3.1
       graphql: 16.7.1
       graphql-request: 6.1.0(graphql@16.7.1)
@@ -17567,7 +17647,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.64.2':
     optional: true
 
-  '@saleor/app-sdk@1.16.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.14.2)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)':
+  '@saleor/app-sdk@1.18.1(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.14.2)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)':
     dependencies:
       '@opentelemetry/api': 1.9.0
       '@opentelemetry/semantic-conventions': 1.30.0
@@ -17585,7 +17665,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@saleor/app-sdk@1.16.0(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)':
+  '@saleor/app-sdk@1.18.1(@aws-sdk/client-dynamodb@3.1004.0)(@aws-sdk/lib-dynamodb@3.1004.0(@aws-sdk/client-dynamodb@3.1004.0))(@aws-sdk/util-dynamodb@3.996.2(@aws-sdk/client-dynamodb@3.1004.0))(graphql@16.7.1)(next@16.4.5(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@26.5.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)':
     dependencies:
       '@opentelemetry/api': 1.9.0
       '@opentelemetry/semantic-conventions': 1.30.0
@@ -18912,7 +18992,7 @@ snapshots:
 
   agent-base@6.0.2:
     dependencies:
-      debug: 4.3.4
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -19973,10 +20053,6 @@ snapshots:
     dependencies:
       ms: 2.0.0
 
-  debug@4.3.4:
-    dependencies:
-      ms: 2.1.2
-
   debug@4.4.0:
     dependencies:
       ms: 2.1.3
@@ -20460,7 +20536,7 @@ snapshots:
       ajv: 6.15.0
       chalk: 4.1.2
       cross-spawn: 7.0.6
-      debug: 4.3.4
+      debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
       eslint-visitor-keys: 4.2.1
@@ -21242,28 +21318,28 @@ snapshots:
     dependencies:
       '@tootallnate/once': 2.0.1
       agent-base: 6.0.2
-      debug: 4.3.4
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
   http-proxy-agent@7.0.2:
     dependencies:
       agent-base: 7.1.4
-      debug: 4.3.4
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
   https-proxy-agent@5.0.1:
     dependencies:
       agent-base: 6.0.2
-      debug: 4.3.4
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
   https-proxy-agent@7.0.6:
     dependencies:
       agent-base: 7.1.4
-      debug: 4.3.4
+      debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
 
@@ -21602,7 +21678,7 @@ snapshots:
   istanbul-lib-source-maps@5.0.6:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
-      debug: 4.3.4
+      debug: 4.4.3
       istanbul-lib-coverage: 3.2.2
     transitivePeerDependencies:
       - supports-color
@@ -22496,8 +22572,6 @@ snapshots:
   mrmime@2.0.1: {}
 
   ms@2.0.0: {}
-
-  ms@2.1.2: {}
 
   ms@2.1.3: {}
 
@@ -24527,7 +24601,7 @@ snapshots:
 
   vite-tsconfig-paths@5.1.4(typescript@5.8.2)(vite@6.2.4(@types/node@24.1.0)(jiti@2.7.0)(lightningcss@1.30.2)(terser@5.51.2)(tsx@4.19.3)(yaml@2.9.1)):
     dependencies:
-      debug: 4.3.4
+      debug: 4.4.3
       globrex: 0.1.2
       tsconfck: 3.1.5(typescript@5.8.2)
     optionalDependencies:

@@ -2,14 +2,8 @@ subscription ProductUpdated {
   event {
     __typename
     ... on ProductUpdated {
-      version
       __typename
       product {
-        ...ProductWebhookPayload
-      }
-    }
-    recipient {
-      webhooks {
         id
       }
     }

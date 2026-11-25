@@ -1,5 +1,8 @@
 import { TextLink } from "@saleor/apps-ui";
+import { Callout } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
+
+import styles from "./run-state.module.css";
 
 export type Failure = {
   id: string;
@@ -36,8 +39,8 @@ export const RunProgress = ({ run, label }: { run: RunState; label: string }) =>
 
   return (
     <Box display="flex" flexDirection="column" gap={1} width="100%">
-      <progress value={run.done} max={run.total} aria-label={label} style={{ width: "100%" }} />
-      <Text size={2}>{`${run.done} / ${run.total}`}</Text>
+      <progress className={styles.progress} value={run.done} max={run.total} aria-label={label} />
+      <Text size={1} color="default2">{`${run.done} of ${run.total}`}</Text>
     </Box>
   );
 };
@@ -47,24 +50,29 @@ export const RunResult = ({ run }: { run: RunState }) => {
     return null;
   }
 
+  if (run.failures.length === 0) {
+    return (
+      <Text size={2} color="success1">
+        {run.finishedSummary}
+      </Text>
+    );
+  }
+
   return (
-    <Box display="flex" flexDirection="column" gap={1}>
-      <Text color={run.failures.length ? "critical1" : "default1"}>{run.finishedSummary}</Text>
-      {run.failures.length > 0 && (
-        <Box as="ul" margin={0} display="flex" flexDirection="column" gap={0.5}>
-          {run.failures.map((failure) => (
-            <li key={failure.id}>
-              {failure.dashboardPath ? (
-                <TextLink href={failure.dashboardPath} newTab>
-                  {failure.label}
-                </TextLink>
-              ) : (
-                <Text>{failure.label}</Text>
-              )}
-            </li>
-          ))}
-        </Box>
-      )}
-    </Box>
+    <Callout type="error" title={run.finishedSummary}>
+      <Box as="ul" className={styles.failures}>
+        {run.failures.map((failure) => (
+          <li key={failure.id}>
+            {failure.dashboardPath ? (
+              <TextLink href={failure.dashboardPath} newTab>
+                {failure.label}
+              </TextLink>
+            ) : (
+              failure.label
+            )}
+          </li>
+        ))}
+      </Box>
+    </Callout>
   );
 };

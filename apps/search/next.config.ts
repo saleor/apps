@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "@saleor/apps-otel",
     "@saleor/apps-logger",
     "@saleor/apps-ui",
+    "@saleor/apps-ui-next",
     "@saleor/webhook-utils",
     "@saleor/react-hook-form-macaw",
   ],

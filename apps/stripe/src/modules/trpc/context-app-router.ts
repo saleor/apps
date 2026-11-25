@@ -11,6 +11,7 @@ export const createTrpcContextAppRouter = async ({ req }: FetchCreateContextFnOp
     token: req.headers.get(SALEOR_AUTHORIZATION_BEARER_HEADER) as string | undefined,
     saleorApiUrl: req.headers.get(SALEOR_API_URL_HEADER) as string | undefined,
     appId: undefined as undefined | string,
+    jwks: undefined as undefined | string,
     apiClient: null as Client | null,
     configRepo: appConfigRepoImpl as AppConfigRepo,
     appUrl: req.headers.get("origin"),

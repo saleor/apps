@@ -1,0 +1,8 @@
+name: saleor-app-search-integration
+
+services:
+  dynamodb:
+    image: "amazon/dynamodb-local:latest"
+    command: "-jar DynamoDBLocal.jar -inMemory -sharedDb"
+    ports:
+      - "${E2E_DYNAMODB_INTEGRATION_PORT:-18522}:8000" # e2e/env.ts

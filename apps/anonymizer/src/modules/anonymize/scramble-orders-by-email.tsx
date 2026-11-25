@@ -1,4 +1,5 @@
-import { Box, Button, Input, Text } from "@saleor/macaw-ui";
+import { Callout, SettingsSection } from "@saleor/apps-ui-next";
+import { Box, Button, Input } from "@saleor/macaw-ui";
 import { useState } from "react";
 import { CombinedError, type OperationResult, useClient, useMutation } from "urql";
 
@@ -14,6 +15,7 @@ import {
 } from "@/generated/graphql";
 import { createLogger } from "@/logger";
 
+import { ActionList, ActionRow, actionRowStyles, Count } from "./action-row";
 import { checkoutMatchesEmail } from "./checkouts";
 import { ConfirmationModal } from "./confirmation-modal";
 import { scrambleAddress, scrambleUserDetails } from "./scramble";
@@ -27,6 +29,7 @@ type OrderEdge = NonNullable<UserByEmailQuery["orders"]>["edges"][number];
 export const ScrambleAllOrdersByEmail = () => {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
   const [scrambling, setScrambling] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<CombinedError | null>(null);
@@ -149,6 +152,7 @@ export const ScrambleAllOrdersByEmail = () => {
         setError(e);
       } else {
         logger.error("Unexpected error while fetching user and orders", { error: e });
+        setMessageIsError(true);
         setMessage("Something went wrong while fetching the user and orders. Please try again.");
       }
     } finally {
@@ -165,6 +169,7 @@ export const ScrambleAllOrdersByEmail = () => {
      * nothing to anonymize (no orders, no account and no checkouts).
      */
     if (!userOrders.length && !user && !checkoutIds.length) {
+      setMessageIsError(false);
       setMessage("Nothing to anonymize for this email.");
 
       return;
@@ -257,6 +262,7 @@ export const ScrambleAllOrdersByEmail = () => {
       ? `Successfully ${doneParts.join(", ")}.`
       : "Nothing to anonymize for this email.";
 
+    setMessageIsError(errors.length > 0);
     setMessage(errors.length ? errors.join("\n") : successMessage);
   };
 
@@ -271,82 +277,104 @@ export const ScrambleAllOrdersByEmail = () => {
     user ? "permanently delete the customer account" : null,
   ].filter((action): action is string => action !== null);
 
+  const anonymized = message !== "" && !scrambling;
+  const messageLines = message.split("\n");
+
   return (
-    <Box display="flex" flexDirection="column" gap={4}>
-      <Input
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Enter customer email"
-        disabled={fetching || scrambling}
-      />
-      <Button onClick={handleFetchOrders} disabled={!email || fetching || scrambling}>
-        Fetch User and Orders
-      </Button>
-
-      {fetching && <Text>Loading user and orders...</Text>}
-      {error && (
-        <Box>
-          <Text color="critical1">Failed to fetch user and orders.</Text>
-          {error.graphQLErrors.map((graphQLError, index) => (
-            <Text key={index} color="critical1" as="p">
-              {graphQLError.message}
-            </Text>
-          ))}
-          {error.networkError && (
-            <Text color="critical1" as="p">
-              {error.networkError.message}
-            </Text>
-          )}
-        </Box>
-      )}
-
-      {hasAnythingToAnonymize ? (
-        <Box>
-          <Text as="p">
-            {foundOrders
-              ? `Found ${foundOrders} order(s) for email: ${email}`
-              : "This customer has no orders."}
-          </Text>
-          {checkoutDeletionSupported ? (
-            checkoutIds.length > 0 && (
-              <Text as="p">{`Found ${checkoutIds.length} checkout(s) - these will be permanently deleted.`}</Text>
-            )
-          ) : (
-            <Text as="p" size={2}>
-              Checkout deletion requires Saleor 3.23+ and is skipped on this store.
-            </Text>
-          )}
-          {user && <Text as="p">The customer account will be permanently deleted.</Text>}
-          {foundOrders > 0 && (
-            <ul>
-              {(orders ?? []).map(({ node }) => (
-                <li key={node.id}>
-                  <Text>{`Order #${node.number}`}</Text>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Button onClick={() => setConfirmOpen(true)} disabled={scrambling || updating}>
-            Anonymize customer data
+    <SettingsSection
+      title="Anonymize a single customer"
+      ownership="shop"
+      description="For one-off erasure requests. Look up a customer by email, then scramble the personal data on their orders and delete their checkouts and account."
+    >
+      <Box
+        as="form"
+        className={actionRowStyles.padded}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleFetchOrders();
+        }}
+      >
+        <Box className={actionRowStyles.inlineForm}>
+          <Input
+            label="Customer email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={fetching || scrambling}
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="large"
+            disabled={!email || fetching || scrambling}
+          >
+            {fetching ? "Looking up…" : "Look up"}
           </Button>
         </Box>
-      ) : (
-        !fetching &&
-        !error &&
-        orders !== null && (
-          <Text>No orders, checkouts or customer account found for this email.</Text>
-        )
-      )}
 
-      {message && (
-        <Box>
-          {message.split("\n").map((line, index) => (
-            <Text key={index} as="p">
-              {line}
-            </Text>
-          ))}
-        </Box>
-      )}
+        {error && (
+          <Callout type="error" title="Could not look up this customer">
+            {[...error.graphQLErrors.map((e) => e.message), error.networkError?.message]
+              .filter(Boolean)
+              .join(" ")}
+          </Callout>
+        )}
+
+        {!fetching && !error && orders !== null && !hasAnythingToAnonymize && !anonymized && (
+          <Callout type="info" title="Nothing to anonymize">
+            No orders, checkouts or customer account found for this email.
+          </Callout>
+        )}
+
+        {anonymized && (
+          <Callout type={messageIsError ? "error" : "info"} title={messageLines[0]}>
+            {messageLines.length > 1 ? messageLines.slice(1).join(" ") : undefined}
+          </Callout>
+        )}
+      </Box>
+
+      {hasAnythingToAnonymize && !anonymized ? (
+        <ActionList>
+          <ActionRow
+            title="Orders"
+            description={
+              foundOrders ? (
+                <>
+                  <Count>{foundOrders}</Count> to anonymize:{" "}
+                  {(orders ?? []).map(({ node }) => `#${node.number}`).join(", ")}
+                </>
+              ) : (
+                "This customer has no orders."
+              )
+            }
+          />
+          <ActionRow
+            title="Checkouts"
+            description={
+              checkoutDeletionSupported ? (
+                <>
+                  <Count>{checkoutIds.length}</Count> to delete
+                </>
+              ) : (
+                "Skipped — checkout deletion requires Saleor 3.23+."
+              )
+            }
+          />
+          <ActionRow
+            title="Customer account"
+            description={user ? "Will be permanently deleted." : "No account for this email."}
+            actions={
+              <Button
+                variant="error"
+                onClick={() => setConfirmOpen(true)}
+                disabled={scrambling || updating}
+              >
+                {scrambling ? "Anonymizing…" : "Anonymize customer"}
+              </Button>
+            }
+          />
+        </ActionList>
+      ) : null}
 
       <ConfirmationModal
         open={confirmOpen}
@@ -359,6 +387,6 @@ export const ScrambleAllOrdersByEmail = () => {
           handleScrambleAndUpdate();
         }}
       />
-    </Box>
+    </SettingsSection>
   );
 };

@@ -1,5 +1,19 @@
 # @saleor/apps-logger
 
+## 1.6.11
+
+### Patch Changes
+
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+
+## 1.6.10
+
+### Patch Changes
+
+- 1053c98: Apps now write a log line when a request fails with an error their code did not catch. Before, Next.js answered 500 and reported the error to Sentry, but the app's logs had no record of it, nor of the route or store it happened for. The error is still reported to Sentry once, and the response is unchanged.
+
 ## 1.6.9
 
 ### Patch Changes

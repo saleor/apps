@@ -1,4 +1,5 @@
-import { Box, Button, Combobox, Input, Spinner, Text, Toggle } from "@saleor/macaw-ui";
+import { Callout, StatusLabel } from "@saleor/apps-ui-next";
+import { Box, Button, Checkbox, Combobox, Input, Text } from "@saleor/macaw-ui";
 import React from "react";
 
 import { TransactionEventTypeEnum, type TransactionFragment } from "@/generated/graphql";
@@ -18,6 +19,8 @@ interface TransactionEventReportFormProps {
   currency?: string;
   /** Called after an event was successfully reported, e.g. to refetch data. */
   onReported?: () => void;
+  /** Stack every field in one column, for the narrow order widget. */
+  compact?: boolean;
 }
 
 /**
@@ -30,6 +33,7 @@ export const TransactionEventReportForm = ({
   defaultAmount = "",
   currency,
   onReported,
+  compact = false,
 }: TransactionEventReportFormProps) => {
   const [eventType, setEventType] = React.useState<EventReporterOption>({
     label: TransactionEventTypeEnum.ChargeSuccess,
@@ -51,7 +55,7 @@ export const TransactionEventReportForm = ({
       const parsedAmount = sendNullAmount ? null : parseFloat(amount);
 
       if (!sendNullAmount && Number.isNaN(parsedAmount as number)) {
-        setOtherError("Invalid amount");
+        setOtherError("Enter an amount, or send no amount.");
 
         return;
       }
@@ -62,7 +66,9 @@ export const TransactionEventReportForm = ({
         pspReference = pspFinder.findLastPspReference(transaction) || undefined;
 
         if (!pspReference) {
-          setOtherError("No pspReference found in transaction, change setting to generate new one");
+          setOtherError(
+            "The transaction has no PSP reference. Turn on “Generate a new PSP reference”.",
+          );
 
           return;
         }
@@ -76,67 +82,72 @@ export const TransactionEventReportForm = ({
       });
 
       onReported?.();
-    } catch (error) {
-      setOtherError(error instanceof Error ? error.message : "Failed to report transaction event");
+    } catch {
+      // `mutation.error` holds the message and is rendered below.
     }
   };
 
+  const errorMessage = otherError ?? mutation.error?.message;
+
   return (
-    <Box display="grid" gap={4}>
-      <Box display="flex" alignItems="center" gap={2}>
-        <Text size={3}>Event type</Text>
+    <Box display="flex" flexDirection="column" gap={4}>
+      <Box
+        display="grid"
+        gridTemplateColumns={compact ? 1 : { mobile: 1, desktop: 2 }}
+        gap={4}
+        alignItems="start"
+      >
         <Combobox
+          label="Event type"
           options={Object.values(TransactionEventTypeEnum).map((value) => ({
             label: value,
             value,
           }))}
           value={eventType}
           onChange={(val) => setEventType(val as EventReporterOption)}
-          size="small"
-          __width="220px"
         />
-      </Box>
-      <Box display="flex" alignItems="center" gap={2}>
-        <Text size={3}>Amount</Text>
         <Input
           type="number"
+          label="Amount"
           value={sendNullAmount ? "" : amount}
           onChange={(e) => setAmount(e.target.value)}
           disabled={sendNullAmount}
-          __opacity={sendNullAmount ? "0.4" : "1"}
-          endAdornment={<Text size={1}>{currency ?? transaction.chargedAmount.currency}</Text>}
+          endAdornment={
+            <Text size={2} color="default2">
+              {currency ?? transaction.chargedAmount.currency}
+            </Text>
+          }
         />
-        <Toggle pressed={sendNullAmount} onPressedChange={(pressed) => setSendNullAmount(pressed)}>
-          <Text>null</Text>
-        </Toggle>
       </Box>
-      <Toggle
-        pressed={generateNewPspReference}
-        onPressedChange={(pressed) => setGenerateNewPspReference(pressed)}
-      >
-        <Text>Generate new pspReference</Text>
-      </Toggle>
-      <Button
-        disabled={isLoading}
-        onClick={handleReportEvent}
-        variant={otherError || mutation.error ? "error" : "primary"}
-      >
-        {isLoading && <Spinner />}Fire event
-      </Button>
-      {mutation.data && (
-        <Text color="success1">
-          Transaction reported: <pre>{JSON.stringify(mutation.data, null, 2)}</pre>
-        </Text>
+      <Box display="flex" flexDirection="column" gap={2}>
+        <Checkbox
+          checked={sendNullAmount}
+          onCheckedChange={(checked) => setSendNullAmount(checked === true)}
+        >
+          <Text size={2}>Send no amount (null)</Text>
+        </Checkbox>
+        <Checkbox
+          checked={generateNewPspReference}
+          onCheckedChange={(checked) => setGenerateNewPspReference(checked === true)}
+        >
+          <Text size={2}>Generate a new PSP reference instead of reusing the last one</Text>
+        </Checkbox>
+      </Box>
+      {errorMessage && (
+        <Callout type="error" title="Event not reported">
+          <Text size={2}>{errorMessage}</Text>
+        </Callout>
       )}
-      {mutation.error && (
-        <Box display="flex" alignItems="center" gap={2} flexDirection="column">
-          <Text color="critical1" size={4} fontWeight="medium">
-            Error returned when reporting event:
-          </Text>
-          <Text>{mutation.error.message}</Text>
-        </Box>
-      )}
-      {otherError && <Text color="critical1">{otherError}</Text>}
+      <Box display="flex" alignItems="center" gap={3}>
+        <Button size="small" disabled={isLoading} onClick={handleReportEvent}>
+          Report event
+        </Button>
+        {mutation.data && !errorMessage && (
+          <StatusLabel tone={mutation.data.alreadyProcessed ? "warning" : "success"}>
+            {mutation.data.alreadyProcessed ? "Already reported before" : "Reported"}
+          </StatusLabel>
+        )}
+      </Box>
     </Box>
   );
 };

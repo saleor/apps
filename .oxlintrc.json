@@ -627,7 +627,12 @@
     },
     { "files": ["packages/**/*.{ts,tsx}"], "rules": { "node/no-process-env": "warn" } },
     {
-      "files": ["apps/stripe/src/__tests__/**", "apps/stripe/*.test.ts", "apps/stripe/e2e/**"],
+      "files": [
+        "apps/stripe/src/__tests__/**",
+        "apps/stripe/*.test.ts",
+        "apps/stripe/e2e/**",
+        "apps/search/e2e/**"
+      ],
       "rules": { "turbo/no-undeclared-env-vars": "off" }
     },
     {

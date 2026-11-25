@@ -2,7 +2,8 @@ import { EditorJsPlaintextRenderer } from "@saleor/apps-shared/editor-js-plainte
 
 import {
   type ProductAttributesDataFragment,
-  type ProductVariantWebhookPayloadFragment,
+  type ProductDataFragment,
+  type ProductVariantFieldsFragment,
 } from "../../../generated/graphql";
 import { type AlgoliaRootFields, AlgoliaRootFieldsKeys } from "../algolia-fields";
 import { isNotNil } from "../isNotNil";
@@ -11,6 +12,10 @@ import { safeParseJson } from "../safe-parse-json";
 import { metadataToAlgoliaAttribute } from "./metadata-to-algolia-attribute";
 
 const logger = createLogger("algoliaUtils");
+
+/** A variant with its product attached, as the sync worker builds them from `ProductsForSync`. */
+export type SyncProductVariant = ProductVariantFieldsFragment & { product: ProductDataFragment };
+export type SyncProduct = { id: string; variants?: SyncProductVariant[] | null };
 
 type PartialChannelListing = {
   channel: {
@@ -48,7 +53,7 @@ export function channelListingToAlgoliaIndexId(
  * }
  * https://www.algolia.com/doc/guides/managing-results/refine-results/faceting/#hierarchical-facets
  */
-export function categoryHierarchicalFacets({ product }: ProductVariantWebhookPayloadFragment) {
+function categoryHierarchicalFacets({ product }: SyncProductVariant) {
   const categoryParents = [
     product.category?.parent?.parent?.parent?.parent?.name,
     product.category?.parent?.parent?.parent?.name,
@@ -167,18 +172,10 @@ export function productAndVariantToAlgolia({
   variant,
   channel,
   enabledKeys,
-  quantityAvailable,
 }: {
-  variant: ProductVariantWebhookPayloadFragment;
+  variant: SyncProductVariant;
   channel: string;
   enabledKeys: string[];
-  /**
-   * Channel-scoped quantity, fetched separately for webhooks. Falls back to the payload value,
-   * which is only correct when the source query was channel-scoped (bulk sync).
-   *
-   * @see createVariantsAvailabilityFetcher
-   */
-  quantityAvailable?: number | null;
 }) {
   const product = variant.product;
   const loggingContext = { productId: product.id, variantId: variant.id };
@@ -215,15 +212,14 @@ export function productAndVariantToAlgolia({
    * When inventory is not tracked, the variant can always be bought, and Saleor resolves
    * quantityAvailable to the global checkout limit - which is null unless configured.
    */
-  const inStock = variant.trackInventory
-    ? !!(quantityAvailable === undefined ? variant.quantityAvailable : quantityAvailable)
-    : true;
+  const inStock = variant.trackInventory ? !!variant.quantityAvailable : true;
 
   const media = variant.product.media?.map((m) => ({ url: m.url, type: m.type })) || [];
 
-  const parentProductPricing = variant.product.channelListings?.find(
+  const productListing = variant.product.channelListings?.find(
     (listing) => listing.channel.slug === channel,
-  )?.pricing;
+  );
+  const parentProductPricing = productListing?.pricing;
 
   const document = {
     objectID: productAndVariantToObjectID(variant),
@@ -247,13 +243,6 @@ export function productAndVariantToAlgolia({
      * Deprecated
      */
     grossPrice: listing?.price?.amount,
-    /**
-     * BUG: This will work in bulk-sync, because channel is set in the query.
-     * In webhook (like product_variant_updated) pricing is null, so these fields will be purged in Algolia.
-     *
-     * Need to either add fields to Core (https://github.com/saleor/saleor/issues/14748)
-     * or dynamically fetch missing data
-     */
     pricing: {
       price: {
         net: variant.pricing?.price?.net.amount,
@@ -292,6 +281,11 @@ export function productAndVariantToAlgolia({
       },
     },
     inStock,
+    /**
+     * Saleor still shows such products to customers, they just can't be bought - so they stay in
+     * the index and storefronts decide how to display them.
+     */
+    isAvailableForPurchase: productListing?.isAvailableForPurchase ?? null,
     categories: categoryHierarchicalFacets(variant),
     collections: product.collections?.map((collection) => collection.name) || [],
     metadata: metadataToAlgoliaAttribute(variant.product.metadata),

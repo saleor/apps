@@ -2,10 +2,15 @@ import { z } from "zod";
 
 import { AlgoliaPageFieldsKeys, AlgoliaRootFieldsKeys } from "../../lib/algolia-fields";
 
-export const AppConfigurationSchema = z.object({
+const AppConfigurationSchema = z.object({
   appId: z.string().min(3),
   indexNamePrefix: z.string().optional(),
   secretKey: z.string().min(3),
+});
+
+/** A connection save from the UI: without a key, the saved key stays. */
+export const ConnectionInputSchema = AppConfigurationSchema.extend({
+  secretKey: z.string().min(3).optional(),
 });
 
 export const FieldsConfigSchema = z.object({
@@ -28,7 +33,24 @@ const AppConfigRootSchema = z.object({
 });
 
 export type AppConfigurationFields = z.infer<typeof AppConfigurationSchema>;
-export type AppConfigRootSchemaFields = z.infer<typeof AppConfigRootSchema>;
+type AppConfigRootSchemaFields = z.infer<typeof AppConfigRootSchema>;
+
+/** What the browser gets: the Algolia key never leaves the server, only its last characters. */
+export type ClientAppConfig = Omit<AppConfigRootSchemaFields, "appConfig"> & {
+  appConfig: { appId: string; indexNamePrefix?: string; secretKeyEnding: string } | null;
+};
+
+export const toClientAppConfig = ({
+  appConfig,
+  ...rest
+}: AppConfigRootSchemaFields): ClientAppConfig => ({
+  ...rest,
+  appConfig: appConfig && {
+    appId: appConfig.appId,
+    indexNamePrefix: appConfig.indexNamePrefix,
+    secretKeyEnding: appConfig.secretKey.slice(-4),
+  },
+});
 
 export class AppConfig {
   private rootData: AppConfigRootSchemaFields = {

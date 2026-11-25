@@ -1,5 +1,7 @@
 import { inspect } from "node:util";
 
+import { BaseError } from "@saleor/errors";
+
 import { createLogger } from "@/logger";
 import { type CmsProblemReporter } from "@/modules/app-problems/cms-problem-reporter";
 
@@ -43,6 +45,14 @@ export function classifyError(
 }
 
 export class WebhooksProcessorsDelegator {
+  /**
+   * A CMS provider rejected the operation. The merchant sees it as an app problem in the Dashboard,
+   * so the webhook answers 4xx and Saleor does not retry.
+   */
+  static SyncError = BaseError.subclass("WebhooksProcessorsDelegator.SyncError", {
+    props: { _brand: "WebhooksProcessorsDelegator.SyncError" as const },
+  });
+
   private processorFactory: ProcessorFactory = ProvidersResolver.createWebhooksProcessor;
   private logger = createLogger("WebhooksProcessorsDelegator");
 
@@ -126,7 +136,9 @@ export class WebhooksProcessorsDelegator {
     }
 
     if (errors.length > 0) {
-      throw errors[0];
+      throw new WebhooksProcessorsDelegator.SyncError("CMS provider operation failed", {
+        cause: errors[0],
+      });
     }
   }
 

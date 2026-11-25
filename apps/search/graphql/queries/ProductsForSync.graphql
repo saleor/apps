@@ -1,0 +1,12 @@
+query ProductsForSync($ids: [ID!]!, $channel: String!, $first: Int!) {
+  products(first: $first, channel: $channel, where: { ids: $ids }) {
+    edges {
+      node {
+        ...ProductData
+        variants {
+          ...ProductVariantFields
+        }
+      }
+    }
+  }
+}

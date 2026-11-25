@@ -1,0 +1,10 @@
+.link {
+  cursor: pointer;
+  font-size: inherit;
+  text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+  text-decoration: underline;
+}

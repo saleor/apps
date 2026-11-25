@@ -1,43 +1,22 @@
-import { Box, Text } from "@saleor/macaw-ui";
 import { Provider } from "jotai";
 
 import { AvataxInstructions } from "../../../modules/avatax/ui/avatax-instructions";
 import { CreateAvataxConfiguration } from "../../../modules/avatax/ui/create-avatax-configuration";
-import { AppPageLayout } from "../../../modules/ui/app-page-layout";
+import { AvataxPageShell } from "../../../modules/ui/avatax-page-shell";
 
-const Header = () => {
-  return (
-    <Box>
-      <Text as="p">Create new AvaTax configuration</Text>
-    </Box>
-  );
-};
-
-const NewAvataxPage = () => {
-  return (
-    <AppPageLayout
-      breadcrumbs={[
-        {
-          href: "/configuration",
-          label: "Configuration",
-        },
-        {
-          href: "/providers",
-          label: "Providers",
-        },
-        {
-          href: "/providers/avatax",
-          label: "AvaTax",
-        },
-      ]}
-      top={<Header />}
-    >
-      <AvataxInstructions />
-      <Provider>
-        <CreateAvataxConfiguration />
-      </Provider>
-    </AppPageLayout>
-  );
-};
+const NewAvataxPage = () => (
+  <AvataxPageShell
+    title="New AvaTax configuration"
+    back={{ href: "/configuration", title: "AvaTax" }}
+    description="Connect an Avalara account. After saving, choose which channels use this configuration."
+    aside={<AvataxInstructions />}
+    withSavebar
+    data-test-id="avatax-new-configuration-page"
+  >
+    <Provider>
+      <CreateAvataxConfiguration />
+    </Provider>
+  </AvataxPageShell>
+);
 
 export default NewAvataxPage;

@@ -4,6 +4,7 @@
   "tasks": {
     "deploy": {
       "env": [
+        "ALGOLIA_HOST_URL",
         "ALLOWED_DOMAIN_PATTERN",
         "APL",
         "APP_API_BASE_URL",
@@ -20,7 +21,6 @@
         "ALGOLIA_TIMEOUT_MS",
         "DYNAMODB_REQUEST_TIMEOUT_MS",
         "DYNAMODB_CONNECTION_TIMEOUT_MS",
-        "FILE_APL_PATH",
         "MANIFEST_APP_ID",
         "CRON_SECRET"
       ]

@@ -1,5 +1,21 @@
 # @saleor/app-deprecation
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/apps-shared@1.17.5
+
 ## 0.0.3
 
 ### Patch Changes

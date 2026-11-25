@@ -1,150 +1,196 @@
 import { actions, useAppBridge } from "@saleor/app-sdk/app-bridge";
-import { Box, Button, Spinner, Text } from "@saleor/macaw-ui";
-import { ShoppingCart } from "lucide-react";
+import {
+  AsideInfoCard,
+  Callout,
+  EmptyAssignCallout,
+  iconSize,
+  iconStrokeWidthBySize,
+  SettingsSection,
+  Skeleton,
+} from "@saleor/apps-ui-next";
+import { Box, Button, Text } from "@saleor/macaw-ui";
+import { History } from "lucide-react";
 import { useRouter } from "next/router";
 
-import { SectionWithDescription } from "@/components/section-with-description";
-import { StatusChip } from "@/components/status-chip";
 import { TransactionEventReportForm } from "@/components/transaction-event-report-form";
-import { useTransactionDetailsViaIdQuery } from "@/generated/graphql";
+import { type TransactionFragment, useTransactionDetailsViaIdQuery } from "@/generated/graphql";
+import { PageShell } from "@/modules/ui/page-shell";
+import { Code, Row, RowList, SectionBody } from "@/modules/ui/rows";
+import { TransactionEventPill } from "@/modules/ui/transaction-event-pill";
 
-function formatCurrency(amount: number, currencyCode: string, locale: string = "en-US") {
-  const formatter = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: currencyCode,
-  });
+const formatMoney = (amount: number, currency: string, locale?: string) =>
+  new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
 
-  return formatter.format(amount);
-}
+const formatDateTime = (dateString: string, locale?: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium" }).format(
+    new Date(dateString),
+  );
 
-function formatDateTime(dateString: string, locale = "en-US") {
-  const date = new Date(dateString);
+const sentenceCase = (eventType: string | null | undefined) => {
+  const text = (eventType ?? "Event").replace(/_/g, " ").toLowerCase();
 
-  const formatter = new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-    hour12: false,
-  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
-  return formatter.format(date);
-}
+const AMOUNTS: Array<{ label: string; key: keyof TransactionFragment }> = [
+  { label: "Authorized", key: "authorizedAmount" },
+  { label: "Charged", key: "chargedAmount" },
+  { label: "Refunded", key: "refundedAmount" },
+  { label: "Canceled", key: "canceledAmount" },
+  { label: "Authorization pending", key: "authorizePendingAmount" },
+  { label: "Charge pending", key: "chargePendingAmount" },
+  { label: "Refund pending", key: "refundPendingAmount" },
+  { label: "Cancel pending", key: "cancelPendingAmount" },
+];
 
-const EventReporterPage = () => {
+/** Non-zero balances of the transaction, as Saleor computed them from its events. */
+const AmountsCard = ({
+  transaction,
+  locale,
+}: {
+  transaction: TransactionFragment;
+  locale?: string;
+}) => {
+  const amounts = AMOUNTS.map(({ label, key }) => ({
+    label,
+    money: transaction[key] as { amount: number; currency: string },
+  })).filter(({ money }) => money.amount !== 0);
+
+  return (
+    <AsideInfoCard title="Amounts">
+      {amounts.length === 0 ? (
+        <Text size={2} color="default2">
+          Nothing authorized or charged yet.
+        </Text>
+      ) : (
+        <Box display="flex" flexDirection="column" gap={1}>
+          {amounts.map(({ label, money }) => (
+            <Box key={label} display="flex" justifyContent="space-between" gap={4}>
+              <Text size={2} color="default2">
+                {label}
+              </Text>
+              <Text size={2}>{formatMoney(money.amount, money.currency, locale)}</Text>
+            </Box>
+          ))}
+        </Box>
+      )}
+    </AsideInfoCard>
+  );
+};
+
+const TransactionPage = () => {
   const router = useRouter();
   const { appBridgeState, appBridge } = useAppBridge();
+  const locale = appBridgeState?.locale;
 
   const transactionId = router.query.id as string;
 
-  const navigateToOrder = (id: string) => {
-    appBridge?.dispatch(
-      actions.Redirect({
-        to: `/orders/${id}`,
-        newContext: true,
-      }),
-    );
-  };
-
-  const [{ data }, refetch] = useTransactionDetailsViaIdQuery({
+  const [{ data, fetching, error }, refetch] = useTransactionDetailsViaIdQuery({
     variables: {
       id: transactionId,
     },
   });
 
   const transaction = data?.transaction;
-
   const orderId = transaction?.order?.id;
 
+  const openOrder = (id: string) =>
+    appBridge?.dispatch(actions.Redirect({ to: `/orders/${id}`, newContext: true }));
+
+  const events = () => {
+    if (fetching && !data) {
+      return (
+        <SectionBody>
+          <Skeleton display="block" __height="3rem" __width="100%" borderRadius={2} />
+        </SectionBody>
+      );
+    }
+
+    if (error || !transaction) {
+      return (
+        <SectionBody>
+          <Callout type="error" title="Could not load the transaction">
+            <Text size={2}>{error?.message ?? `No transaction with ID ${transactionId}.`}</Text>
+          </Callout>
+        </SectionBody>
+      );
+    }
+
+    if (transaction.events.length === 0) {
+      return (
+        <EmptyAssignCallout
+          icon={<History size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
+          title="No events yet"
+          description="Report one below."
+        />
+      );
+    }
+
+    return (
+      <RowList>
+        {transaction.events.map((event) => (
+          <Row
+            key={event.id}
+            title={event.message || sentenceCase(event.type)}
+            description={formatDateTime(event.createdAt, locale)}
+            end={
+              <>
+                <Text size={3}>
+                  {formatMoney(event.amount.amount, event.amount.currency, locale)}
+                </Text>
+                <TransactionEventPill eventType={event.type} />
+              </>
+            }
+          />
+        ))}
+      </RowList>
+    );
+  };
+
   return (
-    <Box display="grid" gap={8}>
-      <Box display="flex" justifyContent="space-between" alignItems="flex-start" gap={4}>
-        <Box>
-          <Text as="h1" size={6} fontWeight="bold">
-            {transaction?.name.length ? transaction.name : "Transaction"}
-          </Text>
-          <Text size={3} color="default2" marginTop={1}>
-            {transaction?.pspReference ?? transactionId}
-          </Text>
-        </Box>
-        {orderId && (
-          <Button variant="secondary" onClick={() => navigateToOrder(orderId)}>
-            <ShoppingCart size={16} />
+    <PageShell
+      title={transaction?.name || "Transaction"}
+      back={{ href: "/app/transactions", title: "Event reporter" }}
+      actions={
+        orderId ? (
+          <Button variant="secondary" size="small" onClick={() => openOrder(orderId)}>
             Open order
           </Button>
-        )}
-      </Box>
-
-      <SectionWithDescription
-        title="Event history"
-        description={
-          <Text size={3} color="default2">
-            Events reported for this transaction in Saleor.
-          </Text>
-        }
+        ) : null
+      }
+      description={
+        <>
+          PSP reference <Code>{transaction?.pspReference || "none"}</Code>
+        </>
+      }
+      aside={transaction ? <AmountsCard transaction={transaction} locale={locale} /> : null}
+    >
+      <SettingsSection
+        title="Events"
+        description="What happened to this transaction, oldest first."
       >
-        <Box
-          display="grid"
-          gap={2}
-          padding={4}
-          borderRadius={4}
-          borderStyle="solid"
-          borderColor="default1"
-          borderWidth={1}
+        {events()}
+      </SettingsSection>
+
+      {transaction && (
+        <SettingsSection
+          title="Report event"
+          description={
+            <>
+              Sends <Code>transactionEventReport</Code> to Saleor, as the payment provider would.
+            </>
+          }
         >
-          {data ? (
-            transaction?.events.map((event) => (
-              <Box
-                gap={2}
-                key={event.id}
-                display="grid"
-                __gridTemplateColumns="auto 150px 1fr 200px"
-              >
-                <Box justifySelf="start">
-                  <StatusChip eventType={event.type} />
-                </Box>
-                <Text justifySelf="end">
-                  {formatCurrency(
-                    event.amount.amount,
-                    event.amount.currency,
-                    appBridgeState?.locale,
-                  )}
-                </Text>
-                <Text>{event.message}</Text>
-                <Text justifySelf="end">{formatDateTime(event.createdAt)}</Text>
-              </Box>
-            ))
-          ) : (
-            <Spinner />
-          )}
-        </Box>
-      </SectionWithDescription>
-
-      <SectionWithDescription
-        title="Fire event"
-        description={
-          <Text size={3} color="default2">
-            Manually report a transaction event via Saleor&apos;s{" "}
-            <Text size={2} style={{ fontFamily: "monospace" }}>
-              transactionEventReport
-            </Text>{" "}
-            mutation.
-          </Text>
-        }
-      >
-        {transaction ? (
-          <TransactionEventReportForm
-            transaction={transaction}
-            onReported={() => refetch({ requestPolicy: "network-only" })}
-          />
-        ) : (
-          <Spinner />
-        )}
-      </SectionWithDescription>
-    </Box>
+          <SectionBody>
+            <TransactionEventReportForm
+              transaction={transaction}
+              onReported={() => refetch({ requestPolicy: "network-only" })}
+            />
+          </SectionBody>
+        </SettingsSection>
+      )}
+    </PageShell>
   );
 };
 
-export default EventReporterPage;
+export default TransactionPage;

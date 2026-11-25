@@ -1,0 +1,67 @@
+/* Full-bleed rows: dividers and hover reach the card edges, so padding lives on the row. */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-3);
+  padding: var(--mu-spacing-4) var(--mu-spacing-6);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-4);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-2);
+  flex-shrink: 0;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.padded {
+  padding: var(--mu-spacing-5) var(--mu-spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-4);
+}
+
+.inlineForm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mu-spacing-2);
+}
+
+.inlineForm > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .header,
+  .inlineForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -1,5 +1,4 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
-import { Button } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 import React from "react";
 
@@ -18,17 +17,20 @@ export const CreateAvataxConfiguration = () => {
   const { refetch: refetchProvidersConfigurationData } =
     trpcClient.providersConfiguration.getAll.useQuery();
 
-  const { mutate: createMutation, isLoading: isCreateLoading } =
-    trpcClient.avataxConnection.create.useMutation({
-      async onSuccess() {
-        notifySuccess("Success", "Provider created");
-        await refetchProvidersConfigurationData();
-        router.push("/configuration");
-      },
-      onError(error) {
-        notifyError("Error", error.message);
-      },
-    });
+  const {
+    mutate: createMutation,
+    isLoading: isCreateLoading,
+    isError: isCreateError,
+  } = trpcClient.avataxConnection.create.useMutation({
+    async onSuccess() {
+      notifySuccess("Success", "Provider created");
+      await refetchProvidersConfigurationData();
+      router.push("/configuration");
+    },
+    onError(error) {
+      notifyError("Error", error.message);
+    },
+  });
 
   const validateAddressMutation = trpcClient.avataxConnection.createValidateAddress.useMutation({});
 
@@ -59,9 +61,10 @@ export const CreateAvataxConfiguration = () => {
   const submit = React.useMemo(() => {
     return {
       isLoading: isCreateLoading,
+      isError: isCreateError,
       handleFn: submitHandler,
     };
-  }, [isCreateLoading, submitHandler]);
+  }, [isCreateLoading, isCreateError, submitHandler]);
 
   const validateAddress = React.useMemo(() => {
     return {
@@ -83,15 +86,7 @@ export const CreateAvataxConfiguration = () => {
       validateAddress={validateAddress}
       validateCredentials={validateCredentials}
       defaultValues={defaultAvataxConfig}
-      leftButton={
-        <Button
-          onClick={() => router.push("/configuration")}
-          variant="tertiary"
-          data-testid="create-avatax-cancel-button"
-        >
-          Cancel
-        </Button>
-      }
+      onCancel={() => void router.push("/configuration")}
     />
   );
 };

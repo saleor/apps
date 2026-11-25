@@ -1,13 +1,13 @@
-import { type NextJsProtectedApiHandler } from "@saleor/app-sdk/handlers/next";
+import { type NextAppRouterProtectedHandler } from "@saleor/app-sdk/handlers/next-app-router";
 import { type SettingsManager } from "@saleor/app-sdk/settings-manager";
-import { createMocks } from "node-mocks-http";
+import { NextRequest } from "next/server";
 import { type Client, type OperationResult } from "urql";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type FetchOwnWebhooksQuery } from "../../../generated/graphql";
+import { webhooksStatusHandlerFactory } from "../../app/api/webhooks-status/handler";
 import { type IWebhookActivityTogglerService } from "../../domain/WebhookActivityToggler.service";
 import { AppConfig } from "../../modules/configuration/configuration";
-import { webhooksStatusHandlerFactory } from "../../pages/api/webhooks-status";
 
 /**
  * Context provided from ProtectedApiHandler to handler body
@@ -28,14 +28,8 @@ const appWebhooksResponseData: Pick<OperationResult<FetchOwnWebhooksQuery, any>,
       id: "appID",
       webhooks: [
         {
-          name: "W1",
           id: "w1",
           isActive: true,
-          asyncEvents: [{ eventType: "PRODUCT_CREATED", name: "ProductCreated" }],
-          eventDeliveries: {
-            edges: [],
-          },
-          targetUrl: "localhost:3000/api/webhooks/test",
         },
       ],
     },
@@ -50,6 +44,7 @@ describe("webhooksStatusHandler", () => {
 
   const webhooksTogglerServiceMock: IWebhookActivityTogglerService = {
     enableOwnWebhooks: vi.fn(),
+    disableOwnWebhooks: vi.fn(),
   };
 
   const settingsManagerMock: SettingsManager = {
@@ -58,7 +53,7 @@ describe("webhooksStatusHandler", () => {
     delete: vi.fn(),
   };
 
-  let handler: NextJsProtectedApiHandler;
+  let handler: NextAppRouterProtectedHandler;
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -90,11 +85,11 @@ describe("webhooksStatusHandler", () => {
       return Promise.resolve(validConfig.serialize());
     });
 
-    const { req, res } = createMocks({});
+    const req = new NextRequest("http://localhost:3000/api/webhooks-status");
 
     // @ts-expect-error mocking the request for testing
-    await handler(req, res, mockWebhookContext);
+    const res = await handler(req, mockWebhookContext);
 
-    expect(res._getStatusCode()).toBe(200);
+    expect(res.status).toBe(200);
   });
 });

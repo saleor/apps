@@ -1,13 +1,12 @@
+import { type SaleorSchemaVersion } from "@saleor/app-sdk/types";
+import { parseSchemaVersion } from "@saleor/app-sdk/util";
 import { BaseError } from "@saleor/errors";
 import { type Client } from "urql";
 
-import { VariantsAvailabilityDocument } from "../../../generated/graphql";
-import { createLogger } from "../logger";
+import { ShopVersionDocument, VariantsPurchasabilityDocument } from "../../../generated/graphql";
 import { createTraceEffect } from "../trace-effect";
 
-const logger = createLogger("variantsAvailability");
-
-const traceFetchAvailability = createTraceEffect({ name: "Saleor fetchVariantsAvailability" });
+const traceFetchPurchasability = createTraceEffect({ name: "Saleor fetchVariantsPurchasability" });
 
 /**
  * Saleor allows fetching max 100 nodes in a single connection query.
@@ -18,15 +17,25 @@ export const SaleorRateLimitError = BaseError.subclass("SaleorRateLimitError", {
   props: { _brand: "SaleorRateLimitError" as const },
 });
 
-/**
- * quantityAvailable per channel slug, per variant ID.
- */
-export type VariantsAvailability = Record<string, Record<string, number | null>>;
+/** Network failure or a 5xx: retrying the same query later can succeed. */
+export const SaleorQueryError = BaseError.subclass("SaleorQueryError", {
+  props: { _brand: "SaleorQueryError" as const },
+});
 
-export type FetchVariantsAvailability = (args: {
-  variantIds: string[];
-  channelSlugs: string[];
-}) => Promise<VariantsAvailability>;
+/**
+ * Saleor answered and rejected the query (query cost, a resolver error, permissions). Retrying the
+ * same query fails the same way, so callers should narrow it down instead of retrying.
+ */
+export const SaleorGraphQLError = BaseError.subclass("SaleorGraphQLError", {
+  props: { _brand: "SaleorGraphQLError" as const },
+});
+
+/**
+ * isAvailableForPurchase per channel slug, per variant ID. Missing entry = no listing in that channel.
+ */
+export type VariantsPurchasability = Record<string, Record<string, boolean>>;
+
+type FetchVariantsPurchasability = (variantIds: string[]) => Promise<VariantsPurchasability>;
 
 const chunk = <T>(items: T[], size: number): T[][] => {
   const chunks: T[][] = [];
@@ -38,74 +47,119 @@ const chunk = <T>(items: T[], size: number): T[][] => {
   return chunks;
 };
 
-/**
- * `ProductVariant.quantityAvailable` is resolved per channel. Webhook subscriptions have no channel
- * context (`productVariant` is resolved with `channel_slug=None`), so the value in the payload is
- * always 0 - which would index every variant as out of stock.
- *
- * Saleor issue: https://github.com/saleor/saleor/issues/14748
- *
- * This fetches the field again, once per channel, so each Algolia index gets the value for its own channel.
- */
-export const createVariantsAvailabilityFetcher =
-  (apiClient: Pick<Client, "query">): FetchVariantsAvailability =>
-  async ({ variantIds, channelSlugs }) => {
-    const uniqueVariantIds = [...new Set(variantIds)];
-    const uniqueChannelSlugs = [...new Set(channelSlugs)];
+export const throwOnQueryError = (
+  response: {
+    error?: {
+      message: string;
+      response?: { status?: number };
+      graphQLErrors?: unknown[];
+      networkError?: unknown;
+    };
+  },
+  queryDescription: string,
+) => {
+  if (response.error?.response?.status === 429) {
+    throw new SaleorRateLimitError(`Saleor rate limited the query for ${queryDescription}`, {
+      cause: response.error,
+    });
+  }
 
-    if (!uniqueVariantIds.length || !uniqueChannelSlugs.length) {
-      return {};
+  const { error } = response;
+
+  if (
+    error?.graphQLErrors?.length &&
+    !error.networkError &&
+    (error.response?.status ?? 200) < 500
+  ) {
+    throw new SaleorGraphQLError(
+      `Saleor rejected the query for ${queryDescription}: ${error.message}`,
+      {
+        cause: error,
+      },
+    );
+  }
+
+  if (response.error) {
+    /**
+     * Fail the webhook instead of writing a wrong value. Saleor will retry the delivery.
+     */
+    throw new SaleorQueryError(`Failed to fetch ${queryDescription}: ${response.error.message}`, {
+      cause: response.error,
+    });
+  }
+};
+
+/**
+ * `ProductVariantChannelListing.isAvailableForPurchase` was added in Saleor 3.23, while the app
+ * still supports 3.22. Subscription queries are validated against the instance schema, so the field
+ * can't be part of webhook payloads yet - it is fetched separately, only on 3.23+ instances.
+ *
+ * TODO: once requiredSaleorVersion is >=3.23, add `isAvailableForPurchase` to the
+ * `ProductVariantFields` fragment and remove this fetcher.
+ */
+export const createVariantsPurchasabilityFetcher =
+  (apiClient: Pick<Client, "query">): FetchVariantsPurchasability =>
+  async (variantIds) => {
+    const uniqueVariantIds = [...new Set(variantIds)];
+
+    const edges = [];
+
+    // One page at a time: a product-heavy batch would otherwise burst into Saleor's rate limiter
+    for (const ids of chunk(uniqueVariantIds, PAGE_SIZE)) {
+      const response = await traceFetchPurchasability(
+        () =>
+          apiClient.query(VariantsPurchasabilityDocument, { ids, first: PAGE_SIZE }).toPromise(),
+        { variantsCount: ids.length },
+      );
+
+      throwOnQueryError(response, "variants purchasability");
+      edges.push(...(response.data?.productVariants?.edges ?? []));
     }
 
-    const results = await Promise.all(
-      uniqueChannelSlugs.flatMap((channel) =>
-        chunk(uniqueVariantIds, PAGE_SIZE).map(async (ids) => {
-          const response = await traceFetchAvailability(
-            () =>
-              apiClient
-                .query(VariantsAvailabilityDocument, { ids, channel, first: PAGE_SIZE })
-                .toPromise(),
-            { channel, variantsCount: ids.length },
-          );
+    const purchasability: VariantsPurchasability = {};
 
-          if (response.error?.response?.status === 429) {
-            throw new SaleorRateLimitError(
-              `Saleor rate limited variants availability query for channel "${channel}"`,
-              { cause: response.error },
-            );
-          }
-
-          if (response.error) {
-            /**
-             * Fail the webhook instead of writing a wrong value. Saleor will retry the delivery.
-             */
-            throw new Error(
-              `Failed to fetch variants availability for channel "${channel}": ${response.error.message}`,
-              { cause: response.error },
-            );
-          }
-
-          const byVariantId: Record<string, number | null> = {};
-
-          response.data?.productVariants?.edges.forEach(({ node }) => {
-            byVariantId[node.id] = node.quantityAvailable ?? null;
-          });
-
-          return { channel, byVariantId };
-        }),
-      ),
-    );
-
-    const availability = results.reduce<VariantsAvailability>((acc, { channel, byVariantId }) => {
-      acc[channel] = { ...acc[channel], ...byVariantId };
-
-      return acc;
-    }, {});
-
-    logger.debug("Fetched variants availability", {
-      channels: uniqueChannelSlugs,
-      variantsCount: uniqueVariantIds.length,
+    edges.forEach(({ node }) => {
+      node.channelListings?.forEach((listing) => {
+        purchasability[listing.channel.slug] ??= {};
+        purchasability[listing.channel.slug][node.id] = listing.isAvailableForPurchase;
+      });
     });
 
-    return availability;
+    return purchasability;
   };
+
+/**
+ * TODO: remove once requiredSaleorVersion is >=3.23 - see `createVariantsPurchasabilityFetcher`.
+ */
+const supportsVariantPurchasability = (schemaVersion: SaleorSchemaVersion | null) =>
+  !!schemaVersion && (schemaVersion[0] > 3 || (schemaVersion[0] === 3 && schemaVersion[1] >= 23));
+
+/**
+ * For callers without a webhook `schemaVersion` (the sync worker): reads
+ * `shop.version` once, then fetches purchasability only on 3.23+ instances.
+ *
+ * TODO: remove once requiredSaleorVersion is >=3.23 - see `createVariantsPurchasabilityFetcher`.
+ */
+export const createShopVersionGatedPurchasabilityFetcher = (
+  apiClient: Pick<Client, "query">,
+): FetchVariantsPurchasability => {
+  const fetchPurchasability = createVariantsPurchasabilityFetcher(apiClient);
+  let isSupported: Promise<boolean> | undefined;
+
+  const resolveIsSupported = async () => {
+    const response = await apiClient.query(ShopVersionDocument, {}).toPromise();
+
+    throwOnQueryError(response, "shop version");
+
+    return supportsVariantPurchasability(parseSchemaVersion(response.data?.shop.version));
+  };
+
+  return async (variantIds) => {
+    isSupported ??= resolveIsSupported().catch((error) => {
+      isSupported = undefined;
+      throw error;
+    });
+
+    return (await isSupported) ? fetchPurchasability(variantIds) : {};
+  };
+};

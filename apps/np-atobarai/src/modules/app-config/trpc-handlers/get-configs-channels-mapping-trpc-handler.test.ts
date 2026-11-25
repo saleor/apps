@@ -30,6 +30,7 @@ const getTestCaller = () => {
     mockedAppConfigRepo,
     caller: testRouter.createCaller({
       appId: mockedSaleorAppId,
+      jwks: undefined,
       saleorApiUrl: mockedSaleorApiUrl,
       token: mockAuthData.token,
       configRepo: mockedAppConfigRepo,

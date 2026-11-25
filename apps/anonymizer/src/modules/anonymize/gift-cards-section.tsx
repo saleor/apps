@@ -1,3 +1,4 @@
+import { Callout, SettingsSection } from "@saleor/apps-ui-next";
 import { Box, Button, Input, Text } from "@saleor/macaw-ui";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { type OperationResult, useClient } from "urql";
@@ -9,6 +10,7 @@ import {
 } from "@/generated/graphql";
 import { createLogger } from "@/logger";
 
+import { ActionList, ActionRow, actionRowStyles, Count } from "./action-row";
 import { chunkArray } from "./bulk-anonymize";
 import { ConfirmationModal } from "./confirmation-modal";
 import { aggregateBalancesByCurrency, formatBalances, giftCardMatchesEmail } from "./gift-cards";
@@ -192,76 +194,101 @@ export const GiftCardsSection = () => {
   const allBalances = allCards ? aggregateBalancesByCurrency(allCards) : [];
 
   return (
-    <Box display="flex" flexDirection="column" gap={8}>
-      {error && <Text color="critical1">{error}</Text>}
-
-      <Box display="flex" flexDirection="column" gap={3} alignItems="start">
-        <Text fontWeight="bold">Delete a customer&apos;s gift cards by email</Text>
-        <Text size={2}>
-          Matches gift cards the customer bought or redeemed (createdByEmail or usedByEmail).
-          Deleting a gift card permanently destroys its remaining balance.
-        </Text>
-        <Input
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Enter customer email"
-          disabled={busy}
-        />
-        <Button onClick={handleFind} disabled={!email || busy}>
-          {finding ? "Searching..." : "Find gift cards"}
-        </Button>
-
-        {matched !== null &&
-          (matched.length ? (
-            <Box display="flex" flexDirection="column" gap={2} alignItems="start">
-              <Text>
-                {`Found ${matched.length} gift card(s).`}
-                {matchedBalances.length
-                  ? ` Balance at risk: ${formatBalances(matchedBalances)}.`
-                  : ""}
-              </Text>
-              <Button onClick={() => setPendingAction("byEmail")} disabled={busy}>
-                Delete gift cards
-              </Button>
-            </Box>
-          ) : (
-            <Text>No gift cards found for this email.</Text>
-          ))}
-
-        <RunProgress run={byEmailRun} label="Deleting gift cards" />
-        <RunResult run={byEmailRun} />
-      </Box>
-
-      <Box display="flex" flexDirection="column" gap={3} alignItems="start">
-        <Text fontWeight="bold">Delete ALL gift cards</Text>
-        <Text size={2}>
-          For sanitizing data copied to a dev/staging environment. This permanently deletes every
-          gift card in the store and destroys all balances. Use at your own risk.
-        </Text>
-        <Button onClick={handleScanAll} disabled={busy}>
-          {scanning ? "Scanning..." : allCards ? "Re-scan" : "Scan all gift cards"}
-        </Button>
-
-        {allCards !== null && (
-          <Box display="flex" flexDirection="column" gap={2} alignItems="start">
-            <Text>
-              {`${allCards.length} gift card(s) in the store.`}
-              {allBalances.length
-                ? ` Balance to be destroyed: ${formatBalances(allBalances)}.`
-                : ""}
-            </Text>
-            <Button
-              onClick={() => setPendingAction("bulk")}
-              disabled={busy || allCards.length === 0}
-            >
-              Delete all gift cards
+    <SettingsSection
+      title="Gift cards"
+      ownership="shop"
+      description="Gift card personal data cannot be scrubbed in place, so removing it means deleting the card — which permanently destroys its remaining balance. Runs in your browser — keep this tab open until it finishes."
+    >
+      {error && (
+        <Box className={actionRowStyles.padded}>
+          <Callout type="error" title="Something went wrong">
+            {error}
+          </Callout>
+        </Box>
+      )}
+      <ActionList>
+        <ActionRow
+          title="A customer's gift cards"
+          description="For erasure requests. Matches cards the customer bought or redeemed."
+        >
+          <Box
+            as="form"
+            className={actionRowStyles.inlineForm}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleFind();
+            }}
+          >
+            <Input
+              label="Customer email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={busy}
+            />
+            <Button type="submit" variant="secondary" size="large" disabled={!email || busy}>
+              {finding ? "Searching…" : "Find gift cards"}
             </Button>
           </Box>
-        )}
+          {matched !== null &&
+            (matched.length ? (
+              <Box className={actionRowStyles.header}>
+                <Text size={2} color="default2" className={actionRowStyles.label}>
+                  <span>
+                    <Count>{matched.length}</Count> gift cards found
+                    {matchedBalances.length
+                      ? ` — balance at risk: ${formatBalances(matchedBalances)}`
+                      : ""}
+                  </span>
+                </Text>
+                <Button variant="error" onClick={() => setPendingAction("byEmail")} disabled={busy}>
+                  Delete gift cards
+                </Button>
+              </Box>
+            ) : (
+              <Text size={2} color="default2">
+                No gift cards found for this email.
+              </Text>
+            ))}
+          <RunProgress run={byEmailRun} label="Deleting gift cards" />
+          <RunResult run={byEmailRun} />
+        </ActionRow>
 
-        <RunProgress run={bulkRun} label="Deleting all gift cards" />
-        <RunResult run={bulkRun} />
-      </Box>
+        <ActionRow
+          title="All gift cards"
+          description={
+            allCards === null ? (
+              "For sanitizing data copied to a dev or staging environment. Deletes every gift card in the store."
+            ) : (
+              <>
+                <Count>{allCards.length}</Count> gift cards in the store
+                {allBalances.length
+                  ? ` — balance to be destroyed: ${formatBalances(allBalances)}`
+                  : ""}
+              </>
+            )
+          }
+          actions={
+            <>
+              <Button variant="secondary" onClick={handleScanAll} disabled={busy}>
+                {scanning ? "Scanning…" : allCards ? "Re-scan" : "Scan"}
+              </Button>
+              {allCards !== null ? (
+                <Button
+                  variant="error"
+                  onClick={() => setPendingAction("bulk")}
+                  disabled={busy || allCards.length === 0}
+                >
+                  Delete all
+                </Button>
+              ) : null}
+            </>
+          }
+        >
+          <RunProgress run={bulkRun} label="Deleting all gift cards" />
+          <RunResult run={bulkRun} />
+        </ActionRow>
+      </ActionList>
 
       <ConfirmationModal
         open={pendingAction === "byEmail"}
@@ -292,6 +319,6 @@ export const GiftCardsSection = () => {
           deleteAll();
         }}
       />
-    </Box>
+    </SettingsSection>
   );
 };

@@ -1,0 +1,32 @@
+.flow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-2);
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mu-spacing-2);
+}
+
+.number {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--mu-colors-background-default2);
+  color: var(--mu-colors-text-default2);
+}
+
+.done {
+  background: var(--mu-colors-background-success1);
+  color: var(--mu-colors-text-success1);
+}

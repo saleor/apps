@@ -1,0 +1,83 @@
+/* Full-bleed rows: dividers reach the card edges, so padding lives on the row. */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mu-spacing-4);
+  padding: var(--mu-spacing-3) var(--mu-spacing-6);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+@media (max-width: 768px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.padded {
+  padding: var(--mu-spacing-5) var(--mu-spacing-6);
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-4);
+}
+
+.price {
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  font-family: var(--mu-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--mu-colors-background-default2);
+  color: var(--mu-colors-text-default1);
+  word-break: break-all;
+}
+
+.flow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-2);
+}
+
+.flowStep {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mu-spacing-2);
+}
+
+.flowNumber {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--mu-colors-background-default2);
+  color: var(--mu-colors-text-default2);
+}

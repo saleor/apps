@@ -1,0 +1,9 @@
+query CategoriesForSync($ids: [ID!]!, $first: Int!) {
+  categories(first: $first, where: { ids: $ids }) {
+    edges {
+      node {
+        ...CategoryData
+      }
+    }
+  }
+}

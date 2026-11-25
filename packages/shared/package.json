@@ -1,6 +1,6 @@
 {
   "name": "@saleor/apps-shared",
-  "version": "1.17.4",
+  "version": "1.18.0",
   "type": "module",
   "exports": {
     "./compose": "./src/compose.ts",
@@ -30,7 +30,8 @@
     "./boolean-env": "./src/boolean-env-schema.ts",
     "./header-secret-env": "./src/header-secret-env-schema.ts",
     "./secret-key-resolution": "./src/secret-key-resolution.ts",
-    "./cron": "./src/cron.ts"
+    "./cron": "./src/cron.ts",
+    "./fetch-all-pages": "./src/fetch-all-pages.ts"
   },
   "scripts": {
     "check-types": "tsc",
@@ -40,6 +41,7 @@
   },
   "dependencies": {
     "@urql/exchange-auth": "2.1.4",
+    "neverthrow": "catalog:",
     "semver": "catalog:"
   },
   "devDependencies": {

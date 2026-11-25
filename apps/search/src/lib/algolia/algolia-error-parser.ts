@@ -5,7 +5,7 @@ const shape = z.object({
   message: z.string(),
 });
 
-export interface RecordSizeErrorDetails {
+interface RecordSizeErrorDetails {
   objectId: string;
   actualSize: number;
   maxSize: number;
@@ -51,7 +51,7 @@ export const createRecordSizeErrorMessage = (
     "",
     "To fix this issue:",
     "1. Go to Search App settings in Saleor Dashboard",
-    "2. In 'Algolia fields filtering' section, disable large fields you don't need:",
+    "2. In the 'Product records' section (or the page fields under 'Pages'), turn off large fields you don't need:",
     "   - 'description' / 'descriptionPlaintext' - often the largest fields",
     "   - 'metadata' / 'variantMetadata' - can contain large data",
     "   - 'media' - if you don't need media URLs in search results",

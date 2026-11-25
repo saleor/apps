@@ -65,4 +65,14 @@ describe("AppPageHeader", () => {
     expect(push).toHaveBeenCalledWith("/config");
     expect(clicks.at(0)?.defaultPrevented).toBe(true);
   });
+
+  it("renders a back button that calls onBack when the previous view is app state", async () => {
+    const onBack = vi.fn();
+
+    render(<AppPageHeader title="New import" hrefTitle="Product import" onBack={onBack} />);
+    await userEvent.click(screen.getByRole("button", { name: "Product import" }));
+
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+  });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@saleor/apps-logger",
-  "version": "1.6.9",
+  "version": "1.6.11",
   "type": "module",
   "exports": {
     ".": {

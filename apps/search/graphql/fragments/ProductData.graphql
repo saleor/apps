@@ -2,10 +2,8 @@ fragment ProductData on Product {
   variants {
     id
     channelListings {
-      id
       channel {
         slug
-        currencyCode
       }
     }
   }
@@ -16,7 +14,6 @@ fragment ProductData on Product {
   productType {
     id
     name
-    slug
   }
   category {
     id
@@ -84,11 +81,12 @@ fragment ProductData on Product {
         }
       }
     }
-    id
     visibleInListings
+    isPublished
+    publishedAt
+    isAvailableForPurchase
     channel {
       slug
-      currencyCode
     }
   }
   collections {

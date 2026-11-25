@@ -10,6 +10,7 @@ export const createTrpcPagesRouterContext = async ({ req }: trpcNext.CreateNextC
     token: req.headers[SALEOR_AUTHORIZATION_BEARER_HEADER] as string | undefined,
     saleorApiUrl: req.headers[SALEOR_API_URL_HEADER] as string | undefined,
     appId: undefined as undefined | string,
+    jwks: undefined as undefined | string,
     ssr: undefined as undefined | boolean,
     baseUrl,
   };

@@ -1,5 +1,43 @@
 # saleor-app-avatax
 
+## 1.28.2
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+- Updated dependencies [bbd5171]
+  - @saleor/apps-ui-next@0.3.0
+  - @saleor/stale-installations-cleanup@0.5.0
+
+## 1.28.1
+
+### Patch Changes
+
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+  - @saleor/stale-installations-cleanup@0.4.2
+  - @saleor/webhook-utils@0.3.8
+
+## 1.28.0
+
+### Minor Changes
+
+- c9d1654: The AvaTax configuration pages now match the Saleor Dashboard. A setup checklist shows what is left before a channel calculates taxes with AvaTax. Each configuration shows whether it uses sandbox or production and how many channels use it. Adding a configuration now opens the form directly, without choosing a provider first. On the configuration form, the credentials and address sections show whether they are verified, and AvaTax's suggested address appears next to what you entered. Deleting a configuration now asks for confirmation.
+
+## 1.27.7
+
+### Patch Changes
+
+- c7cc47f: App screens in the Dashboard load faster. Before, every request from the app screen downloaded Saleor's signing keys again to check the Dashboard token, adding up to almost a second per request. Now the app checks the token against the keys it saved at installation, and downloads them from Saleor only when they change.
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/apps-shared@1.17.5
+  - @saleor/webhook-utils@0.3.7
+  - @saleor/stale-installations-cleanup@0.4.1
+
 ## 1.27.6
 
 ### Patch Changes

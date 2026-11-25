@@ -350,9 +350,12 @@ describe("WebhooksProcessorsDelegator", () => {
         },
       });
 
-      await expect(
-        delegator.delegateVariantDeletedOperations(getMockProductVariantWebhookFragment()),
-      ).rejects.toThrow("delete failed");
+      const promise = delegator.delegateVariantDeletedOperations(
+        getMockProductVariantWebhookFragment(),
+      );
+
+      await expect(promise).rejects.toThrow("delete failed");
+      await expect(promise).rejects.toBeInstanceOf(WebhooksProcessorsDelegator.SyncError);
     });
 
     it("works without problemReporter (backward compatibility)", async () => {

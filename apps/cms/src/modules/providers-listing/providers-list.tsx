@@ -1,98 +1,85 @@
-import { ButtonsBox, Layout, SkeletonLayout } from "@saleor/apps-ui";
-import { Box, Button, Text } from "@saleor/macaw-ui";
+import {
+  EmptyAssignCallout,
+  iconSize,
+  iconStrokeWidthBySize,
+  SettingsFieldStack,
+  SettingsSection,
+  Skeleton,
+} from "@saleor/apps-ui-next";
+import { Button } from "@saleor/macaw-ui";
+import { FileKey, Plus } from "lucide-react";
 import { useRouter } from "next/router";
-import React from "react";
 
-import { type ProvidersConfig } from "../configuration";
 import { ProvidersResolver } from "../providers/providers-resolver";
 import { trpcClient } from "../trpc/trpc-client";
+import { ProviderLogo } from "../ui/provider-logo";
+import { SettingsList, SettingsListPadded, SettingsListRow } from "../ui/settings-list";
 
-const ProvidersTable = (props: { providers: ProvidersConfig.AnyFullShape[] }) => {
-  const { push } = useRouter();
+const ADD_PROVIDER_PATH = "/add-provider";
 
-  return (
-    <Box display="grid" __gridTemplateColumns="repeat(2, auto)" gap={4} alignItems="center">
-      <Text size={2}>Configuration name</Text>
-
-      <div />
-
-      {props.providers.map((provider) => (
-        <React.Fragment key={provider.id}>
-          <Box>
-            <Text as="p" size={4} fontWeight="bold">
-              {provider.configName}
-            </Text>
-            <Text as="p" size={2}>
-              {ProvidersResolver.createProviderMeta(provider.type).displayName}
-            </Text>
-          </Box>
-          <Button
-            marginLeft="auto"
-            variant="tertiary"
-            onClick={() => {
-              push(`/edit-provider/` + provider.id);
-            }}
-          >
-            Edit
-          </Button>
-        </React.Fragment>
-      ))}
-    </Box>
-  );
-};
+const channelsLabel = (count: number) =>
+  count === 0 ? "No channels" : count === 1 ? "1 channel" : `${count} channels`;
 
 export const ProvidersList = () => {
-  const { data } = trpcClient.providersConfigs.getAll.useQuery();
   const { push } = useRouter();
+  const { data } = trpcClient.providersConfigs.getAll.useQuery();
+  const { data: connections = [] } =
+    trpcClient.channelsProvidersConnection.fetchConnections.useQuery();
 
-  if (!data) {
-    return <SkeletonLayout.Section />;
-  }
-
-  if (data.length === 0) {
-    return (
-      <Layout.AppSectionCard
-        footer={
-          <ButtonsBox>
-            <Button
-              onClick={() => {
-                push("/add-provider");
-              }}
-            >
-              Add first CMS configuration
-            </Button>
-          </ButtonsBox>
-        }
-      >
-        <Text as="p" marginBottom={4}>
-          No configurations yet
-        </Text>
-      </Layout.AppSectionCard>
-    );
-  }
+  const addConfiguration = () => void push(ADD_PROVIDER_PATH);
 
   return (
-    <Layout.AppSectionCard
-      footer={
-        <ButtonsBox>
+    <SettingsSection
+      title="CMS configurations"
+      ownership="channel"
+      description="Credentials and fields mapping for a CMS. A configuration syncs products once a channel is connected to it."
+      headerEnd={
+        data && data.length > 0 ? (
           <Button
-            onClick={() => {
-              push("/add-provider");
-            }}
+            variant="secondary"
+            icon={<Plus size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
+            onClick={addConfiguration}
           >
-            Add CMS configuration
+            Add configuration
           </Button>
-        </ButtonsBox>
+        ) : null
       }
     >
-      {data.length && (
-        <Box>
-          <Text size={5} fontWeight="bold" as="h2" marginBottom={4}>
-            Providers configurations
-          </Text>
-          <ProvidersTable providers={data} />
-        </Box>
+      {!data ? (
+        <SettingsFieldStack>
+          <Skeleton display="block" __height="3rem" __width="100%" borderRadius={2} />
+        </SettingsFieldStack>
+      ) : data.length === 0 ? (
+        <SettingsListPadded>
+          <EmptyAssignCallout
+            icon={<FileKey size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
+            title="No configurations yet"
+            description="Connect a CMS to start syncing Saleor products to it."
+            action={
+              <Button variant="secondary" size="small" onClick={addConfiguration}>
+                Add configuration
+              </Button>
+            }
+          />
+        </SettingsListPadded>
+      ) : (
+        <SettingsList>
+          {data.map((provider) => {
+            const meta = ProvidersResolver.createProviderMeta(provider.type);
+            const channelsCount = connections.filter((c) => c.providerId === provider.id).length;
+
+            return (
+              <SettingsListRow
+                key={provider.id}
+                leading={<ProviderLogo src={meta.logoUrl} />}
+                title={provider.configName}
+                subtitle={`${meta.displayName} · ${channelsLabel(channelsCount)}`}
+                onClick={() => void push(`/edit-provider/${provider.id}`)}
+              />
+            );
+          })}
+        </SettingsList>
       )}
-    </Layout.AppSectionCard>
+    </SettingsSection>
   );
 };

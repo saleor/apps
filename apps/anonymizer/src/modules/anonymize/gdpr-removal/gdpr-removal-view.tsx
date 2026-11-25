@@ -1,4 +1,5 @@
 import { actions, useAppBridge } from "@saleor/app-sdk/app-bridge";
+import { Callout, iconSize, SaleorThrobber, StatusDot } from "@saleor/apps-ui-next";
 import { Box, Button, Text } from "@saleor/macaw-ui";
 import { useState } from "react";
 import { CombinedError, type OperationResult, useClient } from "urql";
@@ -26,6 +27,7 @@ import { aggregateBalancesByCurrency, formatBalances, giftCardMatchesEmail } fro
 import { scrambleAddress, scrambleUserDetails } from "../scramble";
 import { useCheckoutDeletionSupport } from "../use-checkout-deletion-support";
 import { formatCustomerName, isStaffAccount, type ResolvedCustomer } from "./customer";
+import styles from "./gdpr-removal-view.module.css";
 import {
   buildVerificationSummary,
   isRemovalFullyVerified,
@@ -376,30 +378,27 @@ export const GdprRemovalView = ({ customerId }: { customerId: string }) => {
 
   const giftCardBalances = scanned ? aggregateBalancesByCurrency(scanned.giftCards) : [];
 
+  const verified = verification ? isRemovalFullyVerified(verification) : false;
+
   return (
-    <Box display="flex" flexDirection="column" gap={6}>
+    <Box display="flex" flexDirection="column" gap={5}>
       {error && (
-        <Text color="critical1" as="p">
+        <Callout type="error" title="Something went wrong">
           {error}
-        </Text>
+        </Callout>
       )}
 
       {stage === "blocked" && (
-        <Box backgroundColor="warning1" padding={4} borderRadius={3}>
-          <Text as="p" fontWeight="bold">
-            This is a staff account and cannot be removed here.
-          </Text>
-          <Text as="p" size={2}>
-            {staffEmail} is a staff member. GDPR removal is only available for customer accounts.
-          </Text>
-        </Box>
+        <Callout type="warning" title="This is a staff account and cannot be removed here">
+          {staffEmail} is a staff member. GDPR removal is only available for customer accounts.
+        </Callout>
       )}
 
       {stage === "idle" && (
         <Box display="flex" flexDirection="column" gap={3} alignItems="start">
-          <Text as="p">
-            Scan this customer&apos;s orders, checkouts and gift cards before removing them. Nothing
-            is changed until you confirm.
+          <Text size={2} color="default2">
+            Scan this customer&apos;s orders, checkouts and gift cards first. Nothing changes until
+            you confirm.
           </Text>
           <Button onClick={handleScan} disabled={versionFetching}>
             Scan customer data
@@ -407,99 +406,84 @@ export const GdprRemovalView = ({ customerId }: { customerId: string }) => {
         </Box>
       )}
 
-      {stage === "scanning" && <Text>Scanning orders, checkouts and gift cards…</Text>}
+      {stage === "scanning" && (
+        <StageMessage>Scanning orders, checkouts and gift cards…</StageMessage>
+      )}
 
       {stage === "preview" && scanned && (
-        <Box display="flex" flexDirection="column" gap={5}>
-          <Text as="p">
-            Removing <strong>{formatCustomerName(scanned.customer)}</strong> (
-            {scanned.customer.email}) will anonymize or delete the following. This cannot be undone.
+        <Box display="flex" flexDirection="column" gap={4}>
+          <Text size={2} color="default2">
+            Removing{" "}
+            <Text as="span" size={2} fontWeight="medium" color="default1">
+              {formatCustomerName(scanned.customer)}
+            </Text>{" "}
+            ({scanned.customer.email}) will do the following. This cannot be undone.
           </Text>
-
-          <Box display="flex" flexDirection="column" gap={1}>
-            <Text fontWeight="bold">{`Orders to anonymize: ${scanned.orders.length}`}</Text>
-            {scanned.orders.length > 0 && (
-              <Box as="ul" margin={0}>
-                {scanned.orders.map((order) => (
-                  <li key={order.id}>
-                    <Text size={2}>{`Order #${order.number}`}</Text>
-                  </li>
-                ))}
-              </Box>
-            )}
+          <Box className={styles.summary}>
+            <SummaryRow
+              title="Orders"
+              value={`${scanned.orders.length} to anonymize`}
+              detail={scanned.orders.map((order) => `#${order.number}`).join(", ") || undefined}
+            />
+            <SummaryRow
+              title="Checkouts"
+              value={
+                checkoutDeletionSupported
+                  ? `${scanned.checkoutIds.length} to delete`
+                  : "Skipped — requires Saleor 3.23+"
+              }
+            />
+            <SummaryRow
+              title="Gift cards"
+              value={`${scanned.giftCards.length} to delete`}
+              detail={
+                giftCardBalances.length
+                  ? `Balance permanently destroyed: ${formatBalances(giftCardBalances)}`
+                  : undefined
+              }
+              critical={giftCardBalances.length > 0}
+            />
+            <SummaryRow title="Customer account" value="Permanently deleted" />
           </Box>
-
-          <Box display="flex" flexDirection="column" gap={1}>
-            <Text fontWeight="bold">{`Checkouts to delete: ${scanned.checkoutIds.length}`}</Text>
-            {!checkoutDeletionSupported && (
-              <Text size={2}>
-                Checkout deletion requires Saleor 3.23+ and is skipped on this store.
-              </Text>
-            )}
-          </Box>
-
-          <Box display="flex" flexDirection="column" gap={1}>
-            <Text fontWeight="bold">{`Gift cards to delete: ${scanned.giftCards.length}`}</Text>
-            {giftCardBalances.length > 0 && (
-              <Text size={2} color="critical1">
-                {`Balance permanently destroyed: ${formatBalances(giftCardBalances)}.`}
-              </Text>
-            )}
-          </Box>
-
-          <Text as="p" size={2}>
-            The customer account will be permanently deleted.
-          </Text>
-
-          <Box display="flex" gap={3}>
-            <Button variant="error" onClick={() => setConfirmOpen(true)}>
-              GDPR removal
-            </Button>
+          <Box display="flex" justifyContent="flex-end" gap={3}>
             <Button variant="secondary" onClick={() => setStage("idle")}>
               Cancel
+            </Button>
+            <Button variant="error" onClick={() => setConfirmOpen(true)}>
+              Remove customer data
             </Button>
           </Box>
         </Box>
       )}
 
-      {stage === "executing" && <Text>Removing customer data…</Text>}
-      {stage === "verifying" && <Text>Verifying removal…</Text>}
+      {stage === "executing" && <StageMessage>Removing customer data…</StageMessage>}
+      {stage === "verifying" && <StageMessage>Verifying removal…</StageMessage>}
 
       {stage === "done" && verification && (
-        <Box display="flex" flexDirection="column" gap={3}>
-          <Text
-            fontWeight="bold"
-            color={isRemovalFullyVerified(verification) ? "default1" : "critical1"}
+        <Box display="flex" flexDirection="column" gap={4}>
+          <Callout
+            type={verified ? "info" : "error"}
+            title={
+              verified ? "GDPR removal complete and verified" : "GDPR removal finished with issues"
+            }
           >
-            {isRemovalFullyVerified(verification)
-              ? "GDPR removal complete and verified."
-              : "GDPR removal finished with issues — see below."}
-          </Text>
-          <Box as="ul" margin={0} display="flex" flexDirection="column" gap={1}>
+            {executionFailures.length > 0 ? executionFailures.join(" ") : undefined}
+          </Callout>
+          <Box className={styles.summary}>
             {verification.map((line) => (
-              <li key={line.type}>
-                <Text color={line.status === "failed" ? "critical1" : "default1"}>
-                  {`${line.status === "ok" ? "✓" : line.status === "skipped" ? "–" : "✗"} ${
-                    line.label
-                  }`}
+              <Box key={line.type} className={styles.verificationRow}>
+                <StatusDot tone={verificationTone[line.status]} />
+                <Text size={2} color={line.status === "failed" ? "critical1" : "default1"}>
+                  {line.label}
                 </Text>
-              </li>
+              </Box>
             ))}
           </Box>
-          {executionFailures.length > 0 && (
-            <Box display="flex" flexDirection="column" gap={0.5}>
-              {executionFailures.map((failure, index) => (
-                <Text key={index} color="critical1" size={2}>
-                  {failure}
-                </Text>
-              ))}
-            </Box>
-          )}
-          <Box display="flex" gap={3}>
-            <Button onClick={handleFinish}>Finish</Button>
+          <Box display="flex" justifyContent="flex-end" gap={3}>
             <Button variant="secondary" onClick={handleScan}>
               Re-scan
             </Button>
+            <Button onClick={handleFinish}>Finish</Button>
           </Box>
         </Box>
       )}
@@ -519,3 +503,40 @@ export const GdprRemovalView = ({ customerId }: { customerId: string }) => {
     </Box>
   );
 };
+
+const verificationTone = { ok: "success", skipped: "neutral", failed: "error" } as const;
+
+const StageMessage = ({ children }: { children: string }) => (
+  <Box display="flex" alignItems="center" gap={2}>
+    <SaleorThrobber size={iconSize.small} />
+    <Text size={2} color="default2">
+      {children}
+    </Text>
+  </Box>
+);
+
+const SummaryRow = ({
+  title,
+  value,
+  detail,
+  critical = false,
+}: {
+  title: string;
+  value: string;
+  detail?: string;
+  critical?: boolean;
+}) => (
+  <Box className={styles.summaryRow}>
+    <Text size={2} fontWeight="medium">
+      {title}
+    </Text>
+    <Box display="flex" flexDirection="column" gap={0.5}>
+      <Text size={2}>{value}</Text>
+      {detail ? (
+        <Text size={1} color={critical ? "critical1" : "default2"}>
+          {detail}
+        </Text>
+      ) : null}
+    </Box>
+  </Box>
+);

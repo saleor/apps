@@ -1,6 +1,6 @@
 import "@saleor/macaw-ui/style";
+import "@saleor/apps-ui-next/style";
 import "prismjs/themes/prism-tomorrow.css";
-import "../styles/globals.css";
 
 import { AppBridge, AppBridgeProvider } from "@saleor/app-sdk/app-bridge";
 import { RoutePropagator } from "@saleor/app-sdk/app-bridge/next";

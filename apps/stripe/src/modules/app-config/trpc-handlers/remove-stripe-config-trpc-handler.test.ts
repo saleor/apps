@@ -51,6 +51,7 @@ const getTestCaller = () => {
     webhookManager,
     caller: testRouter.createCaller({
       appId: mockedSaleorAppId,
+      jwks: undefined,
       saleorApiUrl: mockedSaleorApiUrl,
       token: mockedAppToken,
       configRepo: mockedAppConfigRepo,

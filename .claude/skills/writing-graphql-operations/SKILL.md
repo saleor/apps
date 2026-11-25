@@ -56,6 +56,23 @@ get removed in later Saleor versions and will break the app for merchants on
 newer cores. This applies to editing existing operations too — if you touch a
 selection set that already selects a deprecated field, replace it.
 
+## Apps can never use MANAGE_APPS
+
+An app's token never has `MANAGE_APPS`. Operations that need it always fail
+with `To access this path, you need one of the following permissions:
+MANAGE_APPS`. That includes `appDeactivate` and `appActivate`: **an app can
+never deactivate itself.**
+
+To stop the app doing work, set its own webhooks to `isActive: false`
+(`webhookUpdate` on the ids from `app { webhooks { id } }`). An app may update
+its own webhooks without `MANAGE_APPS`.
+
+Before adding a field or mutation, check its description in
+`graphql/schema.graphql` for `Requires one of the following permissions`. At
+least one listed permission must be in the app's manifest or be
+`AUTHENTICATED_APP`. `appDeactivate` lists only `MANAGE_APPS`, so it fails;
+`webhookUpdate` lists `MANAGE_APPS, AUTHENTICATED_APP`, so it works.
+
 ## Workflow
 
 1. Add or edit the `.graphql` file under `apps/<app>/graphql/`.

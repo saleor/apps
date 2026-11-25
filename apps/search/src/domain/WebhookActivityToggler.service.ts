@@ -1,12 +1,9 @@
 import { type Client, type OperationResult } from "urql";
 
 import {
-  CreateWebhookDocument,
-  type CreateWebhookMutationVariables,
   DisableWebhookDocument,
   EnableWebhookDocument,
   FetchOwnWebhooksDocument,
-  RemoveWebhookDocument,
 } from "../../generated/graphql";
 import { createLogger } from "../lib/logger";
 import { createTraceEffect } from "../lib/trace-effect";
@@ -15,36 +12,28 @@ const logger = createLogger("WebhookActivityTogglerService");
 
 export interface IWebhooksActivityClient {
   fetchAppWebhooksIDs(id: string): Promise<string[]>;
-  disableSingleWebhook(id: string): Promise<void>;
   enableSingleWebhook(id: string): Promise<void>;
-  removeSingleWebhook(id: string): Promise<void>;
-  createWebhook(input: CreateWebhookMutationVariables["input"]): Promise<void>;
-}
-
-interface IRecreateWebhooksArgs {
-  baseUrl: string;
-  enableWebhooks: boolean;
+  disableSingleWebhook(id: string): Promise<void>;
 }
 
 export interface IWebhookActivityTogglerService {
   enableOwnWebhooks(): Promise<void>;
+  disableOwnWebhooks(): Promise<void>;
 }
 
-export class WebhooksActivityClient implements IWebhooksActivityClient {
+class WebhooksActivityClient implements IWebhooksActivityClient {
   private traceFetchWebhooks = createTraceEffect({ name: "Saleor fetchOwnWebhooks" });
-  private traceDisableWebhook = createTraceEffect({ name: "Saleor disableWebhook" });
   private traceEnableWebhook = createTraceEffect({ name: "Saleor enableWebhook" });
-  private traceCreateWebhook = createTraceEffect({ name: "Saleor createWebhook" });
-  private traceRemoveWebhook = createTraceEffect({ name: "Saleor removeWebhook" });
+  private traceDisableWebhook = createTraceEffect({ name: "Saleor disableWebhook" });
 
   constructor(private client: Pick<Client, "query" | "mutation">) {}
 
   private handleOperationFailure(r: OperationResult) {
     if (r.error || !r.data) {
-      logger.error("Error disabling webhook", {
+      logger.warn("Webhook operation failed", {
         error: r.error,
       });
-      throw new Error("Error disabling webhook");
+      throw new Error("Webhook operation failed");
     }
   }
 
@@ -63,17 +52,6 @@ export class WebhooksActivityClient implements IWebhooksActivityClient {
     });
   }
 
-  disableSingleWebhook(id: string): Promise<void> {
-    return this.traceDisableWebhook(
-      () => this.client.mutation(DisableWebhookDocument, { id }).toPromise(),
-      { webhookId: id },
-    ).then((r) => {
-      this.handleOperationFailure(r);
-
-      return undefined;
-    });
-  }
-
   enableSingleWebhook(id: string): Promise<void> {
     return this.traceEnableWebhook(
       () => this.client.mutation(EnableWebhookDocument, { id }).toPromise(),
@@ -85,19 +63,9 @@ export class WebhooksActivityClient implements IWebhooksActivityClient {
     });
   }
 
-  createWebhook(input: CreateWebhookMutationVariables["input"]): Promise<void> {
-    return this.traceCreateWebhook(() =>
-      this.client.mutation(CreateWebhookDocument, { input }).toPromise(),
-    ).then((r) => {
-      this.handleOperationFailure(r);
-
-      return undefined;
-    });
-  }
-
-  removeSingleWebhook(id: string): Promise<void> {
-    return this.traceRemoveWebhook(
-      () => this.client.mutation(RemoveWebhookDocument, { id }).toPromise(),
+  disableSingleWebhook(id: string): Promise<void> {
+    return this.traceDisableWebhook(
+      () => this.client.mutation(DisableWebhookDocument, { id }).toPromise(),
       { webhookId: id },
     ).then((r) => {
       this.handleOperationFailure(r);
@@ -133,5 +101,13 @@ export class WebhookActivityTogglerService implements IWebhookActivityTogglerSer
     }
 
     await Promise.all(webhooksIds.map((id) => this.webhooksClient.enableSingleWebhook(id)));
+  }
+
+  async disableOwnWebhooks() {
+    const webhooksIds = await this.webhooksClient.fetchAppWebhooksIDs(this.ownAppId);
+
+    logger.info("Disabling own webhooks", { webhooksIds: webhooksIds });
+
+    await Promise.all(webhooksIds.map((id) => this.webhooksClient.disableSingleWebhook(id)));
   }
 }

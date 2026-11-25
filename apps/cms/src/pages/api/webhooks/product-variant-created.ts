@@ -65,10 +65,20 @@ const handler: NextJsWebhookHandler<ProductVariantCreatedWebhookPayloadFragment>
   const configContext = await createWebhookConfigContext({ authData });
   const problemReporter = createCmsProblemReporter(authData);
 
-  await new WebhooksProcessorsDelegator({
-    context: configContext,
-    problemReporter,
-  }).delegateVariantCreatedOperations(payload.productVariant);
+  try {
+    await new WebhooksProcessorsDelegator({
+      context: configContext,
+      problemReporter,
+    }).delegateVariantCreatedOperations(payload.productVariant);
+  } catch (error) {
+    if (error instanceof WebhooksProcessorsDelegator.SyncError) {
+      logger.warn("CMS provider operation failed, Saleor will not retry", { error });
+
+      return res.status(424).send("CMS provider operation failed");
+    }
+
+    throw error;
+  }
 
   logger.info("Webhook processed successfully");
 

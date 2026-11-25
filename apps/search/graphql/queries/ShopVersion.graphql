@@ -1,0 +1,6 @@
+# TODO: remove once requiredSaleorVersion is >=3.23 - see `createShopVersionGatedPurchasabilityFetcher`.
+query ShopVersion {
+  shop {
+    version
+  }
+}

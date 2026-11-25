@@ -20,6 +20,26 @@ describe("useHasAppAccess", () => {
     const { result } = renderHook(() => useHasAppAccess());
 
     expect(result.current.haveAccessToApp).toBe(false);
+    expect(result.current.isReady).toBe(false);
+  });
+
+  it("is not ready while Dashboard has not sent the user yet", () => {
+    vi.mocked(useAppBridge).mockImplementationOnce(() => ({
+      appBridgeState: {
+        id: "",
+        ready: true,
+        path: "/",
+        theme: "light",
+        locale: "en",
+        saleorApiUrl: "",
+        formContext: {},
+      },
+      appBridge: undefined,
+    }));
+
+    const { result } = renderHook(() => useHasAppAccess());
+
+    expect(result.current.isReady).toBe(false);
   });
 
   it("returns false when user does not have all required permissions", () => {

@@ -1,67 +1,54 @@
-import { Breadcrumbs, Layout, SkeletonLayout } from "@saleor/apps-ui";
-import { Box, Text } from "@saleor/macaw-ui";
+import { AsideInfoCard } from "@saleor/apps-ui-next";
 import { type NextPage } from "next";
 import { useRouter } from "next/router";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
+import { ProviderFormSkeleton } from "@/modules/providers/provider-form-sections";
 import { ProvidersResolver } from "@/modules/providers/providers-resolver";
 import { trpcClient } from "@/modules/trpc/trpc-client";
-import { AppHeader } from "@/modules/ui/app-header";
+import { CmsPageShell } from "@/modules/ui/cms-page-shell";
 
 const EditProviderPage: NextPage = () => {
   const { push, query } = useRouter();
   const configId = query["configId"] as string;
 
-  const { data, isLoading, isFetched } = trpcClient.providersConfigs.getOne.useQuery(
-    {
-      id: configId,
-    },
-    {
-      enabled: !!configId,
-    },
+  const { data, isFetched } = trpcClient.providersConfigs.getOne.useQuery(
+    { id: configId },
+    { enabled: !!configId },
   );
 
   const provider = useMemo(() => {
     return data ? ProvidersResolver.createProviderMeta(data.type) : null;
   }, [data]);
 
-  if (isLoading) {
-    return <SkeletonLayout.Section />;
-  }
+  const notFound = isFetched && !data;
 
-  if (isFetched && !data) {
-    push("/404");
+  useEffect(() => {
+    if (notFound) {
+      void push("/404");
+    }
+  }, [notFound, push]);
 
-    return null;
-  }
-
-  if (!provider) {
-    return <SkeletonLayout.Section />;
-  }
-
-  const EditForm = ProvidersResolver.getEditProviderFormComponent(provider.type);
+  // `dynamic()` returns a new component each call; memoize it so a refetch does not remount the form.
+  const EditForm = useMemo(
+    () => (provider ? ProvidersResolver.getEditProviderFormComponent(provider.type) : null),
+    [provider],
+  );
 
   return (
-    <Box>
-      <AppHeader
-        text={`Edit connected provider`}
-        breadcrumbs={[
-          <Breadcrumbs.Item key="editProvider">Edit Provider</Breadcrumbs.Item>,
-          <Breadcrumbs.Item key="displayName">{provider?.displayName}</Breadcrumbs.Item>,
-          <Breadcrumbs.Item key="configName">{data?.configName}</Breadcrumbs.Item>,
-        ]}
-      />
-      <Layout.AppSection
-        heading="Edit CMS configuration"
-        sideContent={
-          <Box>{provider.formSideInfo && <Box marginTop={6}>{provider.formSideInfo}</Box>}</Box>
-        }
-      >
-        <Layout.AppSectionCard>
-          <EditForm configId={configId} />
-        </Layout.AppSectionCard>
-      </Layout.AppSection>
-    </Box>
+    <CmsPageShell
+      title={data?.configName ?? "CMS configuration"}
+      back={{ href: "/configuration", title: "CMS" }}
+      description={provider ? `${provider.displayName} configuration.` : undefined}
+      aside={
+        provider?.formSideInfo && (
+          <AsideInfoCard title="Good to know">{provider.formSideInfo}</AsideInfoCard>
+        )
+      }
+      withSavebar
+    >
+      {EditForm ? <EditForm configId={configId} /> : <ProviderFormSkeleton />}
+    </CmsPageShell>
   );
 };
 

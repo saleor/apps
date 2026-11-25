@@ -1,0 +1,85 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-2);
+  padding: var(--mu-spacing-4) var(--mu-spacing-6);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+.rawRow {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--mu-spacing-3);
+}
+
+.rawJson {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * Four equal columns, with the icon buttons outside the grid. Wide fields span two, so Mount lines
+ * up with Label and Target + Method line up with Identifier on every row.
+ */
+.body {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mu-spacing-3);
+}
+
+.grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--mu-spacing-3);
+}
+
+.cell {
+  min-width: 0;
+}
+
+.span2 {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+/* Starts a new line after any option fields, so Label and Identifier are always the second row. */
+.label {
+  grid-column: 1 / span 2;
+  min-width: 0;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-2);
+  padding-bottom: var(--mu-spacing-2);
+  cursor: pointer;
+}
+
+.actions {
+  margin-left: auto;
+  padding-bottom: var(--mu-spacing-1);
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cell,
+  .span2,
+  .label,
+  .checkbox {
+    grid-column: 1 / -1;
+  }
+}

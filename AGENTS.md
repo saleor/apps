@@ -54,6 +54,7 @@
 
 - Use `$writing-github-actions` when creating or editing GitHub Actions workflows or action references.
 - GraphQL documents live in `.graphql` files; TypeScript imports the generated `*Document`. Inline `gql` templates fail `saleor/no-inline-graphql`. Use `writing-graphql-operations`.
+- **Backward compatibility**: new code works with everything production has already saved and with every connected client. Add stored fields as optional and convert older shapes when reading.
 
 ## Architecture Patterns
 
@@ -111,6 +112,8 @@ static ValidationError = BaseError.subclass("ValidationError", {
 **Configuration**: Apps store configuration in DynamoDB, access via repository pattern with app metadata management
 
 **App Problems**: When a merchant has to fix something (bad config, rejected credentials, missing third-party permission), the app reports an app problem to the Dashboard as well as logging it, and clears it on recovery. Use the `reporting-app-problems` skill.
+
+**Feature Flags**: When adding a flag, targeting installations, or wiring flags into a webhook or Dashboard UI, read [the feature flags integration example](packages/feature-flags/docs/usage.md).
 
 ## Development Workflow
 

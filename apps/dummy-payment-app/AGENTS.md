@@ -119,10 +119,13 @@ Created via `createClient` in `src/lib/create-graphql-client.ts`:
 
 - `/` - Landing page
 - `/app/` - Dashboard pages (must be opened in Saleor Dashboard iframe context):
-  - `/app/index.tsx` - Main app page
-  - `/app/configuration.tsx` - App configuration
-  - `/app/checkout.tsx` - Checkout testing UI
-  - `/app/transactions/` - Transaction list and details
+  - `/app/index.tsx` - Overview: test tools, gateway ID, outcomes and webhook reference
+  - `/app/checkout.tsx` - Quick checkout, step by step
+  - `/app/transactions/` - Event reporter: find a transaction, then its events and report form
+  - `/app/widgets/order-details.tsx` - Order page widget (`ORDER_DETAILS_WIDGETS`)
+
+UI uses `@saleor/apps-ui-next` (see the `saleor-app-ui` skill). Pages wrap content in
+`PageShell` from `src/modules/ui/`; full-bleed rows and inline code live in `rows.tsx`.
 
 ### Environment Variables
 
@@ -167,3 +170,13 @@ For more details check Saleor GraphQL schema and docs: docs.saleor.io
 - Node version: 18.17.0 - 20.x required
 - Uses ES modules (`"type": "module"` in package.json)
 - Transaction external URLs link back to app UI for status updates
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

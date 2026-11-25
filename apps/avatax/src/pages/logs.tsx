@@ -1,40 +1,15 @@
-import { useAppBridge } from "@saleor/app-sdk/app-bridge";
-import { Box } from "@saleor/macaw-ui";
-
 import { LogsBrowser } from "@/modules/client-logs/ui/logs-browser";
-import { AppBreadcrumbs } from "@/modules/ui/app-breadcrumbs";
+import { AvataxPageShell } from "@/modules/ui/avatax-page-shell";
 
-import { Section } from "../modules/ui/app-section";
+const LogsPage = () => (
+  <AvataxPageShell
+    title="Logs"
+    back={{ href: "/configuration", title: "AvaTax" }}
+    description="Look up what the app did by time range, or for one checkout or order."
+    data-test-id="avatax-logs-page"
+  >
+    <LogsBrowser />
+  </AvataxPageShell>
+);
 
-const Header = () => {
-  return <Section.Header>Check App logs</Section.Header>;
-};
-
-const ConfigurationPage = () => {
-  const { appBridgeState } = useAppBridge();
-
-  if (!appBridgeState) {
-    return null;
-  }
-
-  return (
-    <Box display="flex" gap={8} flexDirection="column">
-      <AppBreadcrumbs
-        breadcrumbs={[
-          {
-            href: "/configuration",
-            label: "Configuration",
-          },
-          {
-            href: "/logs",
-            label: "Logs",
-          },
-        ]}
-      />
-      <Header />
-      <LogsBrowser />
-    </Box>
-  );
-};
-
-export default ConfigurationPage;
+export default LogsPage;

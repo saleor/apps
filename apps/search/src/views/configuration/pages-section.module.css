@@ -1,0 +1,6 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mu-spacing-2);
+  padding: var(--mu-spacing-4) var(--mu-spacing-6);
+}

@@ -1,5 +1,43 @@
 # saleor-app-payment-dummy
 
+## 1.4.0
+
+### Minor Changes
+
+- 986d0bc: Redesigned the app to match the Dashboard. Before, the app had its own tabs, a separate Settings page with status cards, and the checkout results showed up in one box under the buttons. Now:
+
+  - The home page lists the test tools, the gateway ID with an example input, every outcome you can ask for, and the webhooks. It replaces the Settings page.
+  - Quick checkout shows each step (create checkout, set delivery, start transaction, place order) with its result or error next to it. Errors from setting delivery, starting the transaction and placing the order are now shown too. Before, only checkout creation errors were.
+  - The transaction page lists events with their amounts and shows the transaction's charged, refunded and pending amounts.
+  - The order page widget uses Dashboard fields and shows errors as callouts.
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+- Updated dependencies [bbd5171]
+  - @saleor/apps-ui-next@0.3.0
+  - @saleor/stale-installations-cleanup@0.5.0
+
+## 1.3.6
+
+### Patch Changes
+
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+  - @saleor/stale-installations-cleanup@0.4.2
+
+## 1.3.5
+
+### Patch Changes
+
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/apps-shared@1.17.5
+  - @saleor/stale-installations-cleanup@0.4.1
+
 ## 1.3.4
 
 ### Patch Changes

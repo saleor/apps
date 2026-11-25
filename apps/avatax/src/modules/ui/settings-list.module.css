@@ -1,0 +1,49 @@
+/* Full-bleed rows: dividers and hover reach the card edges, so padding lives on the row. */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-3);
+  padding: var(--mu-spacing-3) var(--mu-spacing-6);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+.row:hover {
+  background-color: var(--mu-colors-background-default1Hovered);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-2);
+}
+
+.control {
+  width: 280px;
+  flex-shrink: 0;
+}
+
+.padded {
+  padding: var(--mu-spacing-5) var(--mu-spacing-6);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-6);
+}

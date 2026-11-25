@@ -1,0 +1,26 @@
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--mu-spacing-4);
+}
+
+.codeLink {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mu-spacing-1);
+  cursor: pointer;
+  color: var(--mu-colors-text-default1);
+  font-weight: 500;
+}
+
+.codeLink:hover,
+.codeLink:focus-visible {
+  text-decoration: underline;
+}
+
+.codeLink:focus-visible {
+  outline: 2px solid var(--mu-colors-border-accent1);
+  outline-offset: 2px;
+}

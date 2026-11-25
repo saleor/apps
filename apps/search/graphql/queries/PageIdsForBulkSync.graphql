@@ -1,0 +1,14 @@
+# Creation order is stable while pages change: pages added during a bulk sync come last.
+query PageIdsForBulkSync($first: Int!, $after: String) {
+  pages(first: $first, after: $after, sortBy: { field: CREATED_AT, direction: ASC }) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+      }
+    }
+  }
+}

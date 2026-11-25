@@ -225,6 +225,26 @@ describe("trace-effect", () => {
         });
       });
 
+      it("describes plain error objects by message and status, not as [object Object]", async () => {
+        const onError = vi.fn();
+        const apiError = {
+          name: "ApiError",
+          message: "The application is blocked.",
+          status: 403,
+          transporterStackTrace: [{ request: { headers: { "x-algolia-api-key": "secret" } } }],
+        };
+        const operation = vi.fn().mockRejectedValue(apiError);
+        const trace = createTraceEffect({ name: "Test", callbacks: { onError } });
+
+        await expect(trace(operation)).rejects.toBe(apiError);
+
+        expect(onError).toHaveBeenCalledWith("Test", {
+          attributes: {},
+          durationMs: expect.any(Number),
+          error: "The application is blocked. (status 403)",
+        });
+      });
+
       it("works without any callbacks", async () => {
         const operation = vi.fn().mockResolvedValue("result");
         const trace = createTraceEffect({ name: "Test" });

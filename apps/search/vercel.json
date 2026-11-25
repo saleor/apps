@@ -4,14 +4,15 @@
     {
       "path": "/api/cron/cleanup-stale-installations",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/sync-tick",
+      "schedule": "* * * * *"
     }
   ],
   "functions": {
-    "src/pages/api/webhooks/saleor/**/*": {
+    "src/app/api/webhooks/saleor/**/route.ts": {
       "memory": 512
-    },
-    "src/pages/api/cron/*": {
-      "maxDuration": 300
     }
   },
   "regions": ["dub1", "iad1"],

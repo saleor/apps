@@ -1,5 +1,29 @@
 # @saleor/apps-shared
 
+## 1.18.0
+
+### Minor Changes
+
+- 9fa73d0: Added `postToCronRoute` to `@saleor/apps-shared/cron`. It sends a JSON POST with the cron secret to a route guarded by `withCronAuth`.
+
+  Added `@saleor/apps-shared/fetch-all-pages` with `fetchAllPages`. It reads every page of a Saleor cursor connection and stops at the first error, or when a page claims more results but has no cursor.
+
+  Added `CronTraceSampler` to `@saleor/apps-otel`. It keeps a fixed share of traces (10% by default) for requests under the given cron paths and follows the parent's sampling decision for all other requests.
+
+### Patch Changes
+
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-logger@1.6.11
+
+## 1.17.5
+
+### Patch Changes
+
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+
 ## 1.17.4
 
 ### Patch Changes

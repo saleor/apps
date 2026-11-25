@@ -1,5 +1,11 @@
 # @saleor/apps-ui-next
 
+## 0.3.0
+
+### Minor Changes
+
+- 4717127: `AppPageHeader` accepts `onBack`, for a page whose previous view is app state rather than a route. It renders the same back control as `href`, as a button.
+
 ## 0.2.2
 
 ### Patch Changes

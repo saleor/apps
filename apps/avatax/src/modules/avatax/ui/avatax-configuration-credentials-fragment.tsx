@@ -1,21 +1,22 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
 import { TextLink } from "@saleor/apps-ui";
+import { DetailSettingToggleRow, SettingsFieldStack, SettingsSection } from "@saleor/apps-ui-next";
 import { Box, Button } from "@saleor/macaw-ui";
 import { Input } from "@saleor/react-hook-form-macaw";
 import React from "react";
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 
 import { resolveTrpcClientError } from "../../../lib/error-utils";
-import { AppToggle } from "../../ui/app-toggle";
 import { type AvataxConfig, type BaseAvataxConfig } from "../avatax-connection-schema";
 import { useAvataxConfigurationStatus } from "./configuration-status";
-import { HelperText } from "./form-helper-text";
-import { FormSection } from "./form-section";
+import { CredentialsStatus } from "./verification-status";
 
 type AvataxConfigurationCredentialsFragmentProps = {
   onValidateCredentials: (input: BaseAvataxConfig) => Promise<unknown>;
   isLoading: boolean;
 };
+
+const API_KEYS_HINT = "Avalara → Settings → License → API Keys.";
 
 export const AvataxConfigurationCredentialsFragment = (
   props: AvataxConfigurationCredentialsFragmentProps,
@@ -54,76 +55,84 @@ export const AvataxConfigurationCredentialsFragment = (
   }, [getValues, notifyError, notifySuccess, props, setStatus]);
 
   return (
-    <>
-      <FormSection title="Credentials">
-        <div>
-          <Input
-            control={control}
-            name="credentials.username"
-            required
-            label="Account Number *"
-            helperText={formState.errors.credentials?.username?.message}
-          />
-          <HelperText>
-            You can obtain it in the <i>API Keys</i> section of <i>Settings</i> → <i>License</i> in
-            your Avalara Dashboard.
-          </HelperText>
-        </div>
-        <div>
-          <Input
-            control={control}
-            name="credentials.password"
-            type="password"
-            required
-            label="License Key *"
-            helperText={formState.errors.credentials?.password?.message}
-          />
-          <HelperText>
-            You can obtain it in the <i>API Keys</i> section of <i>Settings</i> → <i>License</i> in
-            your Avalara Dashboard.
-          </HelperText>
-        </div>
-        <div>
-          <Input
-            control={control}
-            name="companyCode"
-            label="Company code"
-            helperText={formState.errors.companyCode?.message}
-          />
-          <HelperText>
-            When not provided, the default company code will be used.{" "}
-            <TextLink
-              newTab
-              href="https://developer.avalara.com/erp-integration-guide/sales-tax-badge/transactions/simple-transactions/company-codes/"
-            >
-              Read more
-            </TextLink>{" "}
-            about company codes.
-          </HelperText>
-        </div>
-        <AppToggle
+    <SettingsSection
+      title="Avalara credentials"
+      ownership="channel"
+      description="Used by every channel you assign to this configuration. Verify them before anything else."
+      headerEnd={
+        <Box display="flex" alignItems="center" gap={3}>
+          <CredentialsStatus />
+          <Button
+            variant="secondary"
+            disabled={props.isLoading}
+            onClick={verifyCredentials}
+            data-testid="avatax-credentials-verify-button"
+          >
+            {props.isLoading ? "Verifying…" : "Verify"}
+          </Button>
+        </Box>
+      }
+    >
+      <SettingsFieldStack>
+        <Input
           control={control}
-          label="Use sandbox mode"
-          helperText={
-            <HelperText>
-              Choose between
-              <TextLink
-                href="https://developer.avalara.com/erp-integration-guide/sales-tax-badge/authentication-in-avatax/sandbox-vs-production/"
-                newTab
-              >
-                <q>Production</q> and <q>Sandbox</q>
-              </TextLink>{" "}
-              environment according to your credentials.
-            </HelperText>
-          }
-          name="isSandbox"
+          name="credentials.username"
+          label="Account number"
+          helperText={formState.errors.credentials?.username?.message ?? API_KEYS_HINT}
+          error={!!formState.errors.credentials?.username}
         />
-      </FormSection>
-      <Box display="flex" justifyContent={"flex-end"}>
-        <Button variant="secondary" onClick={verifyCredentials}>
-          {props.isLoading ? "Verifying..." : "Verify"}
-        </Button>
-      </Box>
-    </>
+        <Input
+          control={control}
+          name="credentials.password"
+          type="password"
+          label="License key"
+          helperText={formState.errors.credentials?.password?.message ?? API_KEYS_HINT}
+          error={!!formState.errors.credentials?.password}
+        />
+        <Input
+          control={control}
+          name="companyCode"
+          label="Company code"
+          error={!!formState.errors.companyCode}
+          helperText={
+            formState.errors.companyCode?.message ?? (
+              <>
+                The company in Avalara to record transactions under. Prefilled with <i>DEFAULT</i>.{" "}
+                <TextLink
+                  newTab
+                  href="https://developer.avalara.com/erp-integration-guide/sales-tax-badge/transactions/simple-transactions/company-codes/"
+                >
+                  About company codes
+                </TextLink>
+              </>
+            )
+          }
+        />
+      </SettingsFieldStack>
+      <Controller
+        control={control}
+        name="isSandbox"
+        render={({ field }) => (
+          <DetailSettingToggleRow
+            title="Use sandbox"
+            description={
+              <>
+                Send requests to the Avalara sandbox. Must match your credentials —{" "}
+                <TextLink
+                  href="https://developer.avalara.com/erp-integration-guide/sales-tax-badge/authentication-in-avatax/sandbox-vs-production/"
+                  newTab
+                >
+                  sandbox vs production
+                </TextLink>
+                .
+              </>
+            }
+            pressed={field.value}
+            onPressedChange={field.onChange}
+            testId="avatax-sandbox-toggle"
+          />
+        )}
+      />
+    </SettingsSection>
   );
 };

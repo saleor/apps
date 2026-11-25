@@ -1,0 +1,12 @@
+.list {
+  margin: 0;
+  padding-left: var(--mu-spacing-4);
+  list-style: decimal;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-2);
+}
+
+ul.list {
+  list-style: disc;
+}

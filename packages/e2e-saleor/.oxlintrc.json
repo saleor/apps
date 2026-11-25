@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../.oxlintrc.json"],
+  "overrides": [
+    {
+      // Test tooling, configured from the environment like the suites that use it.
+      "files": ["src/**/*.ts"],
+      "rules": { "node/no-process-env": "off", "turbo/no-undeclared-env-vars": "off" }
+    }
+  ]
+}

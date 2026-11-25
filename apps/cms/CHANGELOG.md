@@ -1,5 +1,54 @@
 # saleor-app-cms
 
+## 2.21.0
+
+### Minor Changes
+
+- a41c332: Redesigned the CMS app to match the Saleor Dashboard.
+
+  Before: pages used the old app layout with breadcrumbs, each provider form had its own Save and Delete buttons inside the card, deleting a configuration happened without confirmation, and connecting a channel opened a custom popup.
+
+  After:
+
+  - The configuration page lists CMS configurations (with logo and number of connected channels), channel connections and the initial sync as Dashboard-style sections, with a short "How it works" guide on the side.
+  - Provider forms are split into sections (General, Connection, Fields mapping) and save from the bottom bar. Save stays disabled until something changes and, for Contentful and DatoCMS, until the CMS fields are loaded.
+  - Leaving a form with unsaved changes asks for confirmation.
+  - Deleting a configuration asks for confirmation and says that its channel connections are deleted too.
+  - Connecting a channel uses a Dashboard dialog and shows errors, such as an existing connection, inside it.
+  - The initial sync page shows each step with a status and a live upload count.
+  - Editing a Contentful configuration no longer resets the chosen content type to the first one in the list.
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+- Updated dependencies [bbd5171]
+  - @saleor/apps-ui-next@0.3.0
+  - @saleor/stale-installations-cleanup@0.5.0
+
+## 2.20.6
+
+### Patch Changes
+
+- 82783ec: When a CMS provider rejects a product or variant sync (for example the CMS is down or credentials are wrong), the webhook now answers `424` instead of `500`. Before, Saleor kept retrying the same failing delivery; now it stops after the first attempt. The failure still shows as an app problem in the Dashboard, so the merchant can fix it and run a bulk sync.
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+  - @saleor/stale-installations-cleanup@0.4.2
+  - @saleor/webhook-utils@0.3.8
+
+## 2.20.5
+
+### Patch Changes
+
+- c7cc47f: App screens in the Dashboard load faster. Before, every request from the app screen downloaded Saleor's signing keys again to check the Dashboard token, adding up to almost a second per request. Now the app checks the token against the keys it saved at installation, and downloads them from Saleor only when they change.
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/apps-shared@1.17.5
+  - @saleor/webhook-utils@0.3.7
+  - @saleor/stale-installations-cleanup@0.4.1
+
 ## 2.20.4
 
 ### Patch Changes

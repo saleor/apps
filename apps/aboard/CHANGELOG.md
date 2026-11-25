@@ -1,5 +1,35 @@
 # saleor-app-aboard
 
+## 1.1.0
+
+### Minor Changes
+
+- 4717127: Redesigned the app to match the Dashboard. Before, Aboard used its own page header, cards and form controls. Now:
+
+  - The start page lists the catalog sources in one Dashboard-style card.
+  - The import page shows the selected source's format and upload limit in the left column. The three steps (choose source, preview, import) are numbered, and finished steps show a check mark.
+  - Source and decimal-separator pickers use Dashboard dropdowns. The Product CSV schema opens in a Dashboard dialog.
+  - CSV validation errors and the "open from Saleor Dashboard" notice are shown as callouts.
+  - The layout works on narrow screens.
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+  - @saleor/apps-ui-next@0.3.0
+
+## 1.0.3
+
+### Patch Changes
+
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-shared@1.18.0
+
+## 1.0.2
+
+### Patch Changes
+
+- @saleor/apps-shared@1.17.5
+
 ## 1.0.1
 
 ### Patch Changes

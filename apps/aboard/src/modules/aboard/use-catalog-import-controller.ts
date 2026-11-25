@@ -1,7 +1,7 @@
-import { actions, useAppBridge } from "@saleor/app-sdk/app-bridge";
+import { useAppBridge } from "@saleor/app-sdk/app-bridge";
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
 import { type Result } from "neverthrow";
-import { type MouseEventHandler, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PRODUCT_CSV_MAX_BYTES, PRODUCT_FEED_MAX_BYTES } from "./catalog-sources";
 import {
@@ -287,14 +287,6 @@ export const useCatalogImportController = () => {
       }
     }
   };
-  const handleLinkClick: MouseEventHandler<HTMLAnchorElement> = (event) => {
-    if (appBridgeState?.ready) {
-      event.preventDefault();
-      void appBridge?.dispatch(
-        actions.Redirect({ newContext: true, to: event.currentTarget.href }),
-      );
-    }
-  };
 
   return {
     selectedImportSource,
@@ -323,6 +315,5 @@ export const useCatalogImportController = () => {
     returnToIndex: () => selectSource(null),
     previewSelectedImport,
     startSelectedImport,
-    handleLinkClick,
   };
 };

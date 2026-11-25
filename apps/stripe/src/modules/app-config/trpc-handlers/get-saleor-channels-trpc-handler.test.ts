@@ -32,6 +32,7 @@ const getTestCaller = () => {
     channelsFetcher,
     caller: testRouter.createCaller({
       appId: mockedSaleorAppId,
+      jwks: undefined,
       saleorApiUrl: mockedSaleorApiUrl,
       token: mockedAppToken,
       configRepo: mockedAppConfigRepo,

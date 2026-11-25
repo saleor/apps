@@ -1,7 +1,12 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { describe, expect, it, vi } from "vitest";
 
-import { isAuthorizedCronRequest, withCronAuth, withCronAuthAppRouter } from "./cron";
+import {
+  isAuthorizedCronRequest,
+  postToCronRoute,
+  withCronAuth,
+  withCronAuthAppRouter,
+} from "./cron";
 
 describe("isAuthorizedCronRequest", () => {
   it("Accepts the bearer token Vercel Cron sends", () => {
@@ -101,5 +106,29 @@ describe("withCronAuthAppRouter", () => {
 
     expect(response.status).toBe(200);
     expect(inner).toHaveBeenCalledOnce();
+  });
+});
+
+describe("postToCronRoute", () => {
+  it("Sends a JSON body the cron guard accepts", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await postToCronRoute({
+      url: "https://app.example/api/jobs/run",
+      secret: "correct-secret",
+      body: { tenant: "t1" },
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(response.status).toBe(202);
+    expect(url).toBe("https://app.example/api/jobs/run");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toStrictEqual({ tenant: "t1" });
+    expect(isAuthorizedCronRequest({ headers: init.headers }, "correct-secret")).toBe(true);
+
+    vi.unstubAllGlobals();
   });
 });

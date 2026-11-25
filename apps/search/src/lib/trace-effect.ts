@@ -12,7 +12,8 @@ const defaultCallbacks: TraceEffectCallbacks = {
   onStart: (name, ctx) => logger.debug(`Starting: ${name}`, ctx.attributes),
   onFinish: (name, ctx) => logger.debug(`Finished: ${name}`, ctx),
   onSlow: (name, ctx) => logger.warn(`Slow effect: ${name}`, ctx),
-  onError: (name, ctx) => logger.error(`Effect failed: ${name}`, ctx),
+  // Traced calls go to systems we don't control; the caller handles the failure and picks the level
+  onError: (name, ctx) => logger.warn(`Effect failed: ${name}`, ctx),
 };
 
 /**

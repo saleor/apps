@@ -1,0 +1,11 @@
+.tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--mu-colors-border-default1);
+  border-radius: var(--mu-border-radius-3);
+  background-color: var(--mu-colors-background-default1);
+  color: var(--mu-colors-text-default2);
+}

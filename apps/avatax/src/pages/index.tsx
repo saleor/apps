@@ -26,7 +26,7 @@ const IndexPage: NextPage = () => {
       <Text as="h1" fontWeight="bold" fontSize={8} marginBottom={6}>
         Saleor AvaTax App
       </Text>
-      <Text>This is Saleor App that allows to use external service to handle taxes.</Text>
+      <Text>Calculates taxes for your Saleor store with Avalara AvaTax.</Text>
       <Text>Install the app in your Saleor instance and open it in Dashboard.</Text>
     </Box>
   );

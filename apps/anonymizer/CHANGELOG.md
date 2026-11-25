@@ -1,5 +1,36 @@
 # saleor-app-anonymizer
 
+## 1.3.2
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+  - @saleor/apps-ui-next@0.3.0
+
+## 1.3.1
+
+### Patch Changes
+
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+
+## 1.3.0
+
+### Minor Changes
+
+- b40d2a5: The Anonymizer pages now match the Saleor Dashboard. Each tool shows what it found as a short list of counts, with its action right next to them. Results and failures appear in place. A side panel explains what is anonymized and what the app cannot reach. The GDPR removal popup on a customer's page shows a clear summary before you confirm and a checklist of what was verified afterwards. Nothing changes in how data is anonymized or deleted.
+
+## 1.2.18
+
+### Patch Changes
+
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/apps-shared@1.17.5
+
 ## 1.2.17
 
 ### Patch Changes

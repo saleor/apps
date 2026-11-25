@@ -1,5 +1,18 @@
 # @saleor/dynamo-config-repository
 
+## 1.0.10
+
+### Patch Changes
+
+- @saleor/apps-logger@1.6.11
+
+## 1.0.9
+
+### Patch Changes
+
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+
 ## 1.0.8
 
 ### Patch Changes

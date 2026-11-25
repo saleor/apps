@@ -1,5 +1,7 @@
-import { SemanticChip } from "@saleor/apps-ui";
-import { Box, type BoxProps, Text } from "@saleor/macaw-ui";
+import { Pill, type StatusTone } from "@saleor/apps-ui-next";
+import { Box, Text } from "@saleor/macaw-ui";
+
+import styles from "./variants-sync-status-list.module.css";
 
 export type VariantsSyncStatusListItem = {
   productID: string;
@@ -9,70 +11,54 @@ export type VariantsSyncStatusListItem = {
   status: "pending" | "uploading" | "success" | "error";
 };
 
-type Props = {
-  variants: Array<VariantsSyncStatusListItem>;
-} & BoxProps;
+const statusPill: Record<
+  VariantsSyncStatusListItem["status"],
+  { label: string; tone: StatusTone } | null
+> = {
+  pending: null,
+  uploading: { label: "Uploading", tone: "info" },
+  success: { label: "Uploaded", tone: "success" },
+  error: { label: "Failed", tone: "error" },
+};
 
-const Row = (props: BoxProps) => (
-  <Box
-    padding={2}
-    display="grid"
-    __gridTemplateColumns={"2fr 2fr 1fr"}
-    gap={4}
-    alignItems="center"
-    {...props}
-  />
+const NameWithId = ({ name, id }: { name: string; id: string }) => (
+  <Box className={styles.cell}>
+    <Text size={3} fontWeight="medium">
+      {name}
+    </Text>
+    <Text size={1} color="default2" className={styles.id} title={id}>
+      {id}
+    </Text>
+  </Box>
 );
 
-export const VariantsSyncStatusList = ({ variants, ...props }: Props) => {
-  const renderStatus = (status: VariantsSyncStatusListItem["status"]) => {
-    switch (status) {
-      case "pending": {
-        return null;
-      }
-
-      case "success": {
-        return <SemanticChip variant="success">Uploaded</SemanticChip>;
-      }
-
-      case "error": {
-        return <SemanticChip variant="error">Error</SemanticChip>;
-      }
-
-      case "uploading": {
-        return <SemanticChip variant="default">Uploading</SemanticChip>;
-      }
-    }
-  };
-
-  return (
-    <Box {...props}>
-      <Row>
-        <Text size={2}>Product</Text>
-        <Text size={2}>Variant</Text>
-        <Text size={2}>Status</Text>
-      </Row>
-      {variants.map((variant) => (
-        <Row key={variant.variantId}>
-          <Box>
-            <Text size={4} fontWeight="bold" as="p">
-              {variant.productName}
-            </Text>
-            <Text size={3} as="p">
-              {variant.productID}
-            </Text>
-          </Box>
-          <Box>
-            <Text size={4} fontWeight="bold" as="p">
-              {variant.variantName}
-            </Text>
-            <Text size={3} as="p">
-              {variant.variantId}
-            </Text>
-          </Box>
-          <Box>{renderStatus(variant.status)}</Box>
-        </Row>
-      ))}
+export const VariantsSyncStatusList = ({
+  variants,
+}: {
+  variants: Array<VariantsSyncStatusListItem>;
+}) => (
+  <Box>
+    <Box className={`${styles.row} ${styles.head}`}>
+      <Text size={2} color="default2">
+        Product
+      </Text>
+      <Text size={2} color="default2">
+        Variant
+      </Text>
+      <Text size={2} color="default2">
+        Status
+      </Text>
     </Box>
-  );
-};
+    {variants.map((variant) => {
+      const pill = statusPill[variant.status];
+
+      return (
+        <Box key={variant.variantId} className={styles.row}>
+          <NameWithId name={variant.productName} id={variant.productID} />
+          <NameWithId name={variant.variantName} id={variant.variantId} />
+          <Box>{pill && <Pill tone={pill.tone}>{pill.label}</Pill>}</Box>
+        </Box>
+      );
+    })}
+  </Box>
+);

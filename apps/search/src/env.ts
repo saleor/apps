@@ -25,11 +25,13 @@ export const env = createEnv({
      */
     CRON_SECRET: headerSecretEnv.optional(),
     ALLOWED_DOMAIN_PATTERN: z.string().optional(),
-    APL: z.enum(["file", "dynamodb", "upstash"]).default("file"),
+    // Points the sync worker's Algolia client at another host, e.g. `http://localhost:14421` for a fake Algolia in e2e tests
+    ALGOLIA_HOST_URL: z.string().url().optional(),
+    // The sync queue lives in the DynamoDB main table, so DynamoDB is the only supported APL
+    APL: z.enum(["dynamodb"]).default("dynamodb"),
     APP_API_BASE_URL: z.string().optional(),
     APP_IFRAME_BASE_URL: z.string().optional(),
     APP_LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
-    FILE_APL_PATH: z.string().optional(),
     MANIFEST_APP_ID: z.string().default("saleor.app.search"),
     OTEL_ENABLED: booleanEnv.defaultFalse,
     OTEL_SERVICE_NAME: z.string().optional(),
@@ -51,11 +53,11 @@ export const env = createEnv({
     ...staleInstallationsCleanupRuntimeEnv,
     CRON_SECRET: process.env.CRON_SECRET,
     ALLOWED_DOMAIN_PATTERN: process.env.ALLOWED_DOMAIN_PATTERN,
+    ALGOLIA_HOST_URL: process.env.ALGOLIA_HOST_URL,
     APL: process.env.APL,
     APP_API_BASE_URL: process.env.APP_API_BASE_URL,
     APP_IFRAME_BASE_URL: process.env.APP_IFRAME_BASE_URL,
     APP_LOG_LEVEL: process.env.APP_LOG_LEVEL,
-    FILE_APL_PATH: process.env.FILE_APL_PATH,
     MANIFEST_APP_ID: process.env.MANIFEST_APP_ID,
     ENV: process.env.ENV,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,

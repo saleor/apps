@@ -1,0 +1,88 @@
+# The Saleor every e2e suite runs against: a trimmed saleor-platform. Suites pass their own
+# project name and ports (see src/ports.ts), so each runs its own instance side by side.
+# Extra services live in the suite's own compose file, passed after this one.
+#
+# `db` starts from the migrated snapshot image (src/snapshot.ts). PGDATA sits outside the
+# postgres image's VOLUME so `docker commit` captures it; a snapshot build starts from the
+# plain postgres image with the same path.
+
+services:
+  api:
+    image: ghcr.io/saleor/saleor:${SALEOR_VERSION:-3.23}
+    ports: ["${SALEOR_API_PORT:-8000}:8000"]
+    environment: &backend
+      DATABASE_URL: postgres://saleor:saleor@db/saleor
+      CACHE_URL: redis://cache:6379/0
+      CELERY_BROKER_URL: redis://cache:6379/1
+      SECRET_KEY: e2e-saleor-only
+      EMAIL_URL: console://
+      DEFAULT_FROM_EMAIL: noreply@example.com
+      ALLOWED_HOSTS: "*"
+      DEFAULT_CHANNEL_SLUG: ${SALEOR_DEFAULT_CHANNEL_SLUG:-default-channel}
+      # Suites hold one admin token for the whole run; a cold seed can run for minutes.
+      JWT_TTL_ACCESS: "30 days"
+      DASHBOARD_URL: http://localhost:${SALEOR_DASHBOARD_PORT:-9000}/
+      # Apps are served from the host, which containers reach on a private IP. The filter
+      # would refuse to fetch their manifests.
+      HTTP_IP_FILTER_ENABLED: "False"
+      HTTP_IP_FILTER_ALLOW_LOOPBACK_IPS: "True"
+      OTEL_TRACES_EXPORTER: none
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+    volumes:
+      - saleor-media:/app/media
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_started }
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health/")
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  worker:
+    image: ghcr.io/saleor/saleor:${SALEOR_VERSION:-3.23}
+    command: celery -A saleor --app=saleor.celeryconf:app worker --loglevel=info --concurrency=2
+    environment: *backend
+    volumes:
+      - saleor-media:/app/media
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_started }
+
+  db:
+    image: ${SALEOR_DB_IMAGE:-postgres:15-alpine}
+    # Not published: suites reach it through `psql` in the container.
+    environment:
+      POSTGRES_USER: saleor
+      POSTGRES_PASSWORD: saleor
+      POSTGRES_DB: saleor
+      PGDATA: /var/lib/postgresql/snapshot
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saleor"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  cache:
+    image: valkey/valkey:8.1-alpine
+
+  dashboard:
+    profiles: [dashboard]
+    image: ghcr.io/saleor/saleor-dashboard:${SALEOR_DASHBOARD_VERSION:-3.23}
+    ports: ["${SALEOR_DASHBOARD_PORT:-9000}:80"]
+    environment:
+      API_URL: http://localhost:${SALEOR_API_PORT:-8000}/graphql/
+
+  dynamodb:
+    profiles: [dynamodb]
+    image: amazon/dynamodb-local:latest
+    command: "-jar DynamoDBLocal.jar -inMemory -sharedDb"
+    ports: ["${DYNAMODB_PORT:-8001}:8000"]
+
+volumes:
+  saleor-media:

@@ -2,21 +2,12 @@ subscription ProductDeleted {
   event {
     __typename
     ... on ProductDeleted {
-      version
       __typename
       product {
         id
         variants {
           id
-          product {
-            id
-          }
         }
-      }
-    }
-    recipient {
-      webhooks {
-        id
       }
     }
   }

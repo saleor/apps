@@ -1,5 +1,9 @@
 mutation UpdateDelivery($id: ID!, $methodId: ID!) {
   checkoutDeliveryMethodUpdate(id: $id, deliveryMethodId: $methodId) {
+    errors {
+      field
+      message
+    }
     checkout {
       id
       delivery {

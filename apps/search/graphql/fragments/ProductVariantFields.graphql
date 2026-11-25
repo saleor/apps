@@ -1,0 +1,53 @@
+# Everything about a variant except its product. The sync worker fetches the product once and attaches
+# it in code; nesting it per variant repeats the whole product (and its variants) for every variant.
+fragment ProductVariantFields on ProductVariant {
+  metadata {
+    ...MetadataItem
+  }
+  id
+  name
+  sku
+  pricing {
+    price {
+      gross {
+        amount
+      }
+      net {
+        amount
+      }
+    }
+    discount {
+      gross {
+        amount
+      }
+      net {
+        amount
+      }
+    }
+    onSale
+    priceUndiscounted {
+      gross {
+        amount
+      }
+      net {
+        amount
+      }
+    }
+  }
+  quantityAvailable
+  trackInventory
+  # TODO: once requiredSaleorVersion is >=3.23, add `isAvailableForPurchase` here and remove the
+  # VariantsPurchasability query (it is fetched at runtime because the field does not exist in 3.22).
+  channelListings {
+    channel {
+      slug
+    }
+    price {
+      amount
+    }
+  }
+
+  attributes {
+    ...ProductAttributesData
+  }
+}

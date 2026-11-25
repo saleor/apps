@@ -1,5 +1,19 @@
 # @saleor/apps-otel
 
+## 2.5.0
+
+### Minor Changes
+
+- 9fa73d0: Added `postToCronRoute` to `@saleor/apps-shared/cron`. It sends a JSON POST with the cron secret to a route guarded by `withCronAuth`.
+
+  Added `@saleor/apps-shared/fetch-all-pages` with `fetchAllPages`. It reads every page of a Saleor cursor connection and stops at the first error, or when a page claims more results but has no cursor.
+
+  Added `CronTraceSampler` to `@saleor/apps-otel`. It keeps a fixed share of traces (10% by default) for requests under the given cron paths and follows the parent's sampling decision for all other requests.
+
+### Patch Changes
+
+- 66e51de: Failed traced operations now log the real error message and status when a client rejects with a plain object instead of an `Error`, like Algolia does. Before, these showed up as `[object Object]`.
+
 ## 2.4.2
 
 ### Patch Changes

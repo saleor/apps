@@ -1,0 +1,21 @@
+.inputRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mu-spacing-3);
+}
+
+.inputRow > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.nativeFileInput {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .inputRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

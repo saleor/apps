@@ -2,14 +2,8 @@ subscription CategoryUpdated {
   event {
     __typename
     ... on CategoryUpdated {
-      version
       __typename
       category {
-        ...CategoryData
-      }
-    }
-    recipient {
-      webhooks {
         id
       }
     }

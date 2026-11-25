@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "@saleor/apps-otel",
     "@saleor/apps-shared",
     "@saleor/apps-trpc",
+    "@saleor/apps-ui-next",
   ],
   experimental: {
     optimizePackageImports: ["@sentry/nextjs", "@sentry/node"],

@@ -1,12 +1,11 @@
-import { Breadcrumbs, Layout } from "@saleor/apps-ui";
-import { Box, Text } from "@saleor/macaw-ui";
+import { AsideInfoCard } from "@saleor/apps-ui-next";
 import { type NextPage } from "next";
 import { useRouter } from "next/router";
 import { useMemo } from "react";
 
 import { type CMSType } from "@/modules/providers/providers-registry";
 import { ProvidersResolver } from "@/modules/providers/providers-resolver";
-import { AppHeader } from "@/modules/ui/app-header";
+import { CmsPageShell } from "@/modules/ui/cms-page-shell";
 
 const AddProviderPage: NextPage = () => {
   const { query } = useRouter();
@@ -15,36 +14,28 @@ const AddProviderPage: NextPage = () => {
     return query.type ? ProvidersResolver.createProviderMeta(query.type as CMSType) : null;
   }, [query.type]);
 
-  if (!provider) return null;
+  // `dynamic()` returns a new component each call; memoize it so a re-render does not remount the form.
+  const FormComponent = useMemo(
+    () => (provider ? ProvidersResolver.getAddNewProviderFormComponent(provider.type) : null),
+    [provider],
+  );
 
-  const FormComponent = ProvidersResolver.getAddNewProviderFormComponent(provider.type);
+  if (!provider || !FormComponent) return null;
 
   return (
-    <Box>
-      <AppHeader
-        text={`Connect ${provider.displayName} CMS to the App.`}
-        breadcrumbs={[
-          <Breadcrumbs.Item key="add" href="/add-provider">
-            Add Provider
-          </Breadcrumbs.Item>,
-          <Breadcrumbs.Item key="displayname">{provider.displayName}</Breadcrumbs.Item>,
-        ]}
-      />
-
-      <Layout.AppSection
-        heading={`Set up ${provider.displayName}`}
-        sideContent={
-          <Box>
-            <Text>Provide required information to configure {provider.displayName}.</Text>
-            {provider.formSideInfo && <Box marginTop={6}>{provider.formSideInfo}</Box>}
-          </Box>
-        }
-      >
-        <Layout.AppSectionCard>
-          <FormComponent />
-        </Layout.AppSectionCard>
-      </Layout.AppSection>
-    </Box>
+    <CmsPageShell
+      title={`New ${provider.displayName} configuration`}
+      back={{ href: "/add-provider", title: "Add CMS configuration" }}
+      description={`Connect ${provider.displayName}, then map Saleor fields to your content model. After saving, connect channels to it.`}
+      aside={
+        provider.formSideInfo && (
+          <AsideInfoCard title="Good to know">{provider.formSideInfo}</AsideInfoCard>
+        )
+      }
+      withSavebar
+    >
+      <FormComponent />
+    </CmsPageShell>
   );
 };
 

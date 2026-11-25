@@ -1,0 +1,11 @@
+/* Sections of the order widget. The Dashboard card around the widget is the only border. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-3);
+}
+
+.section + .section {
+  border-top: 1px solid var(--mu-colors-border-default1);
+  padding-top: var(--mu-spacing-4);
+}

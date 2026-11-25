@@ -93,7 +93,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -169,7 +169,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -213,7 +213,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -261,7 +261,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -303,7 +303,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -348,7 +348,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -385,7 +385,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-tyre", name: "Tyres", slug: "tyres" },
+            productType: { id: "pt-tyre", name: "Tyres" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -474,7 +474,7 @@ describe("algoliaUtils", function () {
             name: "",
             description: undefined,
             slug: "",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -510,17 +510,15 @@ describe("algoliaUtils", function () {
             name: "Product 1",
             description: undefined,
             slug: "product-1",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: [
               // Current variant - should be excluded
               {
                 id: "variant-1",
                 channelListings: [
                   {
-                    id: "cl-1",
                     channel: {
                       slug: currentChannel,
-                      currencyCode: "USD",
                     },
                   },
                 ],
@@ -530,10 +528,8 @@ describe("algoliaUtils", function () {
                 id: "variant-2",
                 channelListings: [
                   {
-                    id: "cl-2",
                     channel: {
                       slug: currentChannel,
-                      currencyCode: "USD",
                     },
                   },
                 ],
@@ -548,10 +544,8 @@ describe("algoliaUtils", function () {
                 id: "variant-4",
                 channelListings: [
                   {
-                    id: "cl-4",
                     channel: {
                       slug: "other-channel",
-                      currencyCode: "EUR",
                     },
                   },
                 ],
@@ -561,17 +555,13 @@ describe("algoliaUtils", function () {
                 id: "variant-5",
                 channelListings: [
                   {
-                    id: "cl-5a",
                     channel: {
                       slug: "other-channel",
-                      currencyCode: "EUR",
                     },
                   },
                   {
-                    id: "cl-5b",
                     channel: {
                       slug: currentChannel,
-                      currencyCode: "USD",
                     },
                   },
                 ],
@@ -613,7 +603,7 @@ describe("algoliaUtils", function () {
             name: "Product 1",
             description: undefined,
             slug: "product-1",
-            productType: { id: "pt-1", name: "Default", slug: "default" },
+            productType: { id: "pt-1", name: "Default" },
             variants: undefined,
             category: undefined,
             thumbnail: undefined,
@@ -626,29 +616,7 @@ describe("algoliaUtils", function () {
           ...overrides,
         }) satisfies Parameters<typeof productAndVariantToAlgolia>[0]["variant"];
 
-      it("Prefers channel-scoped quantityAvailable over the (channel-less) webhook payload value", () => {
-        const mappedEntity = productAndVariantToAlgolia({
-          channel: "test",
-          enabledKeys: ["inStock"],
-          variant: variant({ quantityAvailable: 0 }),
-          quantityAvailable: 5,
-        });
-
-        expect(mappedEntity.inStock).toBe(true);
-      });
-
-      it("Is false when the channel-scoped quantity is 0, even if payload says otherwise", () => {
-        const mappedEntity = productAndVariantToAlgolia({
-          channel: "test",
-          enabledKeys: ["inStock"],
-          variant: variant({ quantityAvailable: 10 }),
-          quantityAvailable: 0,
-        });
-
-        expect(mappedEntity.inStock).toBe(false);
-      });
-
-      it("Falls back to the payload value when no channel-scoped quantity is given (bulk sync)", () => {
+      it("Uses quantityAvailable from the channel-scoped query", () => {
         const mappedEntity = productAndVariantToAlgolia({
           channel: "test",
           enabledKeys: ["inStock"],
@@ -663,7 +631,6 @@ describe("algoliaUtils", function () {
           channel: "test",
           enabledKeys: ["inStock"],
           variant: variant({ trackInventory: false, quantityAvailable: null }),
-          quantityAvailable: null,
         });
 
         expect(mappedEntity.inStock).toBe(true);

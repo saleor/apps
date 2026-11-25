@@ -135,7 +135,7 @@ describe("createRecordSizeErrorMessage", () => {
 
     expect(message).toContain("Product variant var456 exceeds Algolia's record size limit");
     expect(message).toContain("Current size: 15000 bytes, limit: 10000 bytes");
-    expect(message).toContain("Algolia fields filtering");
+    expect(message).toContain("Product records");
     expect(message).toContain("algoliaDescription");
   });
 

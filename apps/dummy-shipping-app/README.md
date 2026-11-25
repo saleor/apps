@@ -46,5 +46,5 @@ install it via `[YOUR_SALEOR_DASHBOARD_URL]/apps/install?manifestUrl=[YOUR_APP_T
 3. Create `bruno/.env` based on `bruno/.env.example` and fill in the variables.
 4. Open the `bruno` collection in [Bruno](https://www.usebruno.com/) and send the requests in the
    order they are numbered - it walks the full checkout flow.
-5. Open the app in the Dashboard and use "See order details" to confirm which delivery method the
+5. Open the app in the Dashboard and check the "Last order" section to confirm which delivery method the
    order ended up with.

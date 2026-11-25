@@ -1,5 +1,18 @@
 # saleor-app-onboarding
 
+## 0.1.18
+
+### Patch Changes
+
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-shared@1.18.0
+
+## 0.1.17
+
+### Patch Changes
+
+- @saleor/apps-shared@1.17.5
+
 ## 0.1.16
 
 ### Patch Changes

@@ -71,3 +71,27 @@ export const withCronAuthAppRouter =
 
     return handler(req);
   };
+
+/**
+ * Starts work on a route of this deployment guarded by `withCronAuth`, the way a cron tick starts a
+ * worker: a JSON POST carrying the cron secret. Resolves with the route's response; throws only
+ * when the request can't be sent.
+ */
+export const postToCronRoute = ({
+  url,
+  secret,
+  body,
+}: {
+  url: string | URL;
+  /** Unset sends no credentials, so the route answers 401 (`withCronAuth` fails closed). */
+  secret: string | undefined;
+  body: unknown;
+}): Promise<Response> =>
+  fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(secret && { authorization: `Bearer ${secret}` }),
+    },
+    body: JSON.stringify(body),
+  });

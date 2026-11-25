@@ -1,5 +1,18 @@
 # @saleor/webhook-utils
 
+## 0.3.8
+
+### Patch Changes
+
+- @saleor/apps-logger@1.6.11
+
+## 0.3.7
+
+### Patch Changes
+
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+
 ## 0.3.6
 
 ### Patch Changes

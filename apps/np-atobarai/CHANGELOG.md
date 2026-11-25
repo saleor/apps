@@ -1,5 +1,47 @@
 # saleor-app-payment-np-atobarai
 
+## 1.8.2
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+- Updated dependencies [bbd5171]
+  - @saleor/apps-ui-next@0.3.0
+  - @saleor/stale-installations-cleanup@0.5.0
+
+## 1.8.1
+
+### Patch Changes
+
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+  - @saleor/stale-installations-cleanup@0.4.2
+  - @saleor/apps-trpc@4.0.5
+  - @saleor/dynamo-config-repository@1.0.10
+
+## 1.8.0
+
+### Minor Changes
+
+- 2cbc2a1: The configuration pages now match the Saleor Dashboard. A setup checklist shows what is left before checkout can offer NP Atobarai, and each configuration shows whether it uses sandbox or live and how many channels use it. Each JPY channel now shows which configuration it uses. Deleting a configuration now asks for confirmation and says how many channels it affects.
+
+  When a new configuration fails to validate, the error now appears under the field that caused it. Before, every field showed the error from the configuration name.
+
+## 1.7.5
+
+### Patch Changes
+
+- c7cc47f: App screens in the Dashboard load faster. Before, every request from the app screen downloaded Saleor's signing keys again to check the Dashboard token, adding up to almost a second per request. Now the app checks the token against the keys it saved at installation, and downloads them from Saleor only when they change.
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/dynamo-config-repository@1.0.9
+  - @saleor/apps-shared@1.17.5
+  - @saleor/stale-installations-cleanup@0.4.1
+  - @saleor/apps-trpc@4.0.5
+
 ## 1.7.4
 
 ### Patch Changes

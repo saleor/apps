@@ -1,51 +1,137 @@
-import { Layout } from "@saleor/apps-ui";
+import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
+import { Callout, SettingsFieldStack, Skeleton } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
 import { type NextPage } from "next";
+import { useRouter } from "next/router";
 
-import { AppHeader } from "@/modules/ui/app-header";
-import { ChannelConfigSection } from "@/modules/ui/channel-config-section";
-import { ChannelConfigMappingSection } from "@/modules/ui/channel-configs/channel-config-mapping-section";
+import { trpcClient } from "@/modules/trpc/trpc-client";
+import { AtobaraiSetupCard } from "@/modules/ui/atobarai-setup-card";
+import { ChannelsSection } from "@/modules/ui/channels-section";
+import { ConfigPageShell } from "@/modules/ui/config-page-shell";
+import { ConfigsSection } from "@/modules/ui/configs-section";
 import { useHasAppAccess } from "@/modules/ui/use-has-app-access";
 
-const ConfigPage: NextPage = () => {
-  const { haveAccessToApp } = useHasAppAccess();
+const SectionsSkeleton = () => (
+  <SettingsFieldStack>
+    {[0, 1, 2].map((index) => (
+      <Skeleton key={index} display="block" __height="3rem" __width="100%" borderRadius={2} />
+    ))}
+  </SettingsFieldStack>
+);
 
-  if (!haveAccessToApp) {
-    return <Text>You do not have permission to access this page.</Text>;
+const ConfigPage: NextPage = () => {
+  const { haveAccessToApp, isReady } = useHasAppAccess();
+  const router = useRouter();
+  const { notifyError, notifySuccess } = useDashboardNotification();
+
+  const channelsQuery = trpcClient.appConfig.fetchChannels.useQuery(undefined, {
+    refetchOnMount: "always",
+  });
+  const configsQuery = trpcClient.appConfig.getConfigsList.useQuery(undefined, {
+    refetchOnMount: "always",
+  });
+  const mappingQuery = trpcClient.appConfig.channelsConfigsMapping.useQuery(undefined, {
+    refetchOnMount: "always",
+  });
+
+  const removeConfig = trpcClient.appConfig.removeConfig.useMutation({
+    onSuccess() {
+      notifySuccess("Configuration deleted");
+    },
+    onError(error) {
+      notifyError("Error deleting configuration", error.message);
+    },
+    onSettled() {
+      void configsQuery.refetch();
+      void mappingQuery.refetch();
+    },
+  });
+
+  const updateMapping = trpcClient.appConfig.updateMapping.useMutation({
+    onSuccess() {
+      notifySuccess("Channel updated");
+    },
+    onError(error) {
+      notifyError("Error updating channel", error.message);
+    },
+    onSettled() {
+      void mappingQuery.refetch();
+    },
+  });
+
+  if (!isReady) {
+    return (
+      <ConfigPageShell>
+        <SectionsSkeleton />
+      </ConfigPageShell>
+    );
   }
 
+  if (!haveAccessToApp) {
+    return (
+      <ConfigPageShell>
+        <Callout type="error" title="You do not have permission to access this page">
+          <Text size={2}>
+            Ask a staff member with the MANAGE_APPS and HANDLE_PAYMENTS permissions.
+          </Text>
+        </Callout>
+      </ConfigPageShell>
+    );
+  }
+
+  const error = channelsQuery.error ?? configsQuery.error ?? mappingQuery.error;
+
+  if (error) {
+    return (
+      <ConfigPageShell>
+        <Callout type="error" title="Could not load the configuration">
+          <Text size={2}>{error.message}</Text>
+        </Callout>
+      </ConfigPageShell>
+    );
+  }
+
+  const channels = channelsQuery.data;
+  const configs = configsQuery.data;
+  const mapping = mappingQuery.data;
+
+  if (!channels || !configs || !mapping) {
+    return (
+      <ConfigPageShell>
+        <SectionsSkeleton />
+      </ConfigPageShell>
+    );
+  }
+
+  const addConfig = () => void router.push("/config/new");
+  const hasMapping = Object.keys(mapping).length > 0;
+
   return (
-    <Box>
-      <AppHeader />
-      <Layout.AppSection
-        marginBottom={14}
-        heading="Configurations"
-        sideContent={
-          <Box display="flex" flexDirection="column" gap={4}>
-            <Text>
-              App allows to create and use multiple configurations e.g one for test mode and the
-              other for live mode.
-            </Text>
-            <Text>
-              You can set up multiple configurations and assign them to each channel individually.
-            </Text>
-          </Box>
-        }
-      >
-        <ChannelConfigSection />
-      </Layout.AppSection>
-      <Layout.AppSection
-        heading="Channels configurations"
-        sideContent={
-          <Box display="flex" flexDirection="column" gap={4}>
-            <Text>Assign created configurations to Saleor channel.</Text>
-            <Text>You can configure multiple channels to use the same configuration.</Text>
-          </Box>
-        }
-      >
-        <ChannelConfigMappingSection />
-      </Layout.AppSection>
-    </Box>
+    <ConfigPageShell>
+      <Box display="flex" flexDirection="column" gap={6}>
+        {hasMapping ? null : (
+          <AtobaraiSetupCard
+            hasConfig={configs.length > 0}
+            hasMapping={hasMapping}
+            onAddConfig={addConfig}
+          />
+        )}
+        <ConfigsSection
+          configs={configs}
+          mapping={mapping}
+          isDeleting={removeConfig.isLoading}
+          onAdd={addConfig}
+          onDelete={(configId) => removeConfig.mutate({ configId })}
+        />
+        <ChannelsSection
+          channels={channels}
+          configs={configs}
+          mapping={mapping}
+          isSaving={updateMapping.isLoading}
+          onChange={(input) => updateMapping.mutate(input)}
+        />
+      </Box>
+    </ConfigPageShell>
   );
 };
 

@@ -1,72 +1,91 @@
-import Algoliasearch, { type SearchClient } from "algoliasearch";
+import Algoliasearch, { type SearchClient, type SearchIndex } from "algoliasearch";
 import { z } from "zod";
 
-import {
-  type CategoryDataFragment,
-  type PageDataFragment,
-  type ProductVariantWebhookPayloadFragment,
-  type ProductWebhookPayloadFragment,
-} from "../../../generated/graphql";
+import { type CategoryDataFragment, type PageDataFragment } from "../../../generated/graphql";
 import { env } from "../../env";
-import { isNotNil } from "../isNotNil";
 import { createLogger } from "../logger";
-import { type SearchProvider } from "../searchProvider";
 import { createTraceEffect } from "../trace-effect";
 import { ALGOLIA_SLOW_THRESHOLD_MS } from "../trace-effect-thresholds";
-import { AlgoliaInvalidAppIdError } from "./algolia-errors";
+import { AlgoliaErrorParser } from "./algolia-error-parser";
+import { AlgoliaInvalidAppIdError, AlgoliaUnavailableError } from "./algolia-errors";
 import {
   type AlgoliaObject,
   channelListingToAlgoliaIndexId,
-  productAndVariantToAlgolia,
-  productAndVariantToObjectID,
+  type SyncProductVariant,
 } from "./algoliaUtils";
 import { categoryToAlgolia, categoryToAlgoliaIndexId } from "./categoryAlgoliaUtils";
 import { pageToAlgolia, pageToAlgoliaIndexId } from "./pageAlgoliaUtils";
-import { type FetchVariantsAvailability, type VariantsAvailability } from "./variants-availability";
+import { type VariantsPurchasability } from "./variants-availability";
 
 const algoliaRetryErrorShape = z.object({
   name: z.literal("RetryError"),
-  message: z.string(),
+  transporterStackTrace: z
+    .array(z.object({ response: z.object({ content: z.unknown() }).partial().optional() }))
+    .optional(),
 });
 
+/**
+ * Algolia throws the same "Unreachable hosts" RetryError when the Application ID doesn't exist and
+ * when its hosts time out, answer 5xx or drop the connection. Only the first means a bad config:
+ * then every host's DNS lookup fails, because the hostnames are built from the Application ID.
+ */
 function rethrowKnownErrors(error: unknown): never {
   const parsed = algoliaRetryErrorShape.safeParse(error);
 
-  if (parsed.success && /Unreachable hosts/.test(parsed.data.message)) {
-    throw new AlgoliaInvalidAppIdError("Algolia Application ID does not exist or is unreachable", {
-      cause: error,
-    });
+  if (!parsed.success) {
+    throw error;
   }
 
-  throw error;
+  const attempts = parsed.data.transporterStackTrace ?? [];
+  const isUnknownHost =
+    attempts.length > 0 &&
+    attempts.every(({ response }) => /ENOTFOUND/.test(String(response?.content)));
+
+  if (isUnknownHost) {
+    throw new AlgoliaInvalidAppIdError("Algolia Application ID does not exist", { cause: error });
+  }
+
+  throw new AlgoliaUnavailableError("Algolia is unreachable", { cause: error });
 }
 
-export interface AlgoliaSearchProviderOptions {
+interface AlgoliaSearchProviderOptions {
   appId: string;
   apiKey: string;
   indexNamePrefix?: string;
   channels?: Array<{ slug: string; currencyCode: string }>;
-  enabledKeys: string[];
   pageEnabledKeys: string[];
+  /** Overrides Algolia's hosts, e.g. a fake Algolia in e2e tests. */
+  hostUrl?: string;
+  /** Per-request timeout. Defaults to the short one the Dashboard uses for single-product writes. */
+  timeoutMs?: number;
   /**
-   * Required to index `inStock` from webhooks - their payloads have no channel context, so
-   * `quantityAvailable` has to be fetched per channel. Not needed for bulk sync, which already
-   * queries per channel.
+   * Bulk sync run. Every saved record carries it, so the run's final sweep can delete records it
+   * didn't write (see `deleteNotWrittenInRun`).
    */
-  fetchVariantsAvailability?: FetchVariantsAvailability;
+  syncRunId?: number;
+  /** Counts what this client deleted, for the sync run log. Mutated in place. */
+  deletions?: DeletionCounter;
 }
+
+/**
+ * `records`: objects the app asked Algolia to delete (deleting a missing one is a no-op, so this
+ * can be higher than what existed). `products`: products removed from every index by product ID,
+ * whose record count isn't known.
+ */
+export type DeletionCounter = { records: number; products: number };
 
 const logger = createLogger("AlgoliaSearchProvider");
 
-export class AlgoliaSearchProvider implements SearchProvider {
+export class AlgoliaSearchProvider {
   #algolia: SearchClient;
   #indexNamePrefix?: string | undefined;
   #indexNames: Array<string>;
   #categoryIndexName: string;
   #pageIndexName: string;
-  #enabledKeys: string[];
   #pageEnabledKeys: string[];
-  #fetchVariantsAvailability: FetchVariantsAvailability | undefined;
+  #timeoutMs: number;
+  #syncRunId: number | undefined;
+  #deletions: DeletionCounter | undefined;
 
   #traceSaveObjects = createTraceEffect({
     name: "Algolia saveObjects",
@@ -80,6 +99,10 @@ export class AlgoliaSearchProvider implements SearchProvider {
     name: "Algolia setSettings",
     slowThresholdMs: ALGOLIA_SLOW_THRESHOLD_MS,
   });
+  #traceBrowse = createTraceEffect({
+    name: "Algolia browseObjects",
+    slowThresholdMs: ALGOLIA_SLOW_THRESHOLD_MS,
+  });
   #traceDeleteBy = createTraceEffect({
     name: "Algolia deleteBy",
     slowThresholdMs: ALGOLIA_SLOW_THRESHOLD_MS,
@@ -90,57 +113,131 @@ export class AlgoliaSearchProvider implements SearchProvider {
     apiKey,
     indexNamePrefix,
     channels,
-    enabledKeys,
     pageEnabledKeys,
-    fetchVariantsAvailability,
+    hostUrl,
+    timeoutMs = env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS,
+    syncRunId,
+    deletions,
   }: AlgoliaSearchProviderOptions) {
-    this.#algolia = Algoliasearch(appId, apiKey); // cspell:disable-line
+    const host = hostUrl ? new URL(hostUrl) : undefined;
+
+    this.#algolia = Algoliasearch(
+      // cspell:disable-line
+      appId,
+      apiKey,
+      host && { hosts: [{ url: host.host, protocol: host.protocol.replace(":", "") }] },
+    );
     this.#indexNamePrefix = indexNamePrefix;
     this.#indexNames =
       channels?.map((c) => channelListingToAlgoliaIndexId({ channel: c }, this.#indexNamePrefix)) ||
       [];
     this.#categoryIndexName = categoryToAlgoliaIndexId(this.#indexNamePrefix);
     this.#pageIndexName = pageToAlgoliaIndexId(this.#indexNamePrefix);
-    this.#enabledKeys = enabledKeys;
     this.#pageEnabledKeys = pageEnabledKeys;
-    this.#fetchVariantsAvailability = fetchVariantsAvailability;
+    this.#timeoutMs = timeoutMs;
+    this.#syncRunId = syncRunId;
+    this.#deletions = deletions;
+  }
+
+  #stamp<T extends object>(objects: T[]): T[] {
+    const syncRunId = this.#syncRunId;
+
+    return syncRunId === undefined ? objects : objects.map((object) => ({ ...object, syncRunId }));
   }
 
   /**
-   * `inStock` is always indexed - it is not part of `AlgoliaRootFieldsKeys`, so it can never appear
-   * in `enabledKeys` and must not be guarded by it.
+   * In a bulk sync, waits until Algolia has applied the write. Algolia indexes asynchronously, so
+   * without it the sweep can browse records the run just replaced, still carrying the previous
+   * `syncRunId`, and delete them together with the new ones.
    */
-  async #getVariantsAvailability(
-    variants: ProductVariantWebhookPayloadFragment[],
-  ): Promise<VariantsAvailability | undefined> {
-    if (!this.#fetchVariantsAvailability) {
-      return undefined;
-    }
+  async #save<T extends object>(index: SearchIndex, objects: T[]) {
+    const saving = index.saveObjects(this.#stamp(objects), { timeout: this.#timeoutMs });
 
-    return this.#fetchVariantsAvailability({
-      variantIds: variants.map((variant) => variant.id),
-      channelSlugs: variants.flatMap(
-        (variant) => variant.channelListings?.map((listing) => listing.channel.slug) ?? [],
-      ),
-    });
+    return this.#syncRunId === undefined ? saving : saving.wait({ timeout: this.#timeoutMs });
   }
 
-  private async saveGroupedByIndex(groupedByIndex: GroupedByIndex) {
+  /**
+   * The bulk sync's last step: removes every record of this type the run didn't write - deleted or
+   * hidden entities, and records from before bulk syncs, which have no `syncRunId` at all.
+   *
+   * Browses instead of `deleteBy`: a `syncRunId` filter fails with 400 once the recommended index
+   * settings restrict `numericAttributesForFiltering`, and settings are only changed on request.
+   */
+  async deleteNotWrittenInRun(type: "PRODUCT" | "CATEGORY" | "PAGE") {
+    const syncRunId = this.#syncRunId;
+
+    if (syncRunId === undefined) {
+      throw new Error("deleteNotWrittenInRun needs a syncRunId");
+    }
+
+    const indexNames =
+      type === "PRODUCT"
+        ? this.#indexNames
+        : type === "CATEGORY"
+        ? [this.#categoryIndexName]
+        : [this.#pageIndexName];
+
+    await Promise.all(
+      indexNames.map(async (indexName) => {
+        const notWritten: string[] = [];
+        let browsed = 0;
+
+        await this.#traceBrowse(
+          () =>
+            this.#algolia.initIndex(indexName).browseObjects<{ syncRunId?: number }>({
+              attributesToRetrieve: ["syncRunId"],
+              timeout: this.#timeoutMs,
+              batch: (hits) => {
+                browsed += hits.length;
+                for (const hit of hits) {
+                  if (hit.syncRunId !== syncRunId) notWritten.push(hit.objectID);
+                }
+              },
+            }),
+          { indexName },
+        ).catch((error) => {
+          // A channel without visible products has no index yet: nothing to sweep
+          if (AlgoliaErrorParser.getStatusCode(error) === 404) return;
+          rethrowKnownErrors(error);
+        });
+
+        /*
+         * Never empties an index: the run wrote every record still in Saleor, so all of them being
+         * stale points at a bug, not at a catalog that emptied. Leaving stale records is
+         * recoverable; deleting the whole index makes search return nothing until the next sync.
+         */
+        if (notWritten.length > 0 && notWritten.length === browsed) {
+          logger.warn("Sweep would delete every record in the index, skipping it", {
+            indexName,
+            records: browsed,
+          });
+
+          return;
+        }
+
+        if (notWritten.length > 0) {
+          await this.deleteGroupedByIndex({ [indexName]: notWritten });
+        }
+      }),
+    );
+  }
+
+  async saveGroupedByIndex(groupedByIndex: GroupedByIndex) {
     logger.debug("saveGroupedByIndex called");
 
     return Promise.all(
       Object.entries(groupedByIndex).map(([indexName, objects]) => {
         const index = this.#algolia.initIndex(indexName);
 
-        return this.#traceSaveObjects(
-          () => index.saveObjects(objects, { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-          { indexName, objectsCount: objects.length },
-        ).catch(rethrowKnownErrors);
+        return this.#traceSaveObjects(() => this.#save(index, objects), {
+          indexName,
+          objectsCount: objects.length,
+        }).catch(rethrowKnownErrors);
       }),
     );
   }
 
-  private async deleteGroupedByIndex(groupedByIndex: IdsGroupedByIndex) {
+  async deleteGroupedByIndex(groupedByIndex: IdsGroupedByIndex) {
     logger.debug("deleteGroupedByIndex called");
 
     return Promise.all(
@@ -148,9 +245,15 @@ export class AlgoliaSearchProvider implements SearchProvider {
         const index = this.#algolia.initIndex(indexName);
 
         return this.#traceDeleteObjects(
-          () => index.deleteObjects(objectIds, { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
+          () => index.deleteObjects(objectIds, { timeout: this.#timeoutMs }),
           { indexName, objectIdsCount: objectIds.length },
-        ).catch(rethrowKnownErrors);
+        )
+          .then((response) => {
+            if (this.#deletions) this.#deletions.records += objectIds.length;
+
+            return response;
+          })
+          .catch(rethrowKnownErrors);
       }),
     );
   }
@@ -173,6 +276,7 @@ export class AlgoliaSearchProvider implements SearchProvider {
           attributesForFaceting: [
             "productId",
             "inStock",
+            "isAvailableForPurchase",
             "categories",
             "categoryId",
             "categorySlug",
@@ -216,40 +320,7 @@ export class AlgoliaSearchProvider implements SearchProvider {
     ).catch(rethrowKnownErrors);
   }
 
-  async updatedBatchProducts(productsBatch: ProductWebhookPayloadFragment[]) {
-    logger.debug(`updatedBatchProducts called`);
-
-    const groupedByIndex = groupProductsByIndexName(productsBatch, {
-      visibleInListings: true,
-      indexNamePrefix: this.#indexNamePrefix,
-      enabledKeys: this.#enabledKeys,
-    });
-
-    await this.saveGroupedByIndex(groupedByIndex);
-  }
-
-  async createProduct(product: ProductWebhookPayloadFragment) {
-    logger.debug(`createProduct called`);
-    await this.updateProduct(product);
-  }
-
-  async updateProduct(product: ProductWebhookPayloadFragment) {
-    logger.debug(`updateProduct called`);
-
-    if (!product.variants) {
-      logger.debug("Product has no variants - abort");
-
-      return;
-    }
-
-    const availability = await this.#getVariantsAvailability(product.variants);
-
-    await Promise.all(
-      product.variants.map((variant) => this.#saveProductVariant(variant, availability)),
-    );
-  }
-
-  async deleteProduct(product: Pick<ProductWebhookPayloadFragment, "id">) {
+  async deleteProduct(product: { id: string }) {
     logger.debug(`deleteProduct`);
 
     await Promise.all(
@@ -258,100 +329,19 @@ export class AlgoliaSearchProvider implements SearchProvider {
 
         return this.#traceDeleteBy(
           () =>
-            index.deleteBy(
-              { filters: `productId:"${product.id}"` },
-              { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS },
-            ),
+            index.deleteBy({ filters: `productId:"${product.id}"` }, { timeout: this.#timeoutMs }),
           { indexName, productId: product.id },
         ).catch(rethrowKnownErrors);
       }),
     );
+
+    if (this.#deletions) this.#deletions.products++;
   }
 
-  async createProductVariant(productVariant: ProductVariantWebhookPayloadFragment) {
-    logger.debug(`createProductVariant called`);
+  async deleteCategories(categoryIds: string[]) {
+    logger.debug(`deleteCategories called`);
 
-    return this.updateProductVariant(productVariant);
-  }
-
-  async updateProductVariant(productVariant: ProductVariantWebhookPayloadFragment) {
-    logger.debug(`updateProductVariant called`);
-
-    await this.#saveProductVariant(
-      productVariant,
-      await this.#getVariantsAvailability([productVariant]),
-    );
-  }
-
-  async #saveProductVariant(
-    productVariant: ProductVariantWebhookPayloadFragment,
-    availability: VariantsAvailability | undefined,
-  ) {
-    const groupedByIndexToSave = groupVariantByIndexName(productVariant, {
-      visibleInListings: true,
-      indexNamePrefix: this.#indexNamePrefix,
-      enabledKeys: this.#enabledKeys,
-      availability,
-    });
-
-    if (groupedByIndexToSave && !!Object.keys(groupedByIndexToSave).length) {
-      await this.saveGroupedByIndex(groupedByIndexToSave);
-    }
-
-    /*
-     * When the variant is removed from a channel, Saleor does not send it's channel listing in the event payload.
-     * If it was created previously, we have to remove it.
-     * To achieve that we call delete operation for every index which wasn't updated.
-     */
-    const staleIndices = this.#indexNames.filter(
-      (name) => !Object.keys(groupedByIndexToSave || {}).includes(name),
-    );
-
-    if (staleIndices) {
-      await this.deleteGroupedByIndex(
-        Object.fromEntries(
-          staleIndices.map((index) => [index, [productAndVariantToObjectID(productVariant)]]),
-        ),
-      );
-    }
-  }
-
-  async deleteProductVariant(productVariant: { id: string; product: { id: string } }) {
-    logger.debug(`deleteProductVariant called`);
-
-    await this.deleteGroupedByIndex(
-      Object.fromEntries(
-        this.#indexNames.map((index) => [index, [productAndVariantToObjectID(productVariant)]]),
-      ),
-    );
-  }
-
-  async createCategory(category: CategoryDataFragment) {
-    logger.debug(`createCategory called`);
-    await this.updateCategory(category);
-  }
-
-  async updateCategory(category: CategoryDataFragment) {
-    logger.debug(`updateCategory called`);
-
-    const algoliaObject = categoryToAlgolia(category);
-    const index = this.#algolia.initIndex(this.#categoryIndexName);
-
-    await this.#traceSaveObjects(
-      () => index.saveObjects([algoliaObject], { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-      { indexName: this.#categoryIndexName, objectsCount: 1 },
-    ).catch(rethrowKnownErrors);
-  }
-
-  async deleteCategory(categoryId: string) {
-    logger.debug(`deleteCategory called`);
-
-    const index = this.#algolia.initIndex(this.#categoryIndexName);
-
-    await this.#traceDeleteObjects(
-      () => index.deleteObjects([categoryId], { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-      { indexName: this.#categoryIndexName, objectIdsCount: 1 },
-    ).catch(rethrowKnownErrors);
+    await this.deleteGroupedByIndex({ [this.#categoryIndexName]: categoryIds });
   }
 
   async updatedBatchCategories(categoriesBatch: CategoryDataFragment[]) {
@@ -360,38 +350,16 @@ export class AlgoliaSearchProvider implements SearchProvider {
     const algoliaObjects = categoriesBatch.map(categoryToAlgolia);
     const index = this.#algolia.initIndex(this.#categoryIndexName);
 
-    await this.#traceSaveObjects(
-      () => index.saveObjects(algoliaObjects, { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-      { indexName: this.#categoryIndexName, objectsCount: algoliaObjects.length },
-    ).catch(rethrowKnownErrors);
+    await this.#traceSaveObjects(() => this.#save(index, algoliaObjects), {
+      indexName: this.#categoryIndexName,
+      objectsCount: algoliaObjects.length,
+    }).catch(rethrowKnownErrors);
   }
 
-  async createPage(page: PageDataFragment) {
-    logger.debug(`createPage called`);
-    await this.updatePage(page);
-  }
+  async deletePages(pageIds: string[]) {
+    logger.debug(`deletePages called`);
 
-  async updatePage(page: PageDataFragment) {
-    logger.debug(`updatePage called`);
-
-    const algoliaObject = pageToAlgolia(page, this.#pageEnabledKeys);
-    const index = this.#algolia.initIndex(this.#pageIndexName);
-
-    await this.#traceSaveObjects(
-      () => index.saveObjects([algoliaObject], { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-      { indexName: this.#pageIndexName, objectsCount: 1 },
-    ).catch(rethrowKnownErrors);
-  }
-
-  async deletePage(pageId: string) {
-    logger.debug(`deletePage called`);
-
-    const index = this.#algolia.initIndex(this.#pageIndexName);
-
-    await this.#traceDeleteObjects(
-      () => index.deleteObjects([pageId], { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-      { indexName: this.#pageIndexName, objectIdsCount: 1 },
-    ).catch(rethrowKnownErrors);
+    await this.deleteGroupedByIndex({ [this.#pageIndexName]: pageIds });
   }
 
   async updatedBatchPages(pagesBatch: PageDataFragment[]) {
@@ -400,10 +368,10 @@ export class AlgoliaSearchProvider implements SearchProvider {
     const algoliaObjects = pagesBatch.map((page) => pageToAlgolia(page, this.#pageEnabledKeys));
     const index = this.#algolia.initIndex(this.#pageIndexName);
 
-    await this.#traceSaveObjects(
-      () => index.saveObjects(algoliaObjects, { timeout: env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS }),
-      { indexName: this.#pageIndexName, objectsCount: algoliaObjects.length },
-    ).catch(rethrowKnownErrors);
+    await this.#traceSaveObjects(() => this.#save(index, algoliaObjects), {
+      indexName: this.#pageIndexName,
+      objectsCount: algoliaObjects.length,
+    }).catch(rethrowKnownErrors);
   }
 
   async #updatePageIndexSettings() {
@@ -421,97 +389,52 @@ export class AlgoliaSearchProvider implements SearchProvider {
 type GroupedByIndex = Record<string, AlgoliaObject[]>;
 type IdsGroupedByIndex = Record<string, Array<string>>;
 
-const groupVariantByIndexName = (
-  productVariant: ProductVariantWebhookPayloadFragment,
-  {
-    visibleInListings,
-    indexNamePrefix,
-    enabledKeys,
-    availability,
-  }: {
-    visibleInListings: true | false | null;
-    indexNamePrefix: string | undefined;
-    enabledKeys: string[];
-    availability?: VariantsAvailability | undefined;
-  },
-) => {
-  logger.debug("Grouping variants per index name");
-  if (!productVariant.channelListings) {
-    logger.debug("Product variant has no channel listings - abort");
+type ProductChannelListing = NonNullable<SyncProductVariant["product"]["channelListings"]>[number];
 
-    return {};
+/**
+ * Whether customers can see the product in the channel. Matches Saleor's `published` product
+ * filter, plus listing visibility.
+ *
+ * Product-level `isAvailableForPurchase` is not checked: Saleor still shows such products, so they
+ * are indexed with the flag instead (see `productAndVariantToAlgolia`).
+ *
+ * Scheduled dates (`publishedAt`) are evaluated when the product is synced -
+ * Saleor sends no event when such a date passes.
+ */
+const isProductListedInChannel = (listing: ProductChannelListing, now: Date) =>
+  listing.visibleInListings &&
+  listing.isPublished &&
+  (!listing.publishedAt || new Date(listing.publishedAt) <= now);
+
+/**
+ * Whether customers can see the variant in the channel: it is listed there, and so is its product
+ * (see `isProductListedInChannel`), and on Saleor 3.23+ the variant listing is purchasable.
+ */
+export const isVariantVisibleInChannel = ({
+  productVariant,
+  channelSlug,
+  purchasability,
+  now,
+}: {
+  productVariant: SyncProductVariant;
+  channelSlug: string;
+  purchasability: VariantsPurchasability | undefined;
+  now: Date;
+}) => {
+  const hasVariantListing = productVariant.channelListings?.some(
+    (listing) => listing.channel.slug === channelSlug,
+  );
+  const productChannelListing = productVariant.product.channelListings?.find(
+    (listing) => listing.channel.slug === channelSlug,
+  );
+
+  if (!hasVariantListing || !productChannelListing) {
+    return false;
   }
 
-  const objectsToSaveByIndexName = productVariant.channelListings
-    .filter((channelListing) => {
-      const productChannelListing = productVariant.product.channelListings?.find(
-        (productChannelListing) =>
-          productChannelListing.channel.slug === channelListing.channel.slug,
-      );
+  if (purchasability?.[channelSlug]?.[productVariant.id] === false) {
+    return false;
+  }
 
-      if (!productChannelListing) {
-        logger.debug("no product channel listing found - abort", {
-          var: channelListing,
-          prod: productChannelListing,
-        });
-
-        return false;
-      }
-
-      // don't filter if `visibleInListings` is null
-      return visibleInListings === null
-        ? true
-        : productChannelListing.visibleInListings === visibleInListings;
-    })
-    .map((channelListing) => {
-      const object = productAndVariantToAlgolia({
-        variant: productVariant,
-        channel: channelListing.channel.slug,
-        enabledKeys,
-        quantityAvailable: availability?.[channelListing.channel.slug]?.[productVariant.id],
-      });
-
-      return {
-        object,
-        indexName: channelListingToAlgoliaIndexId(channelListing, indexNamePrefix),
-      };
-    })
-    .reduce((acc, { object, indexName }) => {
-      acc[indexName] = acc[indexName] ?? [];
-      acc[indexName].push(object);
-
-      return acc;
-    }, {} as GroupedByIndex);
-
-  return objectsToSaveByIndexName;
-};
-
-const groupProductsByIndexName = (
-  productsBatch: ProductWebhookPayloadFragment[],
-  {
-    visibleInListings,
-    indexNamePrefix,
-    enabledKeys,
-  }: {
-    visibleInListings: true | false | null;
-    indexNamePrefix: string | undefined;
-    enabledKeys: string[];
-  },
-) => {
-  logger.debug(`groupProductsByIndexName called`);
-  const batchesAndIndices = productsBatch
-    .flatMap((p) => p.variants)
-    .filter(isNotNil)
-    .map((p) => groupVariantByIndexName(p, { visibleInListings, indexNamePrefix, enabledKeys }))
-    .filter(isNotNil)
-    .flatMap((x) => Object.entries(x));
-
-  const groupedByIndex = batchesAndIndices.reduce((acc, [indexName, objects]) => {
-    acc[indexName] = acc[indexName] ?? [];
-    acc[indexName].push(...objects);
-
-    return acc;
-  }, {} as GroupedByIndex);
-
-  return groupedByIndex;
+  return isProductListedInChannel(productChannelListing, now);
 };

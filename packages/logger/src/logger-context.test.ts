@@ -30,6 +30,24 @@ describe("LoggerContext", () => {
     loggerContext.wrapNextApiHandler(() => someExecution(), { initialState: "exists" });
   });
 
+  it("Sets several fields at once, including booleans", () => {
+    expect.assertions(1);
+
+    const loggerContext = new LoggerContext();
+
+    loggerContext.wrapNextApiHandler(() => {
+      loggerContext.set("foo", "bar");
+      loggerContext.set({ count: 2, enabled: false, missing: null });
+
+      expect(loggerContext.getRawContext()).toMatchObject({
+        foo: "bar",
+        count: 2,
+        enabled: false,
+        missing: null,
+      });
+    });
+  });
+
   it("Sets Saleor version from raw string or parsed schema version, skips empty values", () => {
     expect.assertions(1);
 

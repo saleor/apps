@@ -11,6 +11,7 @@ import type {
   ProductVariantBackInStockSubscription,
   ProductVariantCreatedSubscription,
   ProductVariantDeletedSubscription,
+  ProductVariantDiscountedPriceUpdatedSubscription,
   ProductVariantOutOfStockSubscription,
   ProductVariantUpdatedSubscription,
 } from "../../generated/graphql";
@@ -74,3 +75,7 @@ export type PageUpdated = Extract<
 >;
 
 export type { MetadataItemFragment as MetadataItem } from "../../generated/graphql";
+export type ProductVariantDiscountedPriceUpdated = Extract<
+  NonNullable<ProductVariantDiscountedPriceUpdatedSubscription["event"]>,
+  { __typename: "ProductVariantDiscountedPriceUpdated" }
+>;

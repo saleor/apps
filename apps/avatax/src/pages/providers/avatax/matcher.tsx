@@ -1,73 +1,38 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
 import { TextLink } from "@saleor/apps-ui";
-import { Skeleton, Text } from "@saleor/macaw-ui";
+import { AsideInfoCard, SettingsFieldStack, Skeleton } from "@saleor/apps-ui-next";
+import { Box, Text } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
-import { type ReactNode } from "react";
-
-import { AppCard } from "@/modules/ui/app-card";
-import { AppPageLayout } from "@/modules/ui/app-page-layout";
 
 import { AvataxTaxCodeMatcherTable } from "../../../modules/avatax/ui/avatax-tax-code-matcher-table";
 import { trpcClient } from "../../../modules/trpc/trpc-client";
 import { AppDashboardLink } from "../../../modules/ui/app-dashboard-link";
-import { Section } from "../../../modules/ui/app-section";
+import { AvataxPageShell } from "../../../modules/ui/avatax-page-shell";
 
-const Layout = ({ children }: { children: ReactNode }) => {
-  return (
-    <AppPageLayout
-      top={<Section.Header>Match Saleor tax classes to AvaTax tax codes</Section.Header>}
-      breadcrumbs={[
-        {
-          href: "/configuration",
-          label: "Configuration",
-        },
-        {
-          href: "/matcher",
-          label: "Matcher",
-        },
-      ]}
-    >
-      {children}
-    </AppPageLayout>
-  );
-};
-
-const Description = () => {
-  return (
-    <Section.Description
-      title="AvaTax tax code matcher"
-      description={
-        <>
-          <Text display="block" as="span" marginBottom={4}>
-            To extend the base tax rate of your products, you can map Saleor tax classes to AvaTax
-            tax codes.
-          </Text>
-          <Text display="block" as="span" marginBottom={4}>
-            This way, the product&apos;s Saleor tax class will be used to determine the AvaTax tax
-            code needed to calculate the tax rate.
-          </Text>
-          <Text as="p" marginBottom={4}>
-            If you haven&apos;t created any tax classes yet, you can do it in the{" "}
-            <AppDashboardLink
-              data-testid="avatax-matcher-tax-classes-text-link"
-              href="/taxes/tax-classes"
-            >
-              Configuration → Taxes → Tax classes
-            </AppDashboardLink>{" "}
-            view.
-          </Text>
-          <Text as="p" marginBottom={4}>
-            To learn more about AvaTax tax codes, please visit{" "}
-            <TextLink href="https://taxcode.avatax.avalara.com/search?q=food" newTab>
-              AvaTax documentation
-            </TextLink>
-            . You can search for tax codes and enter them in this page.
-          </Text>
-        </>
-      }
-    />
-  );
-};
+const MatcherLegend = () => (
+  <AsideInfoCard title="How matching works">
+    <Box display="flex" flexDirection="column" gap={2}>
+      <Text size={2} color="default2">
+        A product&apos;s Saleor tax class decides which AvaTax tax code it is sent with. Products
+        without a match are taxed at the base rate.
+      </Text>
+      <Text size={2} color="default2">
+        Create tax classes in{" "}
+        <AppDashboardLink
+          data-testid="avatax-matcher-tax-classes-text-link"
+          href="/taxes/tax-classes"
+        >
+          Configuration → Taxes → Tax classes
+        </AppDashboardLink>
+        . Search tax codes in the{" "}
+        <TextLink href="https://taxcode.avatax.avalara.com" newTab>
+          AvaTax tax code finder
+        </TextLink>
+        .
+      </Text>
+    </Box>
+  </AsideInfoCard>
+);
 
 const AvataxMatcher = () => {
   const router = useRouter();
@@ -80,22 +45,22 @@ const AvataxMatcher = () => {
     },
   });
 
-  if (isLoading) {
-    return (
-      <Layout>
-        <Description />
-        <AppCard>
-          <Skeleton />
-        </AppCard>
-      </Layout>
-    );
-  }
-
   return (
-    <Layout>
-      <Description />
-      <AvataxTaxCodeMatcherTable />
-    </Layout>
+    <AvataxPageShell
+      title="Tax code matcher"
+      back={{ href: "/configuration", title: "AvaTax" }}
+      description="Map Saleor tax classes to AvaTax tax codes. Each change saves when you pick a code."
+      aside={<MatcherLegend />}
+      data-test-id="avatax-matcher-page"
+    >
+      {isLoading ? (
+        <SettingsFieldStack>
+          <Skeleton display="block" __height="3rem" __width="100%" borderRadius={2} />
+        </SettingsFieldStack>
+      ) : (
+        <AvataxTaxCodeMatcherTable />
+      )}
+    </AvataxPageShell>
   );
 };
 

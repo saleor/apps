@@ -1,5 +1,5 @@
 import "@saleor/macaw-ui/style";
-import "../styles/globals.css";
+import "@saleor/apps-ui-next/style";
 
 import { AppBridge, AppBridgeProvider } from "@saleor/app-sdk/app-bridge";
 import { RoutePropagator } from "@saleor/app-sdk/app-bridge/next";
@@ -10,8 +10,6 @@ import { type AppProps } from "next/app";
 import { useRouter } from "next/router";
 
 import { AppBridgeGuard } from "@/components/app-bridge-guard";
-import { AppLayout } from "@/components/app-layout";
-import { WidgetLayout } from "@/components/widget-layout";
 import { trpcClient } from "@/trpc-client";
 
 import { GraphQLProvider } from "../providers/graph-ql-provider";
@@ -21,7 +19,6 @@ export const appBridgeInstance = typeof window !== "undefined" ? new AppBridge()
 function NextApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isAppRoute = router.pathname.startsWith("/app");
-  const isWidgetRoute = router.pathname.startsWith("/app/widgets");
 
   return (
     <NoSSRWrapper>
@@ -32,15 +29,8 @@ function NextApp({ Component, pageProps }: AppProps) {
           {isAppRoute ? (
             <AppBridgeGuard>
               <GraphQLProvider>
-                {isWidgetRoute ? (
-                  <WidgetLayout>
-                    <Component {...pageProps} />
-                  </WidgetLayout>
-                ) : (
-                  <AppLayout>
-                    <Component {...pageProps} />
-                  </AppLayout>
-                )}
+                {/* Pages own their insets through `PageShell`; widgets are padded by the Dashboard. */}
+                <Component {...pageProps} />
               </GraphQLProvider>
             </AppBridgeGuard>
           ) : (

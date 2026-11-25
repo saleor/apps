@@ -15,8 +15,6 @@ describe("WebhookActivityTogglerService", function () {
       enableSingleWebhook: vi.fn(),
       disableSingleWebhook: vi.fn(),
       fetchAppWebhooksIDs: vi.fn(),
-      createWebhook: vi.fn(),
-      removeSingleWebhook: vi.fn(),
     };
 
     service = new WebhookActivityTogglerService("ID", {} as Client, {
@@ -39,6 +37,19 @@ describe("WebhookActivityTogglerService", function () {
       expect(mockWebhooksClient.enableSingleWebhook).toHaveBeenNthCalledWith(1, "w1");
       expect(mockWebhooksClient.enableSingleWebhook).toHaveBeenNthCalledWith(2, "w2");
       expect(mockWebhooksClient.enableSingleWebhook).toHaveBeenNthCalledWith(3, "w3");
+    });
+  });
+
+  describe("disableOwnWebhooks", () => {
+    it("disables each webhook fetched from API client", async () => {
+      vi.mocked(mockWebhooksClient.fetchAppWebhooksIDs).mockResolvedValueOnce(["w1", "w2"]);
+
+      await service.disableOwnWebhooks();
+
+      expect(mockWebhooksClient.disableSingleWebhook).toHaveBeenCalledTimes(2);
+      expect(mockWebhooksClient.disableSingleWebhook).toHaveBeenNthCalledWith(1, "w1");
+      expect(mockWebhooksClient.disableSingleWebhook).toHaveBeenNthCalledWith(2, "w2");
+      expect(mockWebhooksClient.enableSingleWebhook).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,5 +1,89 @@
 # saleor-app-search
 
+## 1.37.3
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+- Updated dependencies [bbd5171]
+  - @saleor/apps-ui-next@0.3.0
+  - @saleor/stale-installations-cleanup@0.5.0
+
+## 1.37.2
+
+### Patch Changes
+
+- 66e51de: When Algolia rejects your API key or Application ID, the app now turns off its own webhooks, so Saleor stops sending product, category and page updates that would fail anyway. Before, it tried to deactivate itself, which always failed because apps can't do that, and it kept logging errors on every sync. Save valid Algolia settings to turn the webhooks back on.
+- 9fa73d0: When Saleor fails to return the list of page types, the configuration page now shows an error. Before, it showed only the page types loaded before the failure, with no sign that some were missing.
+- Updated dependencies [66e51de]
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-otel@2.5.0
+  - @saleor/apps-shared@1.18.0
+  - @saleor/apps-logger@1.6.11
+  - @saleor/stale-installations-cleanup@0.4.2
+  - @saleor/webhook-utils@0.3.8
+
+## 1.37.1
+
+### Patch Changes
+
+- cd822d1: Webhooks now ask Saleor only for the IDs of changed products, variants, categories and pages. Before, every webhook delivery carried the full product with all its variants, although the app reads the current data from Saleor when it syncs. Saleor does less work per event and delivers smaller payloads. Search results don't change. Existing installations get the new webhook queries when the app is deployed.
+
+  The live updates status check also fetches less data from Saleor. Before, it loaded up to 100 recent deliveries for each webhook, and the app didn't use them.
+
+## 1.37.0
+
+### Minor Changes
+
+- 0a294ce: You can now set up and manage the Search app on one configuration page with a single save. You can also see how syncing is going: how many products, categories or pages a running full sync has written so far, when the last full sync of each type finished or failed, how many changes are waiting to be sent, and when changes last reached Algolia. You can check whether Algolia still accepts the saved keys, and if Saleor turned off the app's webhooks, you can turn them back on from the app. Before, the "turn back on" action failed. After you change which fields are sent, the app suggests a full sync so records already in Algolia get the change, but it doesn't start one on its own.
+
+### Patch Changes
+
+- 0a294ce: The app's background now follows the Dashboard's dark theme. Before, it stayed white, and parts of the page were hard to read.
+- 0a294ce: The configuration page no longer receives your saved Algolia Write API Key. It shows only the key's last four characters. To keep the saved key, leave the key field empty when you save. To replace it, enter a new key.
+
+## 1.36.0
+
+### Minor Changes
+
+- e95d876: Every store now syncs to Algolia through the background queue. Before, it was turned on store by store, and the others had each webhook write its own payload to Algolia, which could leave stale prices and out-of-order updates. The full sync from the Dashboard now always runs on the server, replacing the import that ran in the browser.
+
+  The app now requires DynamoDB to store installations (`APL=dynamodb`, now the default), because the sync queue lives in the same table. The `file` and `upstash` options were removed: with any other `APL` value, the app doesn't start. Self-hosted installations need to set `DYNAMODB_MAIN_TABLE_NAME` and `AWS_REGION` and reinstall the app in Saleor, because installations saved in the previous storage aren't moved over.
+
+## 1.35.0
+
+### Minor Changes
+
+- d28127b: On installations that sync through the queue, you can now run a full sync of products, categories or pages on the server, and you can close the app while it runs. Each channel's index gets that channel's prices, and records of items that no longer exist in Saleor are removed when the sync finishes. Before, the import ran in your browser and wrote one channel's prices into every channel's index, so stores with several channels showed wrong prices in search. If a sync keeps failing, it stops and the app reports a problem in the Dashboard, so you can start it again.
+
+  Run a full product sync once after the queue is enabled to fix prices written by earlier imports.
+
+- a9d7369: Products can now sync to Algolia through a queue, with the correct price in each channel's index and discounted prices from promotions kept up to date. Before, every webhook overwrote the record with an empty price, and promotions never updated it. Changes become searchable within about two minutes instead of seconds, and bulk edits no longer slow down Saleor.
+
+  The queue is opt-in per installation and off by default, so nothing changes until it's enabled. You'll see one new webhook, for discounted price changes, which is ignored until then. Self-hosted deployments can enable it with `APL=dynamodb` (a table with the `GSI1` index and TTL on `expiresAt`), `QUEUE_SYNC_TENANTS` listing the installations (or `*`), and a call to `GET /api/cron/sync-tick` with `CRON_SECRET` every minute. Existing records get correct prices on each product's next change, or after a full product sync.
+
+### Patch Changes
+
+- a9d7369: The app no longer deactivates itself when Algolia is slow or briefly unavailable. Before, a timeout or server error from Algolia was reported as "Algolia Application ID does not exist" and the app was turned off until you reactivated it; now the sync is retried, and the app is deactivated only when the Application ID really doesn't exist.
+
+## 1.34.6
+
+### Patch Changes
+
+- 95a9974: The app's API endpoints now run on the Next.js App Router. Webhook, manifest and registration URLs are unchanged, so existing installations keep working and you don't need to reinstall or reconfigure anything. This prepares the app for indexing products in batches instead of on every webhook.
+- 51cc1a0: Products and variants are now removed from Algolia when customers can no longer see them in a channel. Before, the app only checked "visible in listings", so a product stayed in search after it was unpublished or scheduled for a later publication date. On Saleor 3.23 and later, a variant is also removed from a channel's index when its channel listing is set as not available for purchase, because Saleor hides such variants.
+
+  Products marked as not available for purchase stay in search, as Saleor still shows them to customers. Records now have an `isAvailableForPurchase` field, which is also a facet, so storefronts can show or filter them the same way as `inStock`.
+
+  The "Import products" action applies the same rules. It now also removes products that are already indexed but no longer visible, so running it cleans up an existing index. Before, it only added or updated records.
+
+- c7cc47f: App screens in the Dashboard load faster. Before, every request from the app screen downloaded Saleor's signing keys again to check the Dashboard token, adding up to almost a second per request. Now the app checks the token against the keys it saved at installation, and downloads them from Saleor only when they change.
+- Updated dependencies [1053c98]
+  - @saleor/apps-logger@1.6.10
+  - @saleor/apps-shared@1.17.5
+  - @saleor/webhook-utils@0.3.7
+  - @saleor/stale-installations-cleanup@0.4.1
+
 ## 1.34.5
 
 ### Patch Changes

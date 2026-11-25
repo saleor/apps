@@ -3,7 +3,9 @@ import {
   ATTR_DEPLOYMENT_ENVIRONMENT_NAME,
   ATTR_SERVICE_INSTANCE_ID,
 } from "@opentelemetry/semantic-conventions/incubating";
+import { createAwsInstrumentation } from "@saleor/apps-otel/src/aws-instrumentation-factory";
 import { createBatchSpanProcessor } from "@saleor/apps-otel/src/batch-span-processor-factory";
+import { CronTraceSampler } from "@saleor/apps-otel/src/cron-trace-sampler";
 import { createHttpInstrumentation } from "@saleor/apps-otel/src/http-instrumentation-factory";
 import { ObservabilityAttributes } from "@saleor/apps-otel/src/observability-attributes";
 import { createServiceInstanceId } from "@saleor/apps-otel/src/service-instance-id-factory";
@@ -24,12 +26,15 @@ registerOTel({
     env: undefined,
     [ObservabilityAttributes.VERCEL_ENV]: process.env.VERCEL_ENV,
   },
+  // Every-minute cron ticks and the sync workers they start keep 10% of traces
+  traceSampler: new CronTraceSampler({ cronPaths: ["/api/cron/", "/api/jobs/"] }),
   spanProcessors: [
     createBatchSpanProcessor({
       accessToken: process.env.OTEL_ACCESS_TOKEN,
     }),
   ],
-  instrumentations: [createHttpInstrumentation()],
+  // DynamoDB (APL and the sync queue) gets operation spans; the aws-sdk's own HTTP calls are suppressed
+  instrumentations: [createAwsInstrumentation(), createHttpInstrumentation()],
   // Sentry skips its own OTEL setup when OTEL is enabled (./sentry-node.ts), but its context manager is still required to isolate Sentry scopes per request
   contextManager: new Sentry.SentryContextManager(),
 });

@@ -2,7 +2,7 @@ import { type NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@saleor/apps-shared"],
+  transpilePackages: ["@saleor/apps-shared", "@saleor/apps-ui-next"],
   bundlePagesRouterDependencies: true,
 };
 

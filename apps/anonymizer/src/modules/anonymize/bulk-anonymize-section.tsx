@@ -1,3 +1,4 @@
+import { Callout, SettingsSection } from "@saleor/apps-ui-next";
 import { Box, Button, Text } from "@saleor/macaw-ui";
 import { useState } from "react";
 import { type OperationResult, useClient } from "urql";
@@ -17,6 +18,7 @@ import {
 } from "@/generated/graphql";
 import { createLogger } from "@/logger";
 
+import { ActionList, ActionRow, actionRowStyles, Count } from "./action-row";
 import {
   ANONYMIZED_METADATA_KEY,
   ANONYMIZED_METADATA_VALUE,
@@ -344,75 +346,100 @@ export const BulkAnonymizeSection = () => {
   };
 
   return (
-    <Box display="flex" flexDirection="column" gap={6}>
-      <Box display="flex" flexDirection="column" gap={2} alignItems="start">
-        <Text>
-          Scan the store first to count the orders, customers and checkouts that will be processed.
-          The results are kept in memory, so the actions below run without fetching them again.
-        </Text>
-        <Button onClick={scan} disabled={busy}>
-          {scanning ? "Scanning..." : scanResult ? "Re-scan" : "Scan"}
+    <SettingsSection
+      title="Bulk anonymize"
+      ownership="shop"
+      description="Anonymize every order that has not been processed yet and delete customer accounts and checkouts across the whole store. Runs in your browser — keep this tab open until it finishes."
+      headerEnd={
+        <Button variant="secondary" onClick={scan} disabled={busy}>
+          {scanning ? "Scanning…" : scanResult ? "Re-scan" : "Scan store"}
         </Button>
-        {scanError && <Text color="critical1">{scanError}</Text>}
-      </Box>
+      }
+    >
+      {scanError && (
+        <Box className={actionRowStyles.padded}>
+          <Callout type="error" title="Scan failed">
+            {scanError}
+          </Callout>
+        </Box>
+      )}
 
-      {scanResult && (
-        <>
-          <Box display="flex" flexDirection="column" gap={2} alignItems="start">
-            <Text>
-              <Text fontWeight="bold">{scanResult.orders.length}</Text>
-              {" non-anonymized orders found."}
-            </Text>
-            <Button
-              onClick={() => setPendingAction("orders")}
-              disabled={busy || scanResult.orders.length === 0}
-            >
-              Anonymize orders
-            </Button>
+      {scanResult ? (
+        <ActionList>
+          <ActionRow
+            title="Orders"
+            description={
+              <>
+                <Count>{scanResult.orders.length}</Count> not anonymized yet
+              </>
+            }
+            actions={
+              <Button
+                variant="error"
+                onClick={() => setPendingAction("orders")}
+                disabled={busy || scanResult.orders.length === 0}
+              >
+                Anonymize orders
+              </Button>
+            }
+          >
             <RunProgress run={ordersRun} label="Anonymizing orders" />
             <RunResult run={ordersRun} />
-          </Box>
-
-          <Box display="flex" flexDirection="column" gap={2} alignItems="start">
-            <Text>
-              <Text fontWeight="bold">{scanResult.customers.length}</Text>
-              {" customers found. Staff accounts are not counted and will never be deleted."}
-            </Text>
-            <Button
-              onClick={() => setPendingAction("customers")}
-              disabled={busy || scanResult.customers.length === 0}
-            >
-              Delete customers
-            </Button>
+          </ActionRow>
+          <ActionRow
+            title="Customers"
+            description={
+              <>
+                <Count>{scanResult.customers.length}</Count> customer accounts. Staff accounts are
+                never counted or deleted.
+              </>
+            }
+            actions={
+              <Button
+                variant="error"
+                onClick={() => setPendingAction("customers")}
+                disabled={busy || scanResult.customers.length === 0}
+              >
+                Delete customers
+              </Button>
+            }
+          >
             <RunProgress run={customersRun} label="Deleting customers" />
             <RunResult run={customersRun} />
-          </Box>
-
-          <Box display="flex" flexDirection="column" gap={2} alignItems="start">
-            {checkoutDeletionSupported ? (
-              <>
-                <Text>
-                  <Text fontWeight="bold">{scanResult.checkouts.length}</Text>
-                  {" checkouts found."}
-                </Text>
-                <Button
-                  onClick={() => setPendingAction("checkouts")}
-                  disabled={busy || scanResult.checkouts.length === 0}
-                >
-                  Delete checkouts
-                </Button>
-                <RunProgress run={checkoutsRun} label="Deleting checkouts" />
-                <RunResult run={checkoutsRun} />
-              </>
-            ) : (
-              <>
-                <Text>Delete checkouts</Text>
-                <Text size={2}>Requires Saleor 3.23+. This store does not support it.</Text>
-                <Button disabled>Delete checkouts</Button>
-              </>
-            )}
-          </Box>
-        </>
+          </ActionRow>
+          <ActionRow
+            title="Checkouts"
+            description={
+              checkoutDeletionSupported ? (
+                <>
+                  <Count>{scanResult.checkouts.length}</Count> checkouts
+                </>
+              ) : (
+                "Requires Saleor 3.23+. This store does not support it."
+              )
+            }
+            actions={
+              <Button
+                variant="error"
+                onClick={() => setPendingAction("checkouts")}
+                disabled={!checkoutDeletionSupported || busy || scanResult.checkouts.length === 0}
+              >
+                Delete checkouts
+              </Button>
+            }
+          >
+            <RunProgress run={checkoutsRun} label="Deleting checkouts" />
+            <RunResult run={checkoutsRun} />
+          </ActionRow>
+        </ActionList>
+      ) : (
+        <Box className={actionRowStyles.padded}>
+          <Text size={2} color="default2">
+            {scanning
+              ? "Scanning orders, customers and checkouts…"
+              : "Scan the store to count what will be processed. Nothing changes until you run an action and confirm it."}
+          </Text>
+        </Box>
       )}
 
       <ConfirmationModal
@@ -456,6 +483,6 @@ export const BulkAnonymizeSection = () => {
           deleteCheckouts();
         }}
       />
-    </Box>
+    </SettingsSection>
   );
 };

@@ -1,5 +1,7 @@
 import { actions, useAppBridge, useWidgetAutoResize } from "@saleor/app-sdk/app-bridge";
-import { Box, Button, Combobox, Input, Spinner, Text, Toggle } from "@saleor/macaw-ui";
+import { Callout, iconSize, iconStrokeWidthBySize, SaleorThrobber } from "@saleor/apps-ui-next";
+import { Box, Button, Combobox, Input, Text } from "@saleor/macaw-ui";
+import { ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
 import { useRouter } from "next/router";
 import React from "react";
 import { v7 as uuidv7 } from "uuid";
@@ -11,6 +13,7 @@ import {
   DEFAULT_TRANSACTION_MESSAGE,
   DEFAULT_TRANSACTION_NAME,
 } from "@/modules/transaction/transaction-defaults";
+import { WidgetSection } from "@/modules/ui/widget-section";
 import { type PaymentMethodDetailsInputShape } from "@/modules/validation/transaction-create";
 import { trpcClient } from "@/trpc-client";
 
@@ -56,23 +59,6 @@ function isSaleorAtLeast323(version?: string): boolean {
 
   return major > 3 || (major === 3 && minor >= 23);
 }
-
-const WidgetCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <Box
-    display="grid"
-    gap={4}
-    padding={4}
-    borderRadius={4}
-    borderStyle="solid"
-    borderColor="default1"
-    borderWidth={1}
-  >
-    <Text size={4} fontWeight="bold">
-      {title}
-    </Text>
-    {children}
-  </Box>
-);
 
 const OrderDetailsWidget = () => {
   const router = useRouter();
@@ -236,7 +222,7 @@ const OrderDetailsWidget = () => {
   if (!orderId) {
     return (
       <Box ref={rootRef}>
-        <Text color="critical1">Open this widget from an order&apos;s detail page.</Text>
+        <Callout type="error" title="Open this widget from an order's page" />
       </Box>
     );
   }
@@ -244,184 +230,180 @@ const OrderDetailsWidget = () => {
   if (error) {
     return (
       <Box ref={rootRef}>
-        <Text color="critical1">Failed to load order: {error.message}</Text>
+        <Callout type="error" title="Could not load the order">
+          <Text size={2}>{error.message}</Text>
+        </Callout>
       </Box>
     );
   }
 
   if (fetching && !order) {
     return (
-      <Box ref={rootRef} display="flex" justifyContent="center" padding={4}>
-        <Spinner />
+      <Box ref={rootRef} display="flex" justifyContent="center" padding={2}>
+        <SaleorThrobber size={iconSize.medium} />
       </Box>
     );
   }
 
   const amountLabel =
-    totalAmount != null && currency ? `${totalAmount} ${currency}` : "order total";
+    totalAmount != null && currency
+      ? new Intl.NumberFormat(appBridgeState?.locale, { style: "currency", currency }).format(
+          totalAmount,
+        )
+      : "the order total";
   const isBusy = createMutation.isLoading;
+  const fieldIcon = { size: iconSize.small, strokeWidth: iconStrokeWidthBySize.small };
 
   return (
-    <Box ref={rootRef} display="grid" gap={4}>
-      {/* Quick actions */}
-      <WidgetCard title="Quick actions">
-        <Text size={2} color="default2">
-          Create a transaction and report an event for the full order total ({amountLabel}).
-        </Text>
+    <Box ref={rootRef} display="flex" flexDirection="column" gap={4}>
+      <WidgetSection
+        title="Quick actions"
+        description={`Create a transaction and report an event for ${amountLabel}.`}
+      >
         <Box display="flex" gap={2} flexWrap="wrap">
-          {QUICK_ACTIONS.map((action) => (
+          {QUICK_ACTIONS.map((action, index) => (
             <Button
               key={action.id}
-              variant="primary"
+              size="small"
+              variant={index === 0 ? "primary" : "secondary"}
               disabled={isBusy || totalAmount == null}
               onClick={() => handleQuickAction(action)}
             >
-              {isBusy && <Spinner />}
               {action.label}
             </Button>
           ))}
         </Box>
-      </WidgetCard>
+      </WidgetSection>
 
-      {/* Precise create */}
-      <WidgetCard title="Create custom transaction">
-        <Toggle pressed={createOpen} onPressedChange={setCreateOpen}>
-          <Text>{createOpen ? "Hide" : "Show"} form</Text>
-        </Toggle>
+      <WidgetSection
+        title="Custom transaction"
+        description="Set the name, PSP reference and payment method yourself."
+      >
+        <Box>
+          <Button
+            size="small"
+            variant="secondary"
+            icon={createOpen ? <ChevronUp {...fieldIcon} /> : <ChevronDown {...fieldIcon} />}
+            onClick={() => setCreateOpen((open) => !open)}
+          >
+            {createOpen ? "Hide form" : "Show form"}
+          </Button>
+        </Box>
 
         {createOpen && (
-          <Box display="grid" gap={3}>
-            <Box display="grid" gap={1}>
-              <Text size={2}>Name</Text>
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
-            </Box>
-
-            <Box display="grid" gap={1}>
-              <Text size={2}>Message</Text>
-              <Input value={message} onChange={(e) => setMessage(e.target.value)} />
-            </Box>
-
-            <Box display="grid" gap={1}>
-              <Text size={2}>PSP reference</Text>
-              <Box display="flex" gap={2} alignItems="center">
-                <Input
-                  value={pspReference}
-                  onChange={(e) => setPspReference(e.target.value)}
-                  __flex="1"
+          <Box display="flex" flexDirection="column" gap={3}>
+            <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input label="Message" value={message} onChange={(e) => setMessage(e.target.value)} />
+            <Input
+              label="PSP reference"
+              value={pspReference}
+              onChange={(e) => setPspReference(e.target.value)}
+              endAdornment={
+                <Button
+                  variant="tertiary"
+                  size="small"
+                  aria-label="Generate a new PSP reference"
+                  icon={<RefreshCw {...fieldIcon} />}
+                  onClick={() => setPspReference(uuidv7())}
                 />
-                <Button variant="secondary" onClick={() => setPspReference(uuidv7())}>
-                  Regenerate
-                </Button>
-              </Box>
-            </Box>
-
-            <Box display="grid" gap={1}>
-              <Text size={2}>Payment method</Text>
-              <Combobox
-                options={paymentMethodOptions}
-                value={paymentMethodType}
-                onChange={(val) => setPaymentMethodType(val as ComboboxOption<PaymentMethodType>)}
-                size="small"
-              />
-              {!giftCardEnabled && (
-                <Text size={1} color="default2">
-                  Gift card requires Saleor 3.23+
-                </Text>
-              )}
-            </Box>
-
-            <Box display="grid" gap={1}>
-              <Text size={2}>Payment method name</Text>
-              <Input value={pmName} onChange={(e) => setPmName(e.target.value)} />
-            </Box>
+              }
+            />
+            <Combobox
+              label="Payment method"
+              options={paymentMethodOptions}
+              value={paymentMethodType}
+              onChange={(val) => setPaymentMethodType(val as ComboboxOption<PaymentMethodType>)}
+              helperText={giftCardEnabled ? undefined : "Gift card needs Saleor 3.23 or newer."}
+            />
+            <Input
+              label="Payment method name"
+              value={pmName}
+              onChange={(e) => setPmName(e.target.value)}
+            />
 
             {paymentMethodType.value === "card" && (
               <>
-                <Box display="grid" gap={1}>
-                  <Text size={2}>Brand</Text>
-                  <Input value={cardBrand} onChange={(e) => setCardBrand(e.target.value)} />
-                </Box>
-                <Box display="grid" gap={1}>
-                  <Text size={2}>Last digits</Text>
+                <Input
+                  label="Brand (optional)"
+                  value={cardBrand}
+                  onChange={(e) => setCardBrand(e.target.value)}
+                />
+                <Input
+                  label="Last digits (optional)"
+                  value={cardLastDigits}
+                  onChange={(e) => setCardLastDigits(e.target.value)}
+                />
+                <Box display="grid" gridTemplateColumns={2} gap={2}>
                   <Input
-                    value={cardLastDigits}
-                    onChange={(e) => setCardLastDigits(e.target.value)}
+                    type="number"
+                    label="Exp. month"
+                    value={cardExpMonth}
+                    onChange={(e) => setCardExpMonth(e.target.value)}
                   />
-                </Box>
-                <Box display="flex" gap={2}>
-                  <Box display="grid" gap={1} __flex="1">
-                    <Text size={2}>Exp. month</Text>
-                    <Input
-                      type="number"
-                      value={cardExpMonth}
-                      onChange={(e) => setCardExpMonth(e.target.value)}
-                    />
-                  </Box>
-                  <Box display="grid" gap={1} __flex="1">
-                    <Text size={2}>Exp. year</Text>
-                    <Input
-                      type="number"
-                      value={cardExpYear}
-                      onChange={(e) => setCardExpYear(e.target.value)}
-                    />
-                  </Box>
+                  <Input
+                    type="number"
+                    label="Exp. year"
+                    value={cardExpYear}
+                    onChange={(e) => setCardExpYear(e.target.value)}
+                  />
                 </Box>
               </>
             )}
 
             {paymentMethodType.value === "giftCard" && (
               <>
-                <Box display="grid" gap={1}>
-                  <Text size={2}>Brand</Text>
-                  <Input value={cardBrand} onChange={(e) => setCardBrand(e.target.value)} />
-                </Box>
-                <Box display="grid" gap={1}>
-                  <Text size={2}>Last characters</Text>
-                  <Input
-                    value={giftCardLastChars}
-                    onChange={(e) => setGiftCardLastChars(e.target.value)}
-                  />
-                </Box>
+                <Input
+                  label="Brand (optional)"
+                  value={cardBrand}
+                  onChange={(e) => setCardBrand(e.target.value)}
+                />
+                <Input
+                  label="Last characters (optional)"
+                  value={giftCardLastChars}
+                  onChange={(e) => setGiftCardLastChars(e.target.value)}
+                />
               </>
             )}
 
-            <Button variant="primary" disabled={isBusy} onClick={handleCreate}>
-              {isBusy && <Spinner />}Create transaction
-            </Button>
+            <Box>
+              <Button size="small" disabled={isBusy} onClick={handleCreate}>
+                Create transaction
+              </Button>
+            </Box>
           </Box>
         )}
-      </WidgetCard>
+      </WidgetSection>
 
-      {/* Existing transactions */}
-      <WidgetCard title="Report event to existing transaction">
-        {transactions.length === 0 ? (
-          <Text size={2} color="default2">
-            No transactions on this order yet — create one above.
-          </Text>
-        ) : (
-          <Box display="grid" gap={3}>
-            <Box display="grid" gap={1}>
-              <Text size={2}>Transaction</Text>
-              <Combobox
-                options={transactionOptions}
-                value={selectedTransactionOption}
-                onChange={(val) => setSelectedTransactionId((val as ComboboxOption | null)?.value)}
-                size="small"
-              />
-            </Box>
+      <WidgetSection
+        title="Report event"
+        description={
+          transactions.length === 0
+            ? "No transactions on this order yet. Create one above."
+            : "Report an event to one of this order's transactions."
+        }
+      >
+        {transactions.length > 0 && (
+          <>
+            <Combobox
+              label="Transaction"
+              options={transactionOptions}
+              value={selectedTransactionOption}
+              onChange={(val) => setSelectedTransactionId((val as ComboboxOption | null)?.value)}
+            />
 
             {selectedTransaction && (
               <TransactionEventReportForm
                 key={selectedTransaction.id}
+                compact
                 transaction={selectedTransaction}
                 currency={currency}
                 defaultAmount={totalAmount != null ? String(totalAmount) : ""}
                 onReported={() => onSuccess("Event reported")}
               />
             )}
-          </Box>
+          </>
         )}
-      </WidgetCard>
+      </WidgetSection>
     </Box>
   );
 };

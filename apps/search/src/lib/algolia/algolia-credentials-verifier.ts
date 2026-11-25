@@ -4,11 +4,7 @@ import { createLogger } from "../logger";
 import { createTraceEffect } from "../trace-effect";
 import { ALGOLIA_SLOW_THRESHOLD_MS } from "../trace-effect-thresholds";
 
-export interface IAlgoliaCredentialsVerifier {
-  verifyCredentials(params: { apiKey: string; appId: string }): Promise<void>;
-}
-
-export class AlgoliaCredentialsVerifier implements IAlgoliaCredentialsVerifier {
+class AlgoliaCredentialsVerifier {
   private logger = createLogger("AlgoliaCredentialsVerifier");
   private traceGetApiKey = createTraceEffect({
     name: "Algolia getApiKey",

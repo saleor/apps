@@ -35,6 +35,7 @@ export default {
     "pathspecs",
     "unbuildable",
     "cutover",
+    "purchasability",
     "regen",
     "worktree",
     "psql",

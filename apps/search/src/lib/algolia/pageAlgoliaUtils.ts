@@ -11,8 +11,6 @@ export function pageToAlgoliaIndexId(indexNamePrefix: string | undefined) {
   return nameSegments.filter((s) => s != null).join(".");
 }
 
-export type AlgoliaPageObject = ReturnType<typeof pageToAlgolia>;
-
 export function pageToAlgolia(page: PageDataFragment, enabledKeys: string[]) {
   const attributes = page.attributes.reduce(
     (acc, attr) => {

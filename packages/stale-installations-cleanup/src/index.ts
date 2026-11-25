@@ -1,4 +1,5 @@
 export { cleanupStaleInstallations } from "./cleanup-stale-installations";
+export { deleteInstallationData } from "./delete-installation-data";
 export {
   findStaleInstallations,
   SaleorCloudCheckError,

@@ -28,7 +28,7 @@ export default createManifestHandler({
       /**
        * MANAGE_SHIPPING and MANAGE_ORDERS are what Saleor requires to deliver the two sync
        * webhooks below - see WebhookEventSyncType.PERMISSIONS in Saleor Core. MANAGE_ORDERS
-       * also covers the orders query the /actions page runs.
+       * also covers the orders query the app page runs.
        */
       permissions: ["MANAGE_SHIPPING", "MANAGE_ORDERS"],
       webhooks: [

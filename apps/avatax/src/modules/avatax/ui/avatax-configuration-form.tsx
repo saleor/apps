@@ -1,12 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Box, Button, Divider } from "@saleor/macaw-ui";
+import { Savebar, SettingsFieldStack, SettingsSection } from "@saleor/apps-ui-next";
+import { Box } from "@saleor/macaw-ui";
 import { Input } from "@saleor/react-hook-form-macaw";
 import { type AddressResolutionModel } from "avatax/lib/models/AddressResolutionModel";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
-import { AppCard } from "../../ui/app-card";
-import { ProviderLabel } from "../../ui/provider-label";
 import {
   type AvataxConfig,
   avataxConfigSchema,
@@ -17,12 +16,14 @@ import { AvataxConfigurationAddressFragment } from "./avatax-configuration-addre
 import { AvataxConfigurationCredentialsFragment } from "./avatax-configuration-credentials-fragment";
 import { AvataxConfigurationSettingsFragment } from "./avatax-configuration-settings-fragment";
 import { useAvataxConfigurationStatus } from "./configuration-status";
-import { HelperText } from "./form-helper-text";
+
+const FORM_ID = "avatax-configuration-form";
 
 type AvataxConfigurationFormProps = {
   submit: {
     handleFn: (data: AvataxConfig) => void;
     isLoading: boolean;
+    isError?: boolean;
   };
   validateAddress: {
     handleFn: (config: AvataxConfig) => Promise<AddressResolutionModel>;
@@ -33,9 +34,15 @@ type AvataxConfigurationFormProps = {
     isLoading: boolean;
   };
   defaultValues: AvataxConfig;
-  leftButton: React.ReactNode;
+  /** Left side of the save bar: Delete on the edit page, nothing on create. */
+  savebarStart?: React.ReactNode;
+  onCancel: () => void;
 };
 
+/**
+ * Save stays disabled until the address is verified — the same gate as before, now explained by
+ * the status labels in the Credentials and Address section headers.
+ */
 export const AvataxConfigurationForm = (props: AvataxConfigurationFormProps) => {
   const { status } = useAvataxConfigurationStatus();
   const formMethods = useForm({
@@ -57,48 +64,58 @@ export const AvataxConfigurationForm = (props: AvataxConfigurationFormProps) => 
   );
 
   return (
-    <AppCard>
-      <Box marginBottom={8}>
-        <ProviderLabel name="avatax" />
+    <FormProvider {...formMethods}>
+      <Box
+        as="form"
+        id={FORM_ID}
+        onSubmit={handleSubmit(submitHandler)}
+        data-testid="avatax-configuration-form"
+        display="flex"
+        flexDirection="column"
+        gap={6}
+      >
+        <SettingsSection
+          title="General"
+          ownership="channel"
+          description="Only shown in Saleor, to tell configurations apart."
+        >
+          <SettingsFieldStack>
+            <Input
+              control={control}
+              name="name"
+              label="Configuration name"
+              error={!!formState.errors.name}
+              helperText={formState.errors.name?.message ?? "For example “US production”."}
+            />
+          </SettingsFieldStack>
+        </SettingsSection>
+        <AvataxConfigurationCredentialsFragment
+          onValidateCredentials={props.validateCredentials.handleFn}
+          isLoading={props.validateCredentials.isLoading}
+        />
+        <AvataxConfigurationSettingsFragment />
+        <AvataxConfigurationAddressFragment
+          onValidateAddress={props.validateAddress.handleFn}
+          isLoading={props.validateAddress.isLoading}
+        />
       </Box>
-      <FormProvider {...formMethods}>
-        <form onSubmit={handleSubmit(submitHandler)} data-testid="avatax-configuration-form">
-          <Input
-            control={control}
-            name="name"
-            required
-            label="Configuration name *"
-            helperText={formState.errors.name?.message}
-          />
-          <HelperText>Unique identifier for your provider.</HelperText>
-          <Divider marginY={8} />
-          <AvataxConfigurationCredentialsFragment
-            onValidateCredentials={props.validateCredentials.handleFn}
-            isLoading={props.validateCredentials.isLoading}
-          />
-          <Divider marginY={8} />
-          <AvataxConfigurationSettingsFragment />
-          <Divider marginY={8} />
-          <AvataxConfigurationAddressFragment
-            onValidateAddress={props.validateAddress.handleFn}
-            isLoading={props.validateAddress.isLoading}
-          />
-          <Divider marginY={8} />
-
-          <Box display={"flex"} justifyContent={"space-between"} alignItems={"center"}>
-            {props.leftButton}
-
-            <Button
-              disabled={props.submit.isLoading || status !== "address_verified"}
-              type="submit"
-              variant="primary"
-              data-testid="avatax-configuration-save-button"
-            >
-              {props.submit.isLoading ? "Saving..." : "Save"}
-            </Button>
-          </Box>
-        </form>
-      </FormProvider>
-    </AppCard>
+      <Savebar>
+        {props.savebarStart}
+        <Savebar.Spacer />
+        <Savebar.CancelButton disabled={props.submit.isLoading} onClick={props.onCancel}>
+          Cancel
+        </Savebar.CancelButton>
+        <Savebar.ConfirmButton
+          form={FORM_ID}
+          disabled={props.submit.isLoading || status !== "address_verified"}
+          transitionState={
+            props.submit.isLoading ? "loading" : props.submit.isError ? "error" : "default"
+          }
+          data-testid="avatax-configuration-save-button"
+        >
+          Save
+        </Savebar.ConfirmButton>
+      </Savebar>
+    </FormProvider>
   );
 };

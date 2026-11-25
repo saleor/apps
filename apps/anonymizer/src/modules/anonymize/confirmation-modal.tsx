@@ -1,4 +1,5 @@
-import { Box, Button, Modal, Text } from "@saleor/macaw-ui";
+import { ActionDialog } from "@saleor/apps-ui-next";
+import { Text } from "@saleor/macaw-ui";
 import { type ReactNode } from "react";
 
 /**
@@ -20,38 +21,17 @@ export const ConfirmationModal = ({
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
-}) => {
-  return (
-    <Modal open={open} onChange={(nextOpen) => !nextOpen && onCancel()}>
-      <Modal.Content>
-        <Box
-          backgroundColor="default1"
-          boxShadow="defaultModal"
-          __left="50%"
-          __top="50%"
-          position="fixed"
-          __maxWidth="600px"
-          __width="calc(100% - 64px)"
-          __transform="translate(-50%, -50%)"
-          padding={6}
-          display="grid"
-          gap={4}
-          borderRadius={4}
-        >
-          <Text size={6} fontWeight="bold">
-            {title}
-          </Text>
-          <Text>{description}</Text>
-          <Box display="flex" justifyContent="flex-end" gap={3}>
-            <Button variant="secondary" onClick={onCancel}>
-              Cancel
-            </Button>
-            <Button variant="error" onClick={onConfirm}>
-              {confirmLabel}
-            </Button>
-          </Box>
-        </Box>
-      </Modal.Content>
-    </Modal>
-  );
-};
+}) => (
+  <ActionDialog
+    open={open}
+    variant="delete"
+    title={title}
+    confirmButtonLabel={confirmLabel}
+    onClose={onCancel}
+    onConfirm={onConfirm}
+  >
+    <Text size={2} color="default2">
+      {description}
+    </Text>
+  </ActionDialog>
+);

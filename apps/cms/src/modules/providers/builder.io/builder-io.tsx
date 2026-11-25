@@ -6,12 +6,12 @@ import logo from "./builder-logo.svg";
 
 export const BuilderIo = {
   formSideInfo: (
-    <Text>
-      Ensure fields are properly mapped with your{" "}
+    <Text size={2} color="default2">
+      Map each Saleor field to a field of your{" "}
       <TextLink newTab href="https://www.builder.io/c/docs/models-data">
-        CMS Data Model
+        Builder.io data model
       </TextLink>
-      .
+      . Map Variant ID to a field that is unique, otherwise products can be duplicated.
     </Text>
   ),
   type: "builder.io" as const,

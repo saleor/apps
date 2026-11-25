@@ -1,0 +1,32 @@
+/* Full-bleed rows: dividers reach the card edges, so padding lives on the row. */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mu-spacing-4);
+  padding: var(--mu-spacing-3) var(--mu-spacing-6);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summary {
+  display: flex;
+  gap: var(--mu-spacing-6);
+  padding: var(--mu-spacing-3) var(--mu-spacing-6);
+  border-top: 1px solid var(--mu-colors-border-default1);
+  background: var(--mu-colors-background-default2);
+}

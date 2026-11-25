@@ -1,5 +1,29 @@
 # saleor-app-shipping-dummy
 
+## 1.2.1
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+  - @saleor/apps-ui-next@0.3.0
+
+## 1.2.0
+
+### Minor Changes
+
+- 53df80f: Redesigned the app page to match the Dashboard. Before, the app showed a welcome text and a separate "See order details" page. Now one page lists the shipping methods the app serves with their prices, explains the checkout flow, and shows the last order with its shipping method, whether this app served it, and a button to open the order.
+
+### Patch Changes
+
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-shared@1.18.0
+
+## 1.1.16
+
+### Patch Changes
+
+- @saleor/apps-shared@1.17.5
+
 ## 1.1.15
 
 ### Patch Changes

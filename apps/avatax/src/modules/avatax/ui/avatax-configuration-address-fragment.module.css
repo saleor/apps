@@ -1,0 +1,31 @@
+.suggestions {
+  padding: var(--mu-spacing-5) var(--mu-spacing-6) 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mu-spacing-4);
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diff {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--mu-spacing-1) var(--mu-spacing-4);
+  margin: var(--mu-spacing-2) 0 0;
+}
+
+.diff dt {
+  color: var(--mu-colors-text-default2);
+}
+
+.diff dd {
+  margin: 0;
+  color: var(--mu-colors-text-default1);
+}

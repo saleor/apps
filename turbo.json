@@ -6,6 +6,7 @@
     "CI",
     "ENABLE_EXPERIMENTAL_COREPACK",
     "ENV",
+    "FEATURE_*",
     "NEW_SECRET_KEY",
     "NEXT_RUNTIME",
     "NEXT_RUNTIME",

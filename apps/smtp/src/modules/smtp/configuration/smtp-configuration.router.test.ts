@@ -29,6 +29,7 @@ const createCaller = () => {
     token: "mock-token",
     ssr: true,
     appId: "app:id",
+    jwks: undefined,
     baseUrl: "",
   });
 };

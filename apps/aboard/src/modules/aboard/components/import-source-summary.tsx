@@ -1,15 +1,12 @@
-import { Text } from "@saleor/macaw-ui";
+import { AsideInfoCard } from "@saleor/apps-ui-next";
+import { Box, Text } from "@saleor/macaw-ui";
 
 import { formatFileSize, PRODUCT_CSV_MAX_BYTES, PRODUCT_FEED_MAX_BYTES } from "../catalog-sources";
 import { type SourceOption } from "../ui-types";
+import styles from "./import-source-summary.module.css";
 import { SourceLogo } from "./source-logo";
 
-type SourceFact = {
-  label: string;
-  value: string;
-};
-
-const getSourceFacts = (source: SourceOption): SourceFact[] => {
+const getSourceFacts = (source: SourceOption) => {
   switch (source.id) {
     case "google-merchant-feed":
       return [
@@ -31,28 +28,36 @@ const getSourceFacts = (source: SourceOption): SourceFact[] => {
 };
 
 export const ImportSourceSummary = ({ source }: { source: SourceOption }) => (
-  <aside className="import-source-summary" aria-label={`${source.name} source details`}>
-    <div className="import-source-summary-heading">
-      <SourceLogo source={source} />
-      <div>
-        <Text as="p" size={1} color="default2">
-          Catalog source
-        </Text>
-        <Text as="h2" size={4} fontWeight="bold">
-          {source.name}
-        </Text>
-      </div>
-    </div>
-    <Text as="p" size={2} color="default2" className="import-source-summary-description">
-      {source.description}
-    </Text>
-    <dl className="import-source-facts">
-      {getSourceFacts(source).map((fact) => (
-        <div key={fact.label}>
-          <dt>{fact.label}</dt>
-          <dd>{fact.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </aside>
+  <AsideInfoCard>
+    <Box display="flex" flexDirection="column" gap={4} aria-label={`${source.name} source details`}>
+      <Box display="flex" alignItems="center" gap={3}>
+        <SourceLogo source={source} />
+        <Box>
+          <Text as="p" size={1} color="default2">
+            Catalog source
+          </Text>
+          <Text as="h2" size={4} fontWeight="bold" className={styles.name}>
+            {source.name}
+          </Text>
+        </Box>
+      </Box>
+      <Text size={2} color="default2">
+        {source.description}
+      </Text>
+      <dl className={styles.facts}>
+        {getSourceFacts(source).map((fact) => (
+          <div key={fact.label} className={styles.fact}>
+            <dt>
+              <Text size={2} color="default2">
+                {fact.label}
+              </Text>
+            </dt>
+            <dd>
+              <Text size={2}>{fact.value}</Text>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Box>
+  </AsideInfoCard>
 );

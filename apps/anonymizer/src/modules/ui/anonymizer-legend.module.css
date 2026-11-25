@@ -1,0 +1,8 @@
+.list {
+  margin: 0;
+  padding-left: var(--mu-spacing-4);
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-1);
+}

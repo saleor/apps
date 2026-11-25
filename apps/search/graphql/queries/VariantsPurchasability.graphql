@@ -1,0 +1,18 @@
+# Saleor 3.23+ only - run it only when the instance schema version supports it.
+# TODO: once requiredSaleorVersion is >=3.23, move `isAvailableForPurchase` to the
+# ProductVariantFields fragment and delete this query.
+query VariantsPurchasability($ids: [ID!], $first: Int!) {
+  productVariants(ids: $ids, first: $first) {
+    edges {
+      node {
+        id
+        channelListings {
+          channel {
+            slug
+          }
+          isAvailableForPurchase
+        }
+      }
+    }
+  }
+}

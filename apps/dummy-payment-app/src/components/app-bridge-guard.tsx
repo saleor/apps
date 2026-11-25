@@ -1,8 +1,7 @@
 import { useAppBridge } from "@saleor/app-sdk/app-bridge";
+import { SaleorThrobber } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
 import { type ReactNode } from "react";
-
-import { SaleorThrobber } from "@/components/Throbber/saleor-throbber";
 
 export function AppBridgeGuard({ children }: { children: ReactNode }) {
   const { appBridgeState } = useAppBridge();

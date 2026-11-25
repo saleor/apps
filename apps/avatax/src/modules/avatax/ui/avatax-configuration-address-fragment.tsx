@@ -1,5 +1,6 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
-import { Box, Button, Text } from "@saleor/macaw-ui";
+import { Callout, SettingsFieldStack, SettingsSection } from "@saleor/apps-ui-next";
+import { Box, Button } from "@saleor/macaw-ui";
 import { Input } from "@saleor/react-hook-form-macaw";
 import { type AddressResolutionModel } from "avatax/lib/models/AddressResolutionModel";
 import React from "react";
@@ -9,18 +10,9 @@ import { resolveTrpcClientError } from "../../../lib/error-utils";
 import { CountryCombobox } from "../../ui/country-combobox";
 import { type AvataxConfig } from "../avatax-connection-schema";
 import { AvataxAddressResolutionProcessor } from "./avatax-address-resolution-processor";
+import styles from "./avatax-configuration-address-fragment.module.css";
 import { useAvataxConfigurationStatus } from "./configuration-status";
-import { FormSection } from "./form-section";
-
-const FieldSuggestion = ({ suggestion }: { suggestion: string }) => {
-  return (
-    <Box alignItems={"center"} display={"flex"} justifyContent={"space-between"} marginTop={1}>
-      <Text paddingLeft={2} color="default2" size={2}>
-        {suggestion}
-      </Text>
-    </Box>
-  );
-};
+import { AddressStatus } from "./verification-status";
 
 export type AddressSuggestions = AvataxConfig["address"];
 
@@ -30,6 +22,14 @@ type AvataxConfigurationAddressFragmentProps = {
   onValidateAddress: (address: AvataxConfig) => Promise<AddressResolutionModel>;
   isLoading: boolean;
 };
+
+const suggestionFields: { key: keyof AddressSuggestions; label: string }[] = [
+  { key: "street", label: "Street" },
+  { key: "city", label: "City" },
+  { key: "state", label: "State" },
+  { key: "zip", label: "Zip code" },
+  { key: "country", label: "Country" },
+];
 
 export const AvataxConfigurationAddressFragment = (
   props: AvataxConfigurationAddressFragmentProps,
@@ -106,88 +106,104 @@ export const AvataxConfigurationAddressFragment = (
   }, [setStatus]);
 
   const disabled = status === "not_authenticated";
+  const errors = formState.errors.address;
 
   return (
-    <>
-      <FormSection
-        title="Address"
-        disabled={disabled}
-        subtitle={disabled ? "You must verify your Credentials first." : ""}
-      >
-        <Box display="flex" flexDirection={"column"}>
-          <Input
-            control={control}
-            disabled={disabled}
-            name="address.street"
-            label="Street"
-            helperText={formState.errors.address?.street?.message}
-          />
-          {suggestions?.street && <FieldSuggestion suggestion={suggestions.street} />}
+    <SettingsSection
+      title="Ship-from address"
+      ownership="channel"
+      description={
+        disabled
+          ? "Verify your credentials first."
+          : "Where orders ship from. AvaTax uses it as the origin for every calculation."
+      }
+      headerEnd={
+        <Box display="flex" alignItems="center" gap={3}>
+          {disabled ? null : <AddressStatus />}
+          {status !== "address_valid" ? (
+            <Button
+              variant="secondary"
+              disabled={props.isLoading || disabled}
+              onClick={verifyClickHandler}
+              data-testid="avatax-address-verify-button"
+            >
+              {props.isLoading ? "Verifying…" : "Verify"}
+            </Button>
+          ) : null}
         </Box>
-        <Box>
+      }
+    >
+      {suggestions ? (
+        <Box className={styles.suggestions}>
+          <Callout
+            type="info"
+            title="AvaTax suggests a corrected address"
+            action={
+              <Box display="flex" gap={2}>
+                <Button variant="secondary" size="small" onClick={rejectClickHandler}>
+                  Keep mine
+                </Button>
+                <Button size="small" onClick={applyClickHandler}>
+                  Apply
+                </Button>
+              </Box>
+            }
+          >
+            <Box as="dl" className={styles.diff}>
+              {suggestionFields
+                .filter(({ key }) => suggestions[key])
+                .map(({ key, label }) => (
+                  <React.Fragment key={key}>
+                    <dt>{label}</dt>
+                    <dd>{suggestions[key]}</dd>
+                  </React.Fragment>
+                ))}
+            </Box>
+          </Callout>
+        </Box>
+      ) : null}
+      <SettingsFieldStack>
+        <Input
+          control={control}
+          disabled={disabled}
+          name="address.street"
+          label="Street"
+          error={!!errors?.street}
+          helperText={errors?.street?.message}
+        />
+        <Box className={styles.grid}>
           <Input
             control={control}
             disabled={disabled}
             name="address.city"
             label="City"
-            helperText={formState.errors.address?.city?.message}
+            error={!!errors?.city}
+            helperText={errors?.city?.message}
           />
-          {suggestions?.city && <FieldSuggestion suggestion={suggestions.city} />}
-        </Box>
-        <Box>
           <Input
             control={control}
             disabled={disabled}
             name="address.state"
             label="State"
-            helperText={formState.errors.address?.state?.message}
+            error={!!errors?.state}
+            helperText={errors?.state?.message}
           />
-          {suggestions?.state && <FieldSuggestion suggestion={suggestions.state} />}
-        </Box>
-
-        <CountryCombobox
-          control={control}
-          disabled={disabled}
-          name="address.country"
-          label="Country"
-          helperText={formState.errors.address?.country?.message}
-        />
-        <Box>
           <Input
             control={control}
             disabled={disabled}
             name="address.zip"
-            label="Zip Code"
-            helperText={formState.errors.address?.zip?.message}
+            label="Zip code"
+            error={!!errors?.zip}
+            helperText={errors?.zip?.message}
           />
-          {suggestions?.zip && <FieldSuggestion suggestion={suggestions.zip} />}
+          <CountryCombobox
+            control={control}
+            disabled={disabled}
+            name="address.country"
+            label="Country"
+          />
         </Box>
-      </FormSection>
-      <Box display={"flex"} flexDirection={"column"} gap={6} marginTop={8}>
-        {status !== "address_valid" && (
-          <Box alignItems={"center"} display="flex" justifyContent={"flex-end"}>
-            <Button
-              disabled={props.isLoading || status === "not_authenticated"}
-              onClick={verifyClickHandler}
-              variant="secondary"
-            >
-              {props.isLoading ? "Verifying..." : "Verify"}
-            </Button>
-          </Box>
-        )}
-        {suggestions && (
-          <Box display={"flex"} justifyContent={"flex-end"}>
-            <Box display={"flex"} gap={4}>
-              <Button variant="secondary" onClick={rejectClickHandler}>
-                Reject suggestions
-              </Button>
-              <Button onClick={applyClickHandler} variant="primary">
-                Apply suggestions
-              </Button>
-            </Box>
-          </Box>
-        )}
-      </Box>
-    </>
+      </SettingsFieldStack>
+    </SettingsSection>
   );
 };

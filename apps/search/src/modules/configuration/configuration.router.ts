@@ -1,8 +1,14 @@
+import { fetchAllPages } from "@saleor/apps-shared/fetch-all-pages";
 import { TRPCError } from "@trpc/server";
+import { err, ok } from "neverthrow";
+import { after } from "next/server";
 
-import { PageTypesDataDocument } from "../../../generated/graphql";
+import { ChannelsDocument, PageTypesDataDocument } from "../../../generated/graphql";
 import { WebhookActivityTogglerService } from "../../domain/WebhookActivityToggler.service";
 import { algoliaCredentialsVerifier } from "../../lib/algolia/algolia-credentials-verifier";
+import { AlgoliaErrorParser } from "../../lib/algolia/algolia-error-parser";
+import { AlgoliaSearchProvider } from "../../lib/algolia/algoliaSearchProvider";
+import { AlgoliaPageFieldsKeys } from "../../lib/algolia-fields";
 import { createLogger } from "../../lib/logger";
 import { createSettingsManager } from "../../lib/metadata";
 import { createTraceEffect } from "../../lib/trace-effect";
@@ -10,7 +16,12 @@ import { SearchProblemReporter } from "../app-problems";
 import { protectedClientProcedure } from "../trpc/protected-client-procedure";
 import { router } from "../trpc/trpc-server";
 import { AppConfigMetadataManager } from "./app-config-metadata-manager";
-import { AppConfigurationSchema, FieldsConfigSchema, PageTypesFilterSchema } from "./configuration";
+import {
+  ConnectionInputSchema,
+  FieldsConfigSchema,
+  PageTypesFilterSchema,
+  toClientAppConfig,
+} from "./configuration";
 import { fetchLegacyConfiguration } from "./legacy-configuration";
 
 const logger = createLogger("configuration.router");
@@ -18,6 +29,7 @@ const logger = createLogger("configuration.router");
 const traceGetMetadata = createTraceEffect({ name: "Saleor getAppMetadata" });
 const traceSetMetadata = createTraceEffect({ name: "Saleor setAppMetadata" });
 const traceGetLegacyMetadata = createTraceEffect({ name: "Saleor getLegacyMetadata" });
+const traceFetchChannels = createTraceEffect({ name: "Saleor fetchChannels" });
 
 export const configurationRouter = router({
   getConfig: protectedClientProcedure.query(async ({ ctx }) => {
@@ -37,7 +49,7 @@ export const configurationRouter = router({
      * Verify if config is filled with data - by default its null
      */
     if (config.getConfig()) {
-      return config.getConfig();
+      return toClientAppConfig(config.getConfig());
     } else {
       /**
        * Otherwise fetch legacy config from old metadata keys
@@ -51,11 +63,11 @@ export const configurationRouter = router({
         config.setAlgoliaSettings(data);
       }
 
-      return config.getConfig();
+      return toClientAppConfig(config.getConfig());
     }
   }),
   setConnectionConfig: protectedClientProcedure
-    .input(AppConfigurationSchema)
+    .input(ConnectionInputSchema)
     .mutation(async ({ input, ctx }) => {
       const settingsManager = createSettingsManager(ctx.apiClient, ctx.appId);
 
@@ -65,17 +77,23 @@ export const configurationRouter = router({
         saleorApiUrl: ctx.saleorApiUrl,
       });
 
+      const secretKey = input.secretKey ?? config.getConfig().appConfig?.secretKey;
+
+      if (!secretKey) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the Write API Key" });
+      }
+
       try {
         logger.info("Will ping Algolia");
 
         await algoliaCredentialsVerifier.verifyCredentials({
-          apiKey: input.secretKey,
+          apiKey: secretKey,
           appId: input.appId,
         });
 
         logger.info("Algolia connection is ok. Will save settings");
 
-        config.setAlgoliaSettings(input);
+        config.setAlgoliaSettings({ ...input, secretKey });
 
         await traceSetMetadata(() => configManager.set(config, ctx.saleorApiUrl), {
           saleorApiUrl: ctx.saleorApiUrl,
@@ -141,30 +159,21 @@ export const configurationRouter = router({
   getPageTypes: protectedClientProcedure
     .meta({ requiredClientPermissions: ["MANAGE_PAGES"] })
     .query(async ({ ctx }) => {
-      const pageTypes: Array<{ id: string; name: string; slug: string }> = [];
-      let hasNextPage = true;
-      let after: string | undefined;
+      const pageTypes = await fetchAllPages({
+        fetchPage: async (after) => {
+          const { data, error } = await ctx.apiClient
+            .query(PageTypesDataDocument, { first: 100, after })
+            .toPromise();
 
-      while (hasNextPage) {
-        const { data } = await ctx.apiClient
-          .query(PageTypesDataDocument, { first: 100, after })
-          .toPromise();
+          return error ? err(error) : ok(data?.pageTypes);
+        },
+      });
 
-        const edges = data?.pageTypes?.edges ?? [];
-
-        for (const edge of edges) {
-          pageTypes.push({
-            id: edge.node.id,
-            name: edge.node.name,
-            slug: edge.node.slug,
-          });
-        }
-
-        hasNextPage = data?.pageTypes?.pageInfo.hasNextPage ?? false;
-        after = data?.pageTypes?.pageInfo.endCursor ?? undefined;
+      if (pageTypes.isErr()) {
+        throw pageTypes.error;
       }
 
-      return pageTypes;
+      return pageTypes.value.map(({ id, name, slug }) => ({ id, name, slug }));
     }),
   setPageTypesFilter: protectedClientProcedure
     .meta({ requiredClientPermissions: ["MANAGE_PAGES"] })
@@ -183,4 +192,87 @@ export const configurationRouter = router({
         saleorApiUrl: ctx.saleorApiUrl,
       });
     }),
+  /** Checks the saved credentials against Algolia. */
+  testConnection: protectedClientProcedure.mutation(async ({ ctx }) => {
+    const configManager = new AppConfigMetadataManager(
+      createSettingsManager(ctx.apiClient, ctx.appId),
+    );
+    const config = await traceGetMetadata(() => configManager.get(ctx.saleorApiUrl), {
+      saleorApiUrl: ctx.saleorApiUrl,
+    });
+    const appConfig = config.getConfig().appConfig;
+
+    if (!appConfig) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Algolia first" });
+    }
+
+    try {
+      await algoliaCredentialsVerifier.verifyCredentials({
+        appId: appConfig.appId,
+        apiKey: appConfig.secretKey,
+      });
+    } catch (error) {
+      logger.info("Algolia connection test failed", { error });
+
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Algolia rejected the saved Application ID or API key",
+      });
+    }
+  }),
+  /** Turns the app's webhooks back on after Saleor disabled them. */
+  enableWebhooks: protectedClientProcedure.mutation(async ({ ctx }) => {
+    await new WebhookActivityTogglerService(ctx.appId, ctx.apiClient).enableOwnWebhooks();
+    logger.info("Webhooks enabled by the merchant");
+  }),
+  /** Applies the recommended settings to every index. Only on the merchant's explicit request. */
+  setupIndices: protectedClientProcedure.mutation(async ({ ctx }) => {
+    const configManager = new AppConfigMetadataManager(
+      createSettingsManager(ctx.apiClient, ctx.appId),
+    );
+    const [config, channelsResponse] = await Promise.all([
+      traceGetMetadata(() => configManager.get(ctx.saleorApiUrl), {
+        saleorApiUrl: ctx.saleorApiUrl,
+      }),
+      traceFetchChannels(() => ctx.apiClient.query(ChannelsDocument, {}).toPromise(), {
+        saleorApiUrl: ctx.saleorApiUrl,
+      }),
+    ]);
+    const configData = config.getConfig();
+
+    if (!configData.appConfig) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Algolia first" });
+    }
+
+    const algolia = new AlgoliaSearchProvider({
+      appId: configData.appConfig.appId,
+      apiKey: configData.appConfig.secretKey,
+      indexNamePrefix: configData.appConfig.indexNamePrefix,
+      channels: channelsResponse.data?.channels ?? [],
+      pageEnabledKeys: configData.pageFieldsMapping?.enabledAlgoliaFields ?? [
+        ...AlgoliaPageFieldsKeys,
+      ],
+    });
+
+    const problemReporter = new SearchProblemReporter(ctx.apiClient);
+
+    try {
+      await algolia.updateIndicesSettings();
+      logger.info("Indices updated");
+      // Settings were written, so the credentials work and index setup succeeded
+      after(() => problemReporter.clearAuthProblems());
+    } catch (error) {
+      logger.warn("Failed to update Algolia indices", { error });
+      after(() =>
+        AlgoliaErrorParser.isAuthError(error)
+          ? problemReporter.reportAuthErrorAndDisableWebhooks(ctx.appId)
+          : problemReporter.reportIndexSetupFailed(),
+      );
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to update Algolia indices",
+      });
+    }
+  }),
 });

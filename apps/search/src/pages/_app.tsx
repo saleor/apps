@@ -1,4 +1,5 @@
 import "@saleor/macaw-ui/style";
+import "@saleor/apps-ui-next/style";
 import "../styles/globals.css";
 
 import { AppBridge, AppBridgeProvider } from "@saleor/app-sdk/app-bridge";
@@ -8,7 +9,7 @@ import { IframeProtectedFallback } from "@saleor/apps-shared/iframe-protected-fa
 import { IframeProtectedWrapper } from "@saleor/apps-shared/iframe-protected-wrapper";
 import { NoSSRWrapper } from "@saleor/apps-shared/no-ssr-wrapper";
 import { ThemeSynchronizer } from "@saleor/apps-shared/theme-synchronizer";
-import { Box, ThemeProvider } from "@saleor/macaw-ui";
+import { ThemeProvider } from "@saleor/macaw-ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type AppProps } from "next/app";
 
@@ -41,9 +42,7 @@ function NextApp({ Component, pageProps }: AppProps) {
               <ThemeSynchronizer />
               <RoutePropagator />
               <QueryClientProvider client={queryClient}>
-                <Box padding={10}>
-                  <Component {...pageProps} />
-                </Box>
+                <Component {...pageProps} />
               </QueryClientProvider>
             </GraphQLProvider>
           </AppBridgeProvider>

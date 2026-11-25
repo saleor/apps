@@ -1,14 +1,16 @@
+html,
 body {
-  color: var(--mu-colors-foreground-text-neutral-plain);
+  color: var(--mu-colors-text-default1);
   padding: 0;
   margin: 0;
-  background: var(--mu-colors-background-plain);
+  background: var(--mu-colors-background-default1);
+  min-height: 100%;
 }
 
 code {
   display: inline-block;
   letter-spacing: 0.1em;
-  color: var(--mu-colors-foreground-text-neutral-subdued);
+  color: var(--mu-colors-text-default2);
 }
 
 a {

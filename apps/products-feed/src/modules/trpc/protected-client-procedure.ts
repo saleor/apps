@@ -44,6 +44,7 @@ const attachAppToken = middleware(async ({ ctx, next }) => {
       appToken: authData.token,
       saleorApiUrl: authData.saleorApiUrl,
       appId: authData.appId,
+      jwks: authData.jwks,
     },
   });
 });
@@ -83,6 +84,7 @@ const validateClientToken = middleware(async ({ ctx, next, meta }) => {
   try {
     await verifyJWT({
       appId: ctx.appId,
+      jwks: ctx.jwks,
       token: ctx.token,
       saleorApiUrl: ctx.saleorApiUrl,
       requiredPermissions: [

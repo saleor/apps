@@ -26,6 +26,14 @@
   flex-shrink: 0;
 }
 
+.backButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 .backLink:hover {
   color: var(--mu-colors-text-default1);
   text-decoration: underline;

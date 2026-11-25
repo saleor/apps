@@ -8,8 +8,6 @@ export function categoryToAlgoliaIndexId(indexNamePrefix: string | undefined) {
   return nameSegments.filter((s) => s != null).join(".");
 }
 
-export type AlgoliaCategoryObject = ReturnType<typeof categoryToAlgolia>;
-
 export function categoryToAlgolia(category: CategoryDataFragment) {
   const ancestors =
     category.ancestors?.edges.map((edge) => ({

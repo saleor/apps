@@ -1,9 +1,11 @@
+import { AsideInfoCard, Callout, SettingsSection } from "@saleor/apps-ui-next";
 import { Box, Button, Input, Text } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 import React, { useEffect } from "react";
 
-import { SectionWithDescription } from "@/components/section-with-description";
 import { useTransactionDetailsViaPspQuery } from "@/generated/graphql";
+import { PageShell } from "@/modules/ui/page-shell";
+import { Code, SectionBody } from "@/modules/ui/rows";
 
 const TransactionsPage = () => {
   const router = useRouter();
@@ -11,12 +13,14 @@ const TransactionsPage = () => {
   const [transactionId, setTransactionId] = React.useState<string>("");
   const [notFoundError, setNotFoundError] = React.useState(false);
 
-  const [{ data, error: apiError }, fetchTransactions] = useTransactionDetailsViaPspQuery({
-    variables: {
-      pspReference,
+  const [{ data, fetching, error: apiError }, fetchTransactions] = useTransactionDetailsViaPspQuery(
+    {
+      variables: {
+        pspReference,
+      },
+      pause: true,
     },
-    pause: true,
-  });
+  );
 
   useEffect(() => {
     if (data) {
@@ -32,73 +36,86 @@ const TransactionsPage = () => {
     }
   }, [data, pspReference, router]);
 
-  const displayError = notFoundError || apiError;
+  const goToTransaction = (event: React.FormEvent) => {
+    event.preventDefault();
+    setNotFoundError(false);
+
+    if (transactionId) {
+      router.push(`/app/transactions/${encodeURIComponent(transactionId)}`);
+    } else {
+      fetchTransactions();
+    }
+  };
 
   return (
-    <Box display="grid" gap={8}>
-      <Box>
-        <Text as="h1" size={6} fontWeight="bold">
-          Event reporter
-        </Text>
-        <Text size={3} color="default2" marginTop={2}>
-          Look up a transaction from a test checkout or storefront order, then manually fire
-          transaction events.
-        </Text>
-      </Box>
-
-      <SectionWithDescription
-        title="Find transaction"
-        description={
-          <Text size={3} color="default2">
-            Enter a PSP reference returned by the gateway, or paste a Saleor TransactionItem ID
-            directly.
+    <PageShell
+      title="Event reporter"
+      back={{ href: "/app", title: "Dummy Payment" }}
+      description="Find a transaction, then report events to Saleor as if the payment provider sent them."
+      aside={
+        <AsideInfoCard title="Where to find a transaction">
+          <Text size={2} color="default2">
+            The PSP reference is in the order&apos;s payment details and in the response of{" "}
+            <Code>transactionInitialize</Code>. The transaction ID is the <Code>id</Code> of a{" "}
+            <Code>TransactionItem</Code>. Quick checkout links straight to the transaction.
           </Text>
-        }
+        </AsideInfoCard>
+      }
+    >
+      <SettingsSection
+        title="Find transaction"
+        description="Use the PSP reference the gateway returned, or the Saleor transaction ID."
       >
-        <Box display="grid" gap={4}>
-          <Input
-            label="PSP reference"
-            value={pspReference}
-            disabled={!!transactionId}
-            onChange={(event) => setPspReference(event.target.value)}
-          />
-          <Input
-            label="Transaction ID"
-            value={transactionId}
-            disabled={!!pspReference}
-            onChange={(event) => setTransactionId(event.target.value)}
-          />
-          <Box display="flex" gap={2}>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPspReference("");
-                setTransactionId("");
-                setNotFoundError(false);
-              }}
-            >
-              Clear
-            </Button>
-            <Button
-              onClick={() => {
-                setNotFoundError(false);
-                if (transactionId) {
-                  router.push(`/app/transactions/${encodeURIComponent(transactionId)}`);
-                } else {
-                  fetchTransactions();
-                }
-              }}
-              disabled={!pspReference && !transactionId}
-              variant={displayError ? "error" : "primary"}
-            >
-              Go to transaction
-            </Button>
+        <SectionBody>
+          <Box as="form" display="flex" flexDirection="column" gap={4} onSubmit={goToTransaction}>
+            <Input
+              label="PSP reference"
+              value={pspReference}
+              disabled={!!transactionId}
+              onChange={(event) => setPspReference(event.target.value)}
+            />
+            <Input
+              label="Transaction ID"
+              value={transactionId}
+              disabled={!!pspReference}
+              onChange={(event) => setTransactionId(event.target.value)}
+            />
+            {notFoundError && (
+              <Callout type="error" title="No transaction with this PSP reference">
+                <Text size={2}>Check the reference, or search by transaction ID instead.</Text>
+              </Callout>
+            )}
+            {apiError && (
+              <Callout type="error" title="Could not search for the transaction">
+                <Text size={2}>{apiError.message}</Text>
+              </Callout>
+            )}
+            <Box display="flex" gap={2}>
+              <Button
+                type="submit"
+                size="small"
+                disabled={(!pspReference && !transactionId) || fetching}
+              >
+                Find transaction
+              </Button>
+              <Button
+                type="button"
+                size="small"
+                variant="secondary"
+                disabled={!pspReference && !transactionId}
+                onClick={() => {
+                  setPspReference("");
+                  setTransactionId("");
+                  setNotFoundError(false);
+                }}
+              >
+                Clear
+              </Button>
+            </Box>
           </Box>
-          {notFoundError && <Text color="critical1">Invalid PSP reference</Text>}
-          {apiError && <Text color="critical1">Error fetching transaction</Text>}
-        </Box>
-      </SectionWithDescription>
-    </Box>
+        </SectionBody>
+      </SettingsSection>
+    </PageShell>
   );
 };
 

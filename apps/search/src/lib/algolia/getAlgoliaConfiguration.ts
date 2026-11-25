@@ -47,7 +47,7 @@ export const getAlgoliaConfiguration = async ({ authData }: GetAlgoliaConfigurat
         ? e.networkError
         : undefined;
 
-    logger.error("Failed to fetch configuration from metadata", {
+    logger.warn("Failed to fetch configuration from metadata", {
       errorMessage: e instanceof Error ? e.message : String(e),
       networkErrorMessage: networkError?.message,
       networkErrorCause: networkError?.cause,

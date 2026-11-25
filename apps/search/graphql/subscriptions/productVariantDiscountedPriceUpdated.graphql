@@ -1,0 +1,14 @@
+subscription ProductVariantDiscountedPriceUpdated {
+  event {
+    __typename
+    ... on ProductVariantDiscountedPriceUpdated {
+      __typename
+      productVariant {
+        id
+        product {
+          id
+        }
+      }
+    }
+  }
+}

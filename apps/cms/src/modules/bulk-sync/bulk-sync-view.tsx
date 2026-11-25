@@ -1,55 +1,33 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
-import { Breadcrumbs, ButtonsBox, Layout } from "@saleor/apps-ui";
-import { Box, Button, Text } from "@saleor/macaw-ui";
-import { ArrowRight } from "lucide-react";
+import {
+  AsideInfoCard,
+  SettingsFieldStack,
+  SettingsSection,
+  StatusLabel,
+} from "@saleor/apps-ui-next";
+import { Button, Text } from "@saleor/macaw-ui";
 import { useEffect, useRef, useState } from "react";
 
 import { type ChannelProviderConnectionConfig, type ProvidersConfig } from "../configuration";
 import { ProvidersResolver } from "../providers/providers-resolver";
-import { AppHeader } from "../ui/app-header";
+import { CmsPageShell } from "../ui/cms-page-shell";
 import { useBulkSyncProductsState } from "./use-bulk-sync-products-state";
 import { useFetchAllProducts } from "./use-fetch-all-products";
 import { VariantsSyncStatusList } from "./variants-sync-status-list";
 
-const FetchProductsStep = (props: { onButtonClick(): void }) => {
-  return (
-    <Layout.AppSectionCard
-      footer={
-        <ButtonsBox>
-          <Button onClick={props.onButtonClick}>Prefetch products</Button>
-        </ButtonsBox>
-      }
-    >
-      <Text size={5} fontWeight="bold" as="h2" marginBottom={4}>
-        Saleor products fetch
-      </Text>
-      <Text as="p">Click the button to start fetching products from Saleor API</Text>
-      <Text as="p">After products are fetched, you will be able to upload them to the CMS</Text>
-    </Layout.AppSectionCard>
-  );
-};
+const UploadStatus = ({ finished, failed }: { finished: boolean; failed: number }) => {
+  if (!finished) {
+    return (
+      <StatusLabel tone="info" live>
+        Uploading
+      </StatusLabel>
+    );
+  }
 
-const SaleorProductsFetchingStep = () => {
-  return (
-    <Box>
-      <Text size={5} fontWeight="bold" as="h2" marginBottom={4}>
-        Saleor products fetch
-      </Text>
-      <Text as="p">Fetching...</Text>
-    </Box>
-  );
-};
-
-const SaleorProductsFetchedStep = (props: { productsNo: number; variantsNo: number }) => {
-  return (
-    <Box>
-      <Text size={5} fontWeight="bold" as="h2" marginBottom={4}>
-        Saleor products fetch
-      </Text>
-      <Text as="p">
-        Fetched {props.productsNo} products and {props.variantsNo} variants
-      </Text>
-    </Box>
+  return failed > 0 ? (
+    <StatusLabel tone="warning">Finished with errors</StatusLabel>
+  ) : (
+    <StatusLabel tone="success">Finished</StatusLabel>
   );
 };
 
@@ -108,79 +86,76 @@ export const BulkSyncView = ({
     });
   }, [state, products, configuration, setItemStatus]);
 
-  return (
-    <Box>
-      <AppHeader
-        text="Perform bulk products sync between Saleor and your CMS"
-        breadcrumbs={[
-          <Breadcrumbs.Item key="bulk-sync">Bulk Sync</Breadcrumbs.Item>,
-          <Breadcrumbs.Item key="connection-name">
-            <Box display="flex" gap={2} alignItems="center">
-              {connection.channelSlug}
-              <ArrowRight size={16} /> {configuration.configName}
-            </Box>
-          </Breadcrumbs.Item>,
-        ]}
-      />
+  const { displayName } = ProvidersResolver.createProviderMeta(configuration.type);
+  const variantsCount = productsStatusList?.length ?? 0;
+  const uploaded = productsStatusList?.filter((v) => v.status === "success").length ?? 0;
+  const failed = productsStatusList?.filter((v) => v.status === "error").length ?? 0;
 
-      <Layout.AppSection
-        marginBottom={8}
-        heading="1. Fetch products"
-        sideContent={
-          <Text>First pre-fetch all Product Variants from Saleor. Do not close the app.</Text>
+  return (
+    <CmsPageShell
+      title="Initial sync"
+      back={{ href: "/configuration", title: "CMS" }}
+      description={`Send existing products of channel ${connection.channelSlug} to ${configuration.configName} (${displayName}).`}
+      aside={
+        <AsideInfoCard title="Keep this page open">
+          <Text size={2} color="default2">
+            The sync runs in your browser. Closing the app or leaving this page stops it; variants
+            already uploaded stay in the CMS.
+          </Text>
+        </AsideInfoCard>
+      }
+    >
+      <SettingsSection
+        title="1. Fetch products"
+        ownership="channel"
+        description="Load every product variant of the channel from Saleor."
+        headerEnd={
+          state === "initial" ? (
+            <Button variant="secondary" onClick={() => setState("fetching")}>
+              Fetch products
+            </Button>
+          ) : state === "fetching" ? (
+            <StatusLabel tone="info" live>
+              Fetching
+            </StatusLabel>
+          ) : (
+            <StatusLabel tone="success">Fetched</StatusLabel>
+          )
         }
       >
-        {(() => {
-          switch (state) {
-            case "initial": {
-              return (
-                <FetchProductsStep
-                  onButtonClick={() => {
-                    setState("fetching");
-                  }}
-                />
-              );
-            }
-
-            case "fetching": {
-              return <SaleorProductsFetchingStep />;
-            }
-
-            case "fetched":
-            case "uploading": {
-              return (
-                <SaleorProductsFetchedStep
-                  productsNo={products.length}
-                  variantsNo={productsStatusList?.length ?? 0}
-                />
-              );
-            }
-          }
-        })()}
-      </Layout.AppSection>
+        <SettingsFieldStack>
+          <Text size={2} color="default2">
+            {state === "initial" || state === "fetching"
+              ? "Nothing is sent to the CMS in this step."
+              : `Fetched ${products.length} products with ${variantsCount} variants.`}
+          </Text>
+        </SettingsFieldStack>
+      </SettingsSection>
 
       {(state === "fetched" || state === "uploading") && productsStatusList && (
-        <Layout.AppSection
-          marginTop={14}
-          heading="2. Upload to the CMS"
-          sideContent={<Text>Send listed variants to the CMS</Text>}
+        <SettingsSection
+          title="2. Upload to the CMS"
+          ownership="channel"
+          description={
+            state === "fetched"
+              ? "Check the variants below, then upload them. Existing entries are updated."
+              : `${uploaded} of ${variantsCount} variants uploaded${
+                  failed > 0 ? `, ${failed} failed` : ""
+                }.`
+          }
+          headerEnd={
+            state === "fetched" ? (
+              <Button variant="primary" onClick={() => setState("uploading")}>
+                Start upload
+              </Button>
+            ) : (
+              <UploadStatus finished={finished} failed={failed} />
+            )
+          }
         >
-          <Layout.AppSectionCard>
-            <Text as="h2" marginBottom={4} size={5} fontWeight="bold">
-              Upload products
-            </Text>
-            {state === "fetched" && (
-              <Box marginBottom={4}>
-                <Text as="p" marginBottom={2}>
-                  Verify products below and click the button to start uploading.
-                </Text>
-                <Button onClick={() => setState("uploading")}>Start uploading</Button>
-              </Box>
-            )}
-            <VariantsSyncStatusList marginTop={8} variants={productsStatusList} />
-          </Layout.AppSectionCard>
-        </Layout.AppSection>
+          <VariantsSyncStatusList variants={productsStatusList} />
+        </SettingsSection>
       )}
-    </Box>
+    </CmsPageShell>
   );
 };

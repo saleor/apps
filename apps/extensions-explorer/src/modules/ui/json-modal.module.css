@@ -1,0 +1,49 @@
+/* Code surface keeps the Prism "tomorrow" palette in both themes, like Dashboard's code editors. */
+.editor {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--mu-colors-border-default1);
+  border-radius: var(--mu-border-radius-3);
+  background-color: #2d2d2d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+/* The editor stacks a textarea over a pre; both must use the exact same metrics. */
+.editor textarea,
+.editor pre {
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+
+.editor:focus-within {
+  outline: 2px solid var(--mu-colors-border-accent1);
+  outline-offset: 1px;
+}
+
+.invalid {
+  border-color: var(--mu-colors-border-critical1);
+}
+
+.textarea,
+.pre {
+  min-height: 300px;
+  color: #ccc;
+}
+
+.textarea:focus {
+  outline: none;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

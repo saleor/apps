@@ -1,5 +1,12 @@
 import { actions, useAppBridge, useWidgetAutoResize } from "@saleor/app-sdk/app-bridge";
-import { Box, Spinner, Text } from "@saleor/macaw-ui";
+import {
+  Callout,
+  iconSize,
+  iconStrokeWidthBySize,
+  SaleorThrobber,
+  StatusLabel,
+} from "@saleor/apps-ui-next";
+import { Box, Text } from "@saleor/macaw-ui";
 import { ExternalLink } from "lucide-react";
 import { useRouter } from "next/router";
 import React from "react";
@@ -8,13 +15,14 @@ import { useQuery } from "urql";
 import { ProductTaxClassDocument } from "../../generated/graphql";
 import { resolveProductTaxCode } from "../modules/avatax/tax-code/resolve-product-tax-code";
 import { trpcClient } from "../modules/trpc/trpc-client";
+import styles from "./product-details.module.css";
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <Box display="flex" justifyContent="space-between" gap={4}>
-    <Text as="span" color="default2">
+  <Box className={styles.row}>
+    <Text size={2} color="default2">
       {label}
     </Text>
-    <Text as="span" fontWeight="bold" textAlign="right">
+    <Text size={2} fontWeight="medium" textAlign="right">
       {children}
     </Text>
   </Box>
@@ -42,7 +50,7 @@ const ProductDetailsWidget = () => {
   if (!productId) {
     return (
       <Box ref={rootRef}>
-        <Text color="critical1">Open this widget from a product&apos;s detail page.</Text>
+        <Callout type="error" title="Open this widget from a product's detail page" />
       </Box>
     );
   }
@@ -50,15 +58,17 @@ const ProductDetailsWidget = () => {
   if (error) {
     return (
       <Box ref={rootRef}>
-        <Text color="critical1">Failed to load product: {error.message}</Text>
+        <Callout type="error" title="Could not load the product">
+          {error.message}
+        </Callout>
       </Box>
     );
   }
 
   if ((fetching && !data) || matchesLoading) {
     return (
-      <Box ref={rootRef} display="flex" justifyContent="center">
-        <Spinner />
+      <Box ref={rootRef} display="flex" justifyContent="center" padding={2}>
+        <SaleorThrobber size={iconSize.medium} />
       </Box>
     );
   }
@@ -66,19 +76,14 @@ const ProductDetailsWidget = () => {
   const resolution = resolveProductTaxCode(data?.product?.taxClass, matches ?? []);
 
   return (
-    <Box ref={rootRef} display="grid" gap={3}>
+    <Box ref={rootRef} display="flex" flexDirection="column" gap={3}>
       {resolution.status === "assigned" && (
         <>
           <Row label="Tax class">{resolution.taxClassName}</Row>
           <Row label="AvaTax tax code">
-            <Box
-              as="span"
-              className="avatax-tax-code-link"
-              display="inline-flex"
-              alignItems="center"
-              gap={1}
-              cursor="pointer"
-              color="default1"
+            <button
+              type="button"
+              className={styles.codeLink}
               onClick={() =>
                 appBridge?.dispatch(
                   actions.Redirect({
@@ -88,15 +93,11 @@ const ProductDetailsWidget = () => {
                 )
               }
             >
-              <Text as="span" fontWeight="bold" color="default1">
-                {resolution.avataxTaxCode}
-              </Text>
-              <ExternalLink size={16} />
-            </Box>
+              {resolution.avataxTaxCode}
+              <ExternalLink size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />
+            </button>
           </Row>
-          <Text size={2} color="default2">
-            ✓ Taxed with the mapped AvaTax code.
-          </Text>
+          <StatusLabel tone="success">Taxed with the mapped AvaTax code</StatusLabel>
         </>
       )}
 
@@ -104,19 +105,19 @@ const ProductDetailsWidget = () => {
         <>
           <Row label="Tax class">{resolution.taxClassName}</Row>
           <Row label="AvaTax tax code">Not mapped</Row>
-          <Text size={2} color="warning1">
-            This tax class has no AvaTax code mapped, so AvaTax&apos;s default code will be used.
-            Map it in the app configuration to control taxation.
-          </Text>
+          <Callout type="warning" title="AvaTax's default code will be used">
+            This tax class has no AvaTax code mapped. Map it in the AvaTax app&apos;s tax code
+            matcher to control how this product is taxed.
+          </Callout>
         </>
       )}
 
       {resolution.status === "no-tax-class" && (
         <>
           <Row label="Tax class">None</Row>
-          <Text size={2} color="warning1">
-            This product has no tax class, so AvaTax&apos;s default code will be used.
-          </Text>
+          <Callout type="warning" title="AvaTax's default code will be used">
+            This product has no tax class. Assign one to control how it is taxed.
+          </Callout>
         </>
       )}
     </Box>

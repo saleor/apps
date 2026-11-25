@@ -17,6 +17,11 @@ export interface AppPageHeaderProps {
   /** Optional in-app back href (rendered as an anchor, navigated client-side). */
   href?: string;
   hrefTitle?: ReactNode;
+  /**
+   * Back control for a page whose previous view is app state, not a route. Ignored when `href` is
+   * set. Labelled by `hrefTitle`.
+   */
+  onBack?: () => void;
   actions?: ReactNode;
   children?: ReactNode;
   "data-test-id"?: string;
@@ -27,22 +32,38 @@ export const AppPageHeader = ({
   titleControl,
   href,
   hrefTitle,
+  onBack,
   actions,
   children,
   "data-test-id": dataTestId,
 }: AppPageHeaderProps): JSX.Element => {
+  const backContent = (
+    <>
+      <ChevronLeft size={16} aria-hidden />
+      {hrefTitle ? (
+        <Text size={2} as="span">
+          {hrefTitle}
+        </Text>
+      ) : null}
+    </>
+  );
+
   return (
     <Box as="header" className={styles.header} data-test-id={dataTestId}>
       <Box className={styles.start}>
         {href ? (
           <AppLink href={href} className={styles.backLink} data-test-id="app-page-header-back">
-            <ChevronLeft size={16} aria-hidden />
-            {hrefTitle ? (
-              <Text size={2} as="span">
-                {hrefTitle}
-              </Text>
-            ) : null}
+            {backContent}
           </AppLink>
+        ) : onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className={clsx(styles.backLink, styles.backButton)}
+            data-test-id="app-page-header-back"
+          >
+            {backContent}
+          </button>
         ) : null}
         <Text
           size={5}

@@ -58,11 +58,20 @@ const logger = createLogger("orderDetailsHandler");
 const orderDetailsHandler = async (req: NextRequest) => {
   const { orderId, saleorApiUrl, appId, accessToken } = await getFieldsFromRequest(req);
 
+  const authData = await apl.get(saleorApiUrl);
+
+  if (!authData) {
+    return new Response("Not authorized", {
+      status: 401,
+    });
+  }
+
   try {
     await verifyJWT({
       token: accessToken,
       appId: appId,
       saleorApiUrl: saleorApiUrl,
+      jwks: authData.jwks,
     });
   } catch (e) {
     logger.error("Failed to verify JWT", { error: e });
@@ -75,14 +84,6 @@ const orderDetailsHandler = async (req: NextRequest) => {
   if (!orderId) {
     return new Response("Order ID is missing", {
       status: 400,
-    });
-  }
-
-  const authData = await apl.get(saleorApiUrl);
-
-  if (!authData) {
-    return new Response("Not authorized", {
-      status: 401,
     });
   }
 

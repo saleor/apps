@@ -1,66 +1,60 @@
 import { TextLink } from "@saleor/apps-ui";
+import { AsideInfoCard } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
 
-import { Section } from "../../ui/app-section";
+import styles from "./avatax-instructions.module.css";
 
-export const AvataxInstructions = () => {
-  return (
-    <Section.Description
-      title="AvaTax Configuration"
-      description={
-        <>
-          <Text as="p" marginBottom={8}>
-            The form consists of two sections: <i>Credentials</i> and <i>Address</i>.
+/** Left-rail legend for the configuration form: what has to be verified before saving. */
+export const AvataxInstructions = () => (
+  <AsideInfoCard
+    title="Verify before saving"
+    fold={{
+      title: "Why verification fails",
+      children: (
+        <Box as="ul" className={styles.list}>
+          <li>
+            <Text size={2} color="default2">
+              Credentials: wrong account number or license key, or keys that do not match the
+              sandbox setting.
+            </Text>
+          </li>
+          <li>
+            <Text size={2} color="default2">
+              Address: not in{" "}
+              <TextLink href="https://developer.avalara.com/avatax/address-validation/" newTab>
+                the format AvaTax expects
+              </TextLink>
+              . If AvaTax cannot resolve it, tax calculation fails.
+            </Text>
+          </li>
+        </Box>
+      ),
+    }}
+  >
+    <Box as="ol" className={styles.list}>
+      <li>
+        <Text size={2} color="default2">
+          Enter your Avalara credentials and click{" "}
+          <Text as="span" size={2} fontWeight="medium" color="default1">
+            Verify
           </Text>
-          <Text as="p">
-            <i>Credentials</i> will fail if:
+          . Settings and address unlock after that.
+        </Text>
+      </li>
+      <li>
+        <Text size={2} color="default2">
+          Enter the ship-from address and click{" "}
+          <Text as="span" size={2} fontWeight="medium" color="default1">
+            Verify
           </Text>
-          <Box as="ol" marginBottom={1}>
-            <li>
-              <Text>- The username or password are incorrect.</Text>
-            </li>
-            <li>
-              <Text>
-                - The combination of username and password do not match &quot;sandbox mode&quot;
-                setting.
-              </Text>
-            </li>
-          </Box>
-          <Text as="p" marginBottom={8}>
-            You must verify the credentials by clicking the{" "}
-            <Text size={4} fontWeight="bold">
-              Verify
-            </Text>{" "}
-            button.
-          </Text>
-          <Text as="p">
-            <i>Address</i> will fail if:
-          </Text>
-          <Box as="ol" marginTop={1} marginBottom={2} marginX={1}>
-            <li>
-              <Text>
-                - The address does not match{" "}
-                <TextLink href="https://developer.avalara.com/avatax/address-validation/" newTab>
-                  the desired format
-                </TextLink>
-                .
-              </Text>
-            </li>
-          </Box>
-          <Text as="p" marginBottom={4}>
-            You must verify the address by clicking the{" "}
-            <Text size={4} fontWeight="bold">
-              Verify
-            </Text>{" "}
-            button.
-          </Text>
-          <Text as="p" marginBottom={4}>
-            Verifying the Address will display suggestions that reflect the resolution of the
-            address by AvaTax address validation service. Applying the suggestions is not required
-            but recommended. If the address is not valid, the calculation of taxes will fail.
-          </Text>
-        </>
-      }
-    />
-  );
-};
+          . AvaTax may suggest a corrected address — applying it is recommended.
+        </Text>
+      </li>
+      <li>
+        <Text size={2} color="default2">
+          Save. Changing credentials or the address later asks you to verify again.
+        </Text>
+      </li>
+    </Box>
+  </AsideInfoCard>
+);

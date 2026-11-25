@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "saleor-app-shipping-dummy",
-  "version": "1.1.15",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,10 +15,13 @@
   "dependencies": {
     "@saleor/app-sdk": "link:../../node_modules/@saleor/app-sdk",
     "@saleor/apps-shared": "workspace:*",
+    "@saleor/apps-ui": "workspace:*",
+    "@saleor/apps-ui-next": "workspace:*",
     "@saleor/errors": "workspace:*",
     "@saleor/macaw-ui": "catalog:",
     "@t3-oss/env-nextjs": "catalog:",
     "graphql": "catalog:",
+    "lucide-react": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

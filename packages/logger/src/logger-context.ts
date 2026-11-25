@@ -11,6 +11,10 @@ import { AsyncLocalStorage } from "async_hooks";
 import { type NextApiHandler, type NextApiRequest, type NextApiResponse } from "next";
 import { type NextRequest } from "next/server";
 
+import { rootLogger } from "./root-logger";
+
+type LoggerContextValue = string | number | boolean | Record<string, unknown> | null;
+
 export class LoggerContext {
   private als = new AsyncLocalStorage<Record<string, unknown>>();
   private project_name = process.env.OTEL_SERVICE_NAME as string | undefined;
@@ -75,10 +79,18 @@ export class LoggerContext {
     );
   }
 
-  set(key: string, value: string | number | Record<string, unknown> | null) {
+  set(key: string, value: LoggerContextValue): void;
+  set(fields: Record<string, LoggerContextValue>): void;
+  set(keyOrFields: string | Record<string, LoggerContextValue>, value?: LoggerContextValue) {
     const store = this.getRawContext();
 
-    store[key] = value;
+    if (typeof keyOrFields === "string") {
+      store[keyOrFields] = value;
+
+      return;
+    }
+
+    Object.assign(store, keyOrFields);
   }
 
   /**
@@ -94,6 +106,23 @@ export class LoggerContext {
       ObservabilityAttributes.SALEOR_VERSION,
       Array.isArray(version) ? version.join(".") : version,
     );
+  }
+}
+
+/**
+ * An error a handler does not catch goes to Next.js, which answers 500 and reports it to Sentry but
+ * writes no app log. Log it here, inside the request's logger context, and throw it on so Next.js
+ * still answers. Sentry skips an error it has already captured, so it stays one Sentry event.
+ */
+async function logEscapedError<T>(run: () => T | Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    rootLogger
+      .getSubLogger({ name: "request" })
+      .error("Request handler threw an unhandled error", { error });
+
+    throw error;
   }
 }
 
@@ -118,7 +147,7 @@ export const wrapWithLoggerContext = (handler: NextApiHandler, loggerContext: Lo
 
       loggerContext.setSaleorVersion(saleorSchemaVersion);
 
-      return handler(req, res);
+      return logEscapedError(() => handler(req, res));
     });
   };
 };
@@ -146,7 +175,7 @@ export const wrapWithLoggerContextAppRouter = (
 
       loggerContext.setSaleorVersion(saleorSchemaVersion);
 
-      return handler(req);
+      return logEscapedError(() => handler(req));
     });
   };
 };

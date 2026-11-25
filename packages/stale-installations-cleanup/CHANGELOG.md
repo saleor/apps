@@ -1,5 +1,24 @@
 # @saleor/stale-installations-cleanup
 
+## 0.5.0
+
+### Minor Changes
+
+- bbd5171: Apps can now delete an uninstalled installation's data and APL entry with `deleteInstallationData`, the shared body of an APP_DELETED webhook.
+
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-shared@1.18.0
+
+## 0.4.1
+
+### Patch Changes
+
+- @saleor/apps-shared@1.17.5
+
 ## 0.4.0
 
 ### Minor Changes

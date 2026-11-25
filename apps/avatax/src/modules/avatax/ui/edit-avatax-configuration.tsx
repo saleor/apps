@@ -1,5 +1,6 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
-import { Box, Button, Skeleton, Text } from "@saleor/macaw-ui";
+import { ActionDialog, Callout, Savebar, SettingsFieldStack, Skeleton } from "@saleor/apps-ui-next";
+import { Text } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 import React from "react";
 import { z } from "zod";
@@ -29,16 +30,20 @@ export const EditAvataxConfiguration = () => {
   }, [setStatus]);
 
   const { notifySuccess, notifyError } = useDashboardNotification();
-  const { mutate: patchMutation, isLoading: isPatchLoading } =
-    trpcClient.avataxConnection.update.useMutation({
-      onSuccess() {
-        notifySuccess("Success", "Updated AvaTax configuration");
-        refetchProvidersConfigurationData();
-      },
-      onError(error) {
-        notifyError("Error", error.message);
-      },
-    });
+  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
+  const {
+    mutate: patchMutation,
+    isLoading: isPatchLoading,
+    isError: isPatchError,
+  } = trpcClient.avataxConnection.update.useMutation({
+    onSuccess() {
+      notifySuccess("Success", "Updated AvaTax configuration");
+      refetchProvidersConfigurationData();
+    },
+    onError(error) {
+      notifyError("Error", error.message);
+    },
+  });
 
   const { mutate: deleteMutation, isLoading: isDeleteLoading } =
     trpcClient.avataxConnection.delete.useMutation({
@@ -77,12 +82,7 @@ export const EditAvataxConfiguration = () => {
   );
 
   const deleteHandler = () => {
-    /*
-     * // todo: add support for window.confirm to AppBridge or wait on Dialog component in Macaw
-     * if (window.confirm("Are you sure you want to delete the provider?")) {
-     */
     deleteMutation({ id: configurationId });
-    // }
   };
 
   const validateAddressMutation = trpcClient.avataxConnection.editValidateAddress.useMutation({});
@@ -107,9 +107,10 @@ export const EditAvataxConfiguration = () => {
   const submit = React.useMemo(() => {
     return {
       isLoading: isPatchLoading,
+      isError: isPatchError,
       handleFn: submitHandler,
     };
-  }, [isPatchLoading, submitHandler]);
+  }, [isPatchLoading, isPatchError, submitHandler]);
 
   const validateAddress = React.useMemo(() => {
     return {
@@ -125,19 +126,21 @@ export const EditAvataxConfiguration = () => {
     };
   }, [validateCredentialsHandler, validateCredentialsMutation]);
 
-  if (isGetLoading || isDeleteLoading) {
+  if (isGetLoading) {
     return (
-      <Box>
-        <Skeleton />
-      </Box>
+      <SettingsFieldStack>
+        {[0, 1, 2].map((index) => (
+          <Skeleton key={index} display="block" __height="3rem" __width="100%" borderRadius={2} />
+        ))}
+      </SettingsFieldStack>
     );
   }
 
   if (isGetError) {
     return (
-      <Box>
-        <Text color="critical1">Error while fetching the provider data.</Text>
-      </Box>
+      <Callout type="error" title="Could not load this configuration">
+        <Text size={2}>Go back to the configuration list and try again.</Text>
+      </Callout>
     );
   }
 
@@ -147,10 +150,32 @@ export const EditAvataxConfiguration = () => {
       validateAddress={validateAddress}
       validateCredentials={validateCredentials}
       defaultValues={data.config}
-      leftButton={
-        <Button onClick={deleteHandler} variant="error" data-testid="delete-avatax-button">
-          Delete configuration
-        </Button>
+      onCancel={() => void router.push("/configuration")}
+      savebarStart={
+        <>
+          <Savebar.DeleteButton
+            disabled={isDeleteLoading}
+            onClick={() => setIsDeleteOpen(true)}
+            data-testid="delete-avatax-button"
+          >
+            Delete
+          </Savebar.DeleteButton>
+          <ActionDialog
+            open={isDeleteOpen}
+            variant="delete"
+            title={`Delete ${data.config.name}?`}
+            confirmButtonLabel="Delete"
+            confirmButtonState={isDeleteLoading ? "loading" : "default"}
+            disableClose={isDeleteLoading}
+            onClose={() => setIsDeleteOpen(false)}
+            onConfirm={deleteHandler}
+          >
+            <Text size={2} color="default2">
+              Channels using this configuration stop calculating taxes with AvaTax until you assign
+              another one.
+            </Text>
+          </ActionDialog>
+        </>
       }
     />
   );

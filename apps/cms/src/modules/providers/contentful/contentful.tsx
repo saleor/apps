@@ -1,17 +1,14 @@
-import { Box, Text } from "@saleor/macaw-ui";
+import { Text } from "@saleor/macaw-ui";
 
 import { type CMSProviderMeta } from "../cms-provider-meta";
 import logo from "./contentful-logo.svg";
 
 export const Contentful = {
   formSideInfo: (
-    <Box>
-      <Text as="p" marginBottom={2}>
-        App will use Saleor Product Variant as a unique identifier. It will be saved as one of the
-        fields. Please ensure you map Variant ID to field that is UNIQUE in Contentful.
-      </Text>
-      <Text>Otherwise, products may be duplicated</Text>
-    </Box>
+    <Text size={2} color="default2">
+      The app identifies products by their Saleor variant ID. Map Variant ID to a field that is
+      unique in Contentful, otherwise products can be duplicated.
+    </Text>
   ),
   type: "contentful" as const,
   logoUrl: logo.src as string,

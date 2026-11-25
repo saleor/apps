@@ -1,0 +1,23 @@
+.name {
+  margin: 0;
+}
+
+.facts {
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mu-spacing-3);
+  padding-block: var(--mu-spacing-2);
+}
+
+.fact + .fact {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+.fact dd {
+  margin: 0;
+  text-align: end;
+}

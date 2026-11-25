@@ -10,6 +10,7 @@ import { webhookProductUpdated } from "./src/webhooks/definitions/product-update
 import { webhookProductVariantBackInStock } from "./src/webhooks/definitions/product-variant-back-in-stock";
 import { webhookProductVariantCreated } from "./src/webhooks/definitions/product-variant-created";
 import { webhookProductVariantDeleted } from "./src/webhooks/definitions/product-variant-deleted";
+import { webhookProductVariantDiscountedPriceUpdated } from "./src/webhooks/definitions/product-variant-discounted-price-updated";
 import { webhookProductVariantOutOfStock } from "./src/webhooks/definitions/product-variant-out-of-stock";
 import { webhookProductVariantUpdated } from "./src/webhooks/definitions/product-variant-updated";
 
@@ -22,6 +23,7 @@ export const appWebhooks = [
   webhookProductVariantUpdated,
   webhookProductVariantOutOfStock,
   webhookProductVariantBackInStock,
+  webhookProductVariantDiscountedPriceUpdated,
   webhookCategoryCreated,
   webhookCategoryUpdated,
   webhookCategoryDeleted,

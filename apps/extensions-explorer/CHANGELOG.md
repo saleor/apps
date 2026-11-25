@@ -1,5 +1,34 @@
 # saleor-app-extensions-explorer
 
+## 0.2.0
+
+### Minor Changes
+
+- 22e551d: Redesigned the configurator to match the Dashboard. Before, it was one long page with large headings, rows of fields that wrapped unevenly, and a JSON editor in a hand-built dialog. Now:
+
+  - Presets, Extensions and Manifest are separate cards, with a "How it works" note in the left column.
+  - Each extension row shows mount, target and options on one line and label and identifier on the next. Edit-as-JSON and remove are icon buttons with accessible names.
+  - The extension count is shown next to the title, and an empty list shows a callout with an "Add extension" button.
+  - The JSON editor opens in a Dashboard dialog with a monospace editor, and invalid JSON shows the parser error and disables Save.
+
+### Patch Changes
+
+- Updated dependencies [4717127]
+  - @saleor/apps-ui-next@0.3.0
+
+## 0.1.16
+
+### Patch Changes
+
+- Updated dependencies [9fa73d0]
+  - @saleor/apps-shared@1.18.0
+
+## 0.1.15
+
+### Patch Changes
+
+- @saleor/apps-shared@1.17.5
+
 ## 0.1.14
 
 ### Patch Changes

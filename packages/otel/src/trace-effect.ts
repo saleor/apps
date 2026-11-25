@@ -31,6 +31,24 @@ export interface TraceEffectOptions {
 }
 
 /**
+ * Some clients (e.g. algoliasearch v4) reject with plain objects, not Errors, which `String()`
+ * turns into "[object Object]". Only `message` and `status` are read: the rest of such objects can
+ * hold request details.
+ */
+const describeError = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = String(error.message);
+    const status = "status" in error ? ` (status ${String(error.status)})` : "";
+
+    return `${message}${status}`;
+  }
+
+  return String(error);
+};
+
+/**
  * Creates a tracer function that wraps async operations with OTEL spans.
  * Creates a span for each operation and optionally calls logging callbacks.
  * Useful for tracing external calls (APIs, databases) to investigate timeouts.
@@ -49,7 +67,7 @@ export interface TraceEffectOptions {
  *     onStart: (name, ctx) => logger.debug(`Starting: ${name}`, ctx.attributes),
  *     onFinish: (name, ctx) => logger.debug(`Finished: ${name}`, ctx),
  *     onSlow: (name, ctx) => logger.warn(`Slow: ${name}`, ctx),
- *     onError: (name, ctx) => logger.error(`Failed: ${name}`, ctx),
+ *     onError: (name, ctx) => logger.warn(`Failed: ${name}`, ctx),
  *   },
  * });
  */
@@ -101,16 +119,11 @@ export function createTraceEffect(options: TraceEffectOptions) {
         span.recordException(error);
       }
 
-      span.setStatus({
-        code: SpanStatusCode.ERROR,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      const errorDescription = describeError(error);
 
-      callbacks?.onError?.(name, {
-        attributes,
-        durationMs,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      span.setStatus({ code: SpanStatusCode.ERROR, message: errorDescription });
+
+      callbacks?.onError?.(name, { attributes, durationMs, error: errorDescription });
 
       throw error;
     } finally {

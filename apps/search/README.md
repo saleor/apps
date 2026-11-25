@@ -68,7 +68,7 @@ ngrok http localhost:3000
 
 ### Configuration
 
-[Here](./docs/configuration.md) you can find doc how configure the app
+See the [Search App docs](https://docs.saleor.io/developer/app-store/apps/search#configuration) for how to configure the app.
 
 ### Scripts
 
@@ -81,10 +81,12 @@ pnpm disable-webhooks --saleor-api-url https://your-store.saleor.cloud/graphql/
 ```
 
 Options:
+
 - `--saleor-api-url` or `-u`: Saleor API URL (required)
 - `--dry-run` or `-d`: Preview changes without applying them
 
 Example with dry-run:
+
 ```shell
 pnpm disable-webhooks -u https://your-store.saleor.cloud/graphql/ -d
 ```
@@ -102,12 +104,7 @@ Commands `build` and `dev` would generate schema and typed functions using Saleo
 During the registration process, Saleor API passes the auth token to the app. With this token, the app can query Saleor API with privileged access (depending on permissions requested during installation).
 To store this data, the app-template uses a different [APL interface](https://docs.saleor.io/developer/extending/apps/developing-apps/app-sdk/apl).
 
-The choice of the APL is done using `APL` environment variable. If the value is not set, FileAPL is used. Available choices:
-
-- `file`: no additional setup is required. Good choice for local development. Can't be used for multi tenant-apps or be deployed (not intended for production)
-- `upstash`: use [Upstash](https://upstash.com/) Redis as storage method. Free account required. Can be used for development and production and supports multi-tenancy. Requires `UPSTASH_URL` and `UPSTASH_TOKEN` environment variables to be set
-
-If you want to use your own database, you can implement your own APL. [Check the documentation to read more.](https://docs.saleor.io/developer/extending/apps/developing-apps/app-sdk/apl)
+The app stores it in DynamoDB (`APL=dynamodb`, the default and only accepted value): the sync queue lives in the same table, so other APLs are not supported. Set `DYNAMODB_MAIN_TABLE_NAME` and `AWS_REGION`; for local development, point `AWS_ENDPOINT_URL` at [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html).
 
 ### Learn more about Saleor Apps
 

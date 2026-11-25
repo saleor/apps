@@ -1,0 +1,9 @@
+query PagesForSync($ids: [ID!]!, $first: Int!) {
+  pages(first: $first, where: { ids: $ids }) {
+    edges {
+      node {
+        ...PageData
+      }
+    }
+  }
+}
