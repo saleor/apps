@@ -4,17 +4,14 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "check-types": "tsc",
-    "lint": "eslint .",
-    "lint:fix": "eslint --fix ."
+    "check-types": "tsc"
   },
   "devDependencies": {
-    "@saleor/eslint-config-apps": "workspace:*",
     "@saleor/macaw-ui": "catalog:",
     "@saleor/typescript-config-apps": "workspace:*",
-    "@types/react": "18.2.5",
-    "@types/react-dom": "18.2.5",
-    "eslint": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
@@ -22,6 +19,7 @@
   },
   "peerDependencies": {
     "@saleor/macaw-ui": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   }

@@ -6,10 +6,18 @@ coverage:
     project:
       default:
         target: auto
+      app-aboard:
+        flags: [aboard]
+      app-anonymizer:
+        flags: [anonymizer]
       app-avatax:
         flags: [avatax]
       app-cms:
         flags: [cms]
+      app-klaviyo:
+        flags: [klaviyo]
+      app-onboarding:
+        flags: [onboarding]
       app-products-feed:
         flags: [products-feed]
       app-search:
@@ -22,20 +30,32 @@ coverage:
         flags: [stripe]
       app-payment-np-atobarai:
         flags: [np-atobarai]
+      app-payment-dummy:
+        flags: [dummy-payment-app]
+      app-extensions-explorer:
+        flags: [extensions-explorer]
+      app-payment-apps-testclient:
+        flags: [payment-apps-testclient]
+      packages-app-problems:
+        flags: [app-problems]
+      packages-domain:
+        flags: [domain]
+      packages-dynamo-config-repository:
+        flags: [dynamo-config-repository]
+      packages-errors:
+        flags: [errors]
+      packages-handlebars:
+        flags: [handlebars]
       packages-logger:
         flags: [logger]
+      packages-otel:
+        flags: [otel]
+      packages-oxlint:
+        flags: [oxlint]
       packages-shared:
         flags: [shared]
       packages-webhook-utils:
         flags: [webhook-utils]
-      packages-domain:
-        flags: [domain]
-      packages-errors:
-        flags: [errors]
-      packages-apl-dynamo:
-        flags: [apl-dynamo]
-      packages-dynamo-config-repository:
-        flags: [dynamo-config-repository]
 ignore:
   - "**/scripts/**"
   - "**/e2e/**"
@@ -44,13 +64,28 @@ ignore:
   - "**/*.config.js"
   - "**/*.config.ts"
 
+# CI uploads coverage only for packages whose tests ran (Turbo cache miss).
+# Flags not uploaded on a commit keep their last report instead of dropping to zero.
+flag_management:
+  default_rules:
+    carryforward: true
+
 flags:
+  anonymizer:
+    paths:
+      - apps/anonymizer/
   avatax:
     paths:
       - apps/avatax/
   cms:
     paths:
       - apps/cms/
+  klaviyo:
+    paths:
+      - apps/klaviyo/
+  onboarding:
+    paths:
+      - apps/onboarding/
   products-feed:
     paths:
       - apps/products-feed/
@@ -69,24 +104,45 @@ flags:
   np-atobarai:
     paths:
       - apps/np-atobarai/
+  dummy-payment-app:
+    paths:
+      - apps/dummy-payment-app/
+  extensions-explorer:
+    paths:
+      - apps/extensions-explorer/
+  aboard:
+    paths:
+      - apps/aboard/
+  payment-apps-testclient:
+    paths:
+      - apps/payment-apps-testclient/
+  app-problems:
+    paths:
+      - packages/app-problems/
+  domain:
+    paths:
+      - packages/domain/
+  dynamo-config-repository:
+    paths:
+      - packages/dynamo-config-repository/
+  errors:
+    paths:
+      - packages/errors/
+  handlebars:
+    paths:
+      - packages/handlebars/
   logger:
     paths:
       - packages/logger/
+  otel:
+    paths:
+      - packages/otel/
+  oxlint:
+    paths:
+      - packages/oxlint/
   shared:
     paths:
       - packages/shared/
   webhook-utils:
     paths:
       - packages/webhook-utils/
-  domain:
-    paths:
-      - packages/domain/
-  errors:
-    paths:
-      - packages/errors/
-  apl-dynamo:
-    paths:
-      - packages/apl-dynamo/
-  dynamo-config-repository:
-    paths:
-      - packages/dynamo-config-repository/

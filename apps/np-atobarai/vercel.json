@@ -1,4 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["dub1", "iad1"]
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-stale-installations",
+      "schedule": "0 3 * * *"
+    }
+  ],
+  "regions": ["dub1", "iad1"],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  }
 }

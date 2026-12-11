@@ -1,5 +1,233 @@
 # saleor-app-search
 
+## 1.34.5
+
+### Patch Changes
+
+- 783412b: Product webhooks no longer fail when Saleor rate limits the app during a burst of product changes (e.g. a bulk edit). Before, the app answered with an error and Saleor kept retrying, which made the burst worse. Now the event is acknowledged, a warning is logged, and the product is reindexed the next time it changes.
+
+## 1.34.4
+
+### Patch Changes
+
+- Updated dependencies [ef64608]
+  - @saleor/stale-installations-cleanup@0.4.0
+
+## 1.34.3
+
+### Patch Changes
+
+- d34f4d9: Upgraded Next.js to v16.4.5
+
+## 1.34.2
+
+### Patch Changes
+
+- fa2a728: The app is now built with Turbopack instead of webpack, so builds and local development are faster. App behavior is unchanged.
+- Updated dependencies [602b8d8]
+  - @saleor/webhook-utils@0.3.6
+
+## 1.34.1
+
+### Patch Changes
+
+- Updated dependencies [c1a728f]
+- Updated dependencies [840a60d]
+  - @saleor/apps-logger@1.6.9
+  - @saleor/apps-shared@1.17.4
+  - @saleor/webhook-utils@0.3.5
+  - @saleor/stale-installations-cleanup@0.3.1
+
+## 1.34.0
+
+### Minor Changes
+
+- cf92cf5: Stale installations cleanup now only removes data of installations on the Saleor Cloud it is configured for. Set `SALEOR_CLOUD_ROOT_DOMAINS` to that Cloud's root domains, comma separated, e.g. `saleor.cloud,eu.saleor.cloud`. Until it is set, the job doesn't run.
+
+  Before, Saleor Cloud reported any environment it doesn't host as gone, so data of installations on another Saleor Cloud (e.g. staging), on self-hosted Saleor or on custom domains would have been removed. Now only installations at `<name>.<root domain>` are checked; everything else is kept and counted as `skipped` in the summary.
+
+### Patch Changes
+
+- Updated dependencies [cf92cf5]
+- Updated dependencies [888f9ab]
+  - @saleor/stale-installations-cleanup@0.3.0
+
+## 1.33.1
+
+### Patch Changes
+
+- b08cb53: Stale installations cleanup logs now fit in Vercel's limit of 256 log lines per request. Before, it logged one line per stale installation, so with many of them the remaining installations and the final summary were dropped from the logs. Now it logs the summary (`checked`, `unknown`, `stale`, `items`) first, then lists stale installations 100 per line, then the result.
+- Updated dependencies [b08cb53]
+  - @saleor/stale-installations-cleanup@0.2.0
+
+## 1.33.0
+
+### Minor Changes
+
+- c94bfe4: The app now cleans up after deleted Saleor Cloud environments. A daily job asks Saleor Cloud which environments the app is installed in still exist, by their Saleor Cloud or custom domain, and removes everything the app stored for those that are gone. Before, data of deleted environments stayed in the app's database indefinitely.
+
+  The job only runs once `CRON_SECRET`, `SALEOR_CLOUD_API_URL` and `SALEOR_CLOUD_OIDC_AUDIENCE` are set. It starts in dry-run mode, logging what it would remove; set `STALE_INSTALLATIONS_CLEANUP_DRY_RUN=false` to delete.
+
+### Patch Changes
+
+- 88e026b: The app now refuses to start when a secret it sends in HTTP headers (`CRON_SECRET`, `UPSTASH_TOKEN`, `OTEL_ACCESS_TOKEN`) contains non-ASCII characters, and the error names the variable. Before, the app started normally and then the requests using that secret failed at runtime. If one of these secrets has accented or other non-ASCII letters, replace it.
+- 88e026b: `APL=saleor-cloud` is no longer accepted, and the app now refuses to start with an error naming `APL`. That storage option was removed from the app SDK earlier. Before, most apps started anyway and then failed on the first request, and the Stripe app quietly saved auth data to a local file instead. If you still use this value, switch `APL` to `dynamodb`, `upstash` or `file`.
+- Updated dependencies [c94bfe4]
+  - @saleor/stale-installations-cleanup@0.1.0
+
+## 1.32.12
+
+### Patch Changes
+
+- 4cff73c: Updated Macaw UI to v3. Configuration screens keep the same layout and behavior; dialogs, dropdowns, tooltips and popovers now run on newer versions of their underlying components.
+
+## 1.32.11
+
+### Patch Changes
+
+- 7783337: Upgraded next.js v16.4.1
+
+## 1.32.10
+
+### Patch Changes
+
+- Updated dependencies [ab5a656]
+  - @saleor/apps-logger@1.6.8
+  - @saleor/apps-shared@1.17.3
+  - @saleor/webhook-utils@0.3.4
+
+## 1.32.9
+
+### Patch Changes
+
+- 3a4b70a: Fixed logging in the `APP_DELETED` webhook. Before, every uninstall logged "You cant use LoggerContext outside of the wrapped scope" warnings, and its log lines had no request path or Saleor API URL context. Now the handler runs inside the logger context, so the warnings are gone and the logs carry the same context as other webhooks.
+- 14691bc: Upgraded neverthrow from v6.2.1 to v8.1.1 and zod from v3.21.4 to v3.24.1. App behavior doesn't change.
+- 0e0d0f4: When Saleor rejects the app's token while the app reads its configuration (for example after the environment was restored or the app was reinstalled), the app now logs a warning instead of an error. App behavior doesn't change: as before, the app treats it as missing configuration.
+
+## 1.32.8
+
+### Patch Changes
+
+- a2fbe4a: Upgraded Next.js from v15.5.27 to v16.3.8. Apps keep building with Webpack for now; the switch to Turbopack will ship separately.
+
+## 1.32.7
+
+### Patch Changes
+
+- 60f11e2: Upgrade next.js to 16.3.8 or 15.5.27
+
+## 1.32.6
+
+### Patch Changes
+
+- 635e29e: Upgraded Sentry SDK to v10. Previously, Sentry context (breadcrumbs, tags, user) could leak between concurrent requests handled by the same server instance. Now each request gets its own isolated Sentry scope, so error reports only contain data from the request that failed.
+
+  Sentry no longer wraps API route handlers. Previously, this wrapper stopped OpenTelemetry from recording spans created inside handlers. Now those spans appear in traces again. Errors from API routes are still reported to Sentry.
+
+- abdba39: Fixed OpenTelemetry spans that could go missing when a route was loaded before instrumentation was registered. Previously, tracers created at module load (e.g. DynamoDB APL) could stay silent; now they share the same OpenTelemetry instance as instrumentation and always record spans. This also prepares the apps for the Next.js 16 upgrade, where this load order happens on Vercel.
+- Updated dependencies [4c5c512]
+  - @saleor/apps-logger@1.6.7
+  - @saleor/apps-shared@1.17.2
+  - @saleor/webhook-utils@0.3.3
+
+## 1.32.5
+
+### Patch Changes
+
+- 2eed75b: Webhooks received before the app is configured are now logged as warnings instead of errors. Previously each such webhook produced an "App not configured" error log, even though this is expected (e.g. right after installation). Saleor still receives a 400 response, as before.
+
+## 1.32.4
+
+### Patch Changes
+
+- 1d0f24a: Fixed NUMERIC attributes without a value being indexed in Algolia as an empty array (`[]`). Before, a product with an unset numeric attribute (e.g. `width`) was sent as `"width": []`, which broke numeric filtering on that attribute. Now the attribute is left out of the Algolia record.
+
+## 1.32.3
+
+### Patch Changes
+
+- ce36410: Upgraded Next.js to v15.5.26
+- Updated dependencies [c12c623]
+  - @saleor/apps-shared@1.17.1
+
+## 1.32.2
+
+### Patch Changes
+
+- Updated dependencies [831f396]
+  - @saleor/apps-shared@1.17.0
+
+## 1.32.1
+
+### Patch Changes
+
+- Updated dependencies [9c585ac]
+  - @saleor/apps-otel@2.4.2
+  - @saleor/apps-logger@1.6.6
+  - @saleor/apps-shared@1.16.2
+  - @saleor/webhook-utils@0.3.2
+
+## 1.32.0
+
+### Minor Changes
+
+- b7efe3b: Dropped support for Saleor 3.21. Before, these apps could be installed on Saleor 3.21 and newer. Now, the minimum supported version is 3.22 - installing on an older Saleor will be rejected by the Dashboard. Saleor 3.21 users should stay on the previous app release until they upgrade their Saleor instance.
+
+### Patch Changes
+
+- Updated dependencies [53fa836]
+  - @saleor/apps-logger@1.6.5
+  - @saleor/apps-shared@1.16.1
+  - @saleor/webhook-utils@0.3.1
+
+## 1.31.4
+
+### Patch Changes
+
+- 40321e5: Apps now identify themselves when they call the Saleor GraphQL API. Before, requests
+  went out with the runtime's default `User-Agent`, so it was impossible to tell from
+  Saleor's access logs which app produced them. Now every server-side request carries
+  `User-Agent: <app-package-name>/<app-version>`, e.g. `saleor-app-avatax/3.1.0`.
+- 030db35: Fixed `inStock` still being indexed as `false` in Algolia after stock was restored in Saleor.
+
+  Before: the previous fix fetched stock availability per channel, but only when `inStock` was listed among the app's enabled fields. `inStock` is always indexed and cannot be turned off in the app UI, so it never appeared on that list - the extra fetch was skipped on every webhook and the app fell back to the channel-less value from the webhook payload, which Saleor always resolves to 0. Setting stock to 0 looked correct, but restoring it left the product marked as out of stock until the next full index.
+
+  After: stock availability is always fetched per channel when a webhook arrives, so restoring stock in Saleor marks the product as in stock in Algolia straight away.
+
+- Updated dependencies [40321e5]
+  - @saleor/apps-shared@1.16.0
+
+## 1.31.3
+
+### Patch Changes
+
+- 69a3253: Fixed `inStock` being indexed as `false` for almost every product in Algolia when records were updated by webhooks.
+
+  Before: Saleor resolves stock availability per channel, but webhook payloads carry no channel context, so the app always read a quantity of 0 and wrote `inStock: false`. Because each webhook replaces the whole Algolia record, any product edit - including a "back in stock" event - overwrote the correct value. The only way to get correct data was to re-run a full index import, until the next webhook arrived.
+
+  After: the app fetches stock availability for each channel the variant is listed in, and writes the correct `inStock` value into each channel's index. Variants with inventory tracking turned off are now indexed as in stock, instead of out of stock.
+
+## 1.31.2
+
+### Patch Changes
+
+- Updated dependencies [d78dcb0]
+- Updated dependencies [d78dcb0]
+  - @saleor/apps-shared@1.15.0
+  - @saleor/apps-ui@1.4.0
+
+## 1.31.1
+
+### Patch Changes
+
+- 44e9d25: Search app no longer raises an error alert when Algolia rejects an indexing request. Errors returned by the Algolia API — for example exceeding the index limit of the Algolia plan — are caused by the merchant's Algolia account, not by a bug in the app, so they are now logged as warnings. Additionally, the Algolia status code is now passed back to Saleor: permanent failures (4xx) are no longer retried, while temporary Algolia outages (5xx) still are.
+
+## 1.31.0
+
+### Minor Changes
+
+- f7f0e74: Minimum Saleor version required is now 3.21 (Saleor 3.20 is EOL)
+
 ## 1.30.0
 
 ### Minor Changes

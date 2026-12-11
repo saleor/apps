@@ -11,7 +11,9 @@ import { loggerContext } from "../../../../lib/logger-context";
 import { type CategoryCreated } from "../../../../lib/webhook-event-types";
 import { createSearchProblemReporter } from "../../../../modules/app-problems";
 import { webhookCategoryCreated } from "../../../../webhooks/definitions/category-created";
+import { handleAlgoliaWebhookError } from "../../../../webhooks/handle-algolia-webhook-error";
 import { handleInvalidAppIdError } from "../../../../webhooks/handle-invalid-app-id-error";
+import { handleWebhookContextError } from "../../../../webhooks/handle-webhook-context-error";
 import { createWebhookContext } from "../../../../webhooks/webhook-context";
 
 export const config = {
@@ -22,7 +24,9 @@ export const config = {
 
 const logger = createLogger("webhookCategoryCreatedHandler");
 
-export const handler: NextJsWebhookHandler<CategoryCreated> = async (req, res, context) => {
+export const handler: NextJsWebhookHandler<CategoryCreated> = async (_req, res, context) => {
+  loggerContext.setSaleorVersion(context.schemaVersion);
+
   const { event, authData } = context;
 
   logger.info(`New event received: ${event} (${context.payload?.__typename})`, {
@@ -82,16 +86,20 @@ export const handler: NextJsWebhookHandler<CategoryCreated> = async (req, res, c
         return;
       }
 
-      logger.error("Failed to execute category_created webhook (algoliaClient.createCategory)", {
+      return handleAlgoliaWebhookError({
         error: e,
+        logger,
+        message: "Failed to execute category_created webhook (algoliaClient.createCategory)",
+        res,
       });
-
-      return res.status(500).send("Operation failed due to error");
     }
   } catch (e) {
-    logger.error("Failed to execute category_created webhook (createWebhookContext)", { error: e });
-
-    return res.status(400).send((e as Error).message);
+    return handleWebhookContextError({
+      error: e,
+      logger,
+      message: "Failed to execute category_created webhook (createWebhookContext)",
+      res,
+    });
   }
 };
 

@@ -1,0 +1,10 @@
+/node_modules
+/coverage
+/.next/
+/out/
+.env*.local
+.vercel
+*.tsbuildinfo
+
+/playwright-report/
+/test-results/

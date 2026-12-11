@@ -16,14 +16,16 @@
         "FILE_APL_PATH",
         "MANIFEST_APP_ID",
         "NEXT_PUBLIC_SENTRY_DSN",
-        "REST_APL_ENDPOINT",
-        "REST_APL_TOKEN",
         "SECRET_KEY",
         "SENTRY_AUTH_TOKEN",
         "SENTRY_PROJECT",
         "DYNAMODB_REQUEST_TIMEOUT_MS",
-        "DYNAMODB_CONNECTION_TIMEOUT_MS"
+        "DYNAMODB_CONNECTION_TIMEOUT_MS",
+        "CRON_SECRET"
       ]
+    },
+    "generate": {
+      "inputs": ["**/*.graphql", "graphql.config.ts", "package.json"]
     }
   }
 }

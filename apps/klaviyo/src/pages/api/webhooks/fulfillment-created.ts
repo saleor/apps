@@ -2,66 +2,19 @@ import { type NextJsWebhookHandler, SaleorAsyncWebhook } from "@saleor/app-sdk/h
 import { wrapWithLoggerContext } from "@saleor/apps-logger/node";
 import { ObservabilityAttributes } from "@saleor/apps-otel/src/observability-attributes";
 import { withSpanAttributes } from "@saleor/apps-otel/src/with-span-attributes";
-import { createGraphQLClient } from "@saleor/apps-shared/create-graphql-client";
-import { gql } from "urql";
 
 import {
   type FulfillmentCreatedWebhookPayloadFragment,
   UntypedFulfillmentCreatedDocument,
 } from "../../../../generated/graphql";
 import { saleorApp } from "../../../../saleor-app";
+import { createSaleorGraphqlClient } from "../../../lib/graphql-client";
 import { Klaviyo } from "../../../lib/klaviyo";
 import { createSettingsManager } from "../../../lib/metadata";
 import { createLogger } from "../../../logger";
 import { loggerContext } from "../../../logger-context";
 
 const logger = createLogger("fulfillmentCreatedAsyncWebhookHandler");
-
-const FulfillmentCreatedWebhookPayload = gql`
-  fragment FulfillmentCreatedWebhookPayload on FulfillmentCreated {
-    fulfillment {
-      __typename
-      id
-      warehouse {
-        address {
-          ...AddressFragment
-        }
-      }
-      lines {
-        __typename
-        id
-        quantity
-        orderLine {
-          productName
-          variantName
-          productSku
-          productVariantId
-          unitPrice {
-            ...TaxedMoneyFragment
-          }
-          undiscountedUnitPrice {
-            ...TaxedMoneyFragment
-          }
-          totalPrice {
-            ...TaxedMoneyFragment
-          }
-        }
-      }
-    }
-    order {
-      ...OrderFragment
-    }
-  }
-`;
-
-export const FulfillmentCreatedGraphqlSubscription = gql`
-  ${FulfillmentCreatedWebhookPayload}
-  subscription FulfillmentCreated {
-    event {
-      ...FulfillmentCreatedWebhookPayload
-    }
-  }
-`;
 
 export const fulfillmentCreatedWebhook =
   new SaleorAsyncWebhook<FulfillmentCreatedWebhookPayloadFragment>({
@@ -77,6 +30,8 @@ const handler: NextJsWebhookHandler<FulfillmentCreatedWebhookPayloadFragment> = 
   res,
   context,
 ) => {
+  loggerContext.setSaleorVersion(context.schemaVersion);
+
   const { payload, authData } = context;
   const { saleorApiUrl, token, appId } = authData;
 
@@ -84,7 +39,7 @@ const handler: NextJsWebhookHandler<FulfillmentCreatedWebhookPayloadFragment> = 
 
   logger.info("fulfillmentCreatedWebhook handler called");
 
-  const client = createGraphQLClient({
+  const client = createSaleorGraphqlClient({
     saleorApiUrl,
     token,
   });

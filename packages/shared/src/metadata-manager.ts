@@ -4,80 +4,54 @@ import {
   type SettingsManager,
 } from "@saleor/app-sdk/settings-manager";
 import { type Logger } from "@saleor/apps-logger";
-import { type Client, gql } from "urql";
+import { type Client, type CombinedError } from "urql";
 
+import {
+  FetchAppDetailsDocument,
+  RemovePrivateMetadataDocument,
+  UpdateAppMetadataDocument,
+} from "../generated/graphql";
 import { createRotatingDecryptCallback } from "./key-rotation/rotating-decrypt-callback";
 
-const UpdateAppMetadataMutation = gql`
-  mutation UpdateAppMetadata($id: ID!, $input: [MetadataInput!]!) {
-    updatePrivateMetadata(id: $id, input: $input) {
-      item {
-        privateMetadata {
-          key
-          value
-        }
-      }
-    }
-  }
-`;
-
-const FetchAppDetailsQuery = gql`
-  query FetchAppDetails {
-    app {
-      id
-      privateMetadata {
-        key
-        value
-      }
-    }
-  }
-`;
-
-const DeletePrivateMetadataMutation = gql`
-  mutation RemovePrivateMetadata($id: ID!, $keys: [String!]!) {
-    deletePrivateMetadata(id: $id, keys: $keys) {
-      errors {
-        message
-      }
-    }
-  }
-`;
+export type MetadataManagerGraphqlClient = Pick<Client, "mutation" | "query">;
 
 /**
- * To avoid a graphql-schema build step, manually set types for the queries and mutations.
+ * Saleor treats the token of an app it no longer knows (uninstalled, reinstalled, environment
+ * restored) as anonymous, so reading `app` is denied. The installation is broken, not the app.
  */
-type FetchAppPrivateMetadataQuery = {
-  __typename?: "Query";
-  app?: {
-    __typename?: "App";
-    id: string;
-    privateMetadata: Array<{ __typename?: "MetadataItem"; key: string; value: string }>;
-  } | null;
-};
+export class AppTokenRejectedError extends Error {
+  name = "AppTokenRejectedError";
+}
 
-type UpdateAppPrivateMetadataMutation = {
-  __typename?: "Mutation";
-  updatePrivateMetadata?: {
-    __typename?: "UpdatePrivateMetadata";
-    item?: {
-      __typename?: "App";
-      privateMetadata: Array<{ __typename?: "MetadataItem"; key: string; value: string }>;
-    } | null;
-  } | null;
-};
-
-export type MetadataManagerGraphqlClient = Pick<Client, "mutation" | "query">;
+const isAppTokenRejected = (error: CombinedError) =>
+  error.graphQLErrors.some(
+    (graphQLError) =>
+      (graphQLError.extensions?.exception as { code?: unknown } | undefined)?.code ===
+      "PermissionDenied",
+  );
 
 async function fetchAllPrivateMetadata({
   client,
   logger,
+  throwOnAppTokenRejected,
 }: {
   client: MetadataManagerGraphqlClient;
   logger: Logger;
+  throwOnAppTokenRejected: boolean;
 }): Promise<MetadataEntry[]> {
-  const { error, data } = await client
-    .query<FetchAppPrivateMetadataQuery>(FetchAppDetailsQuery, {})
-    .toPromise();
+  const { error, data } = await client.query(FetchAppDetailsDocument, {}).toPromise();
+
+  if (error && isAppTokenRejected(error)) {
+    logger.warn("Saleor rejected the app token, can't fetch app metadata", {
+      errorMessage: error.message,
+    });
+
+    if (throwOnAppTokenRejected) {
+      throw new AppTokenRejectedError(error.message, { cause: error });
+    }
+
+    return [];
+  }
 
   if (error) {
     const cause =
@@ -110,7 +84,7 @@ async function updatePrivateMetadata({
   logger: Logger;
 }) {
   const { error, data } = await client
-    .mutation<UpdateAppPrivateMetadataMutation>(UpdateAppMetadataMutation, {
+    .mutation(UpdateAppMetadataDocument, {
       id: appId,
       input: metadata,
     })
@@ -151,10 +125,20 @@ export class EncryptedMetadataManagerFactory {
     }
   }
 
-  create(client: MetadataManagerGraphqlClient, appId: string): SettingsManager {
+  /**
+   * By default a rejected token reads as empty metadata. Set `throwOnAppTokenRejected` to get
+   * `AppTokenRejectedError` from `get()` instead, so callers can tell "not configured" from
+   * "can't read configuration".
+   */
+  create(
+    client: MetadataManagerGraphqlClient,
+    appId: string,
+    { throwOnAppTokenRejected = false }: { throwOnAppTokenRejected?: boolean } = {},
+  ): SettingsManager {
     return new EncryptedMetadataManager({
       encryptionKey: this.encryptionKey,
-      fetchMetadata: () => fetchAllPrivateMetadata({ client, logger: this.logger }),
+      fetchMetadata: () =>
+        fetchAllPrivateMetadata({ client, logger: this.logger, throwOnAppTokenRejected }),
       mutateMetadata: (metadata) =>
         updatePrivateMetadata({
           client,
@@ -163,7 +147,7 @@ export class EncryptedMetadataManagerFactory {
           logger: this.logger,
         }),
       async deleteMetadata(keys) {
-        await client.mutation(DeletePrivateMetadataMutation, {
+        await client.mutation(RemovePrivateMetadataDocument, {
           id: appId,
           keys: keys,
         });

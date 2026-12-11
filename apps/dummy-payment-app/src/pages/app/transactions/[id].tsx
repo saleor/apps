@@ -1,5 +1,6 @@
 import { actions, useAppBridge } from "@saleor/app-sdk/app-bridge";
-import { Box, Button, OrdersIcon, Spinner, Text } from "@saleor/macaw-ui";
+import { Box, Button, Spinner, Text } from "@saleor/macaw-ui";
+import { ShoppingCart } from "lucide-react";
 import { useRouter } from "next/router";
 
 import { SectionWithDescription } from "@/components/section-with-description";
@@ -70,7 +71,7 @@ const EventReporterPage = () => {
         </Box>
         {orderId && (
           <Button variant="secondary" onClick={() => navigateToOrder(orderId)}>
-            <OrdersIcon />
+            <ShoppingCart size={16} />
             Open order
           </Button>
         )}

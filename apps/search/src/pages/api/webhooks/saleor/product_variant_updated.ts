@@ -11,7 +11,9 @@ import { loggerContext } from "../../../../lib/logger-context";
 import { type ProductVariantUpdated } from "../../../../lib/webhook-event-types";
 import { createSearchProblemReporter } from "../../../../modules/app-problems";
 import { webhookProductVariantUpdated } from "../../../../webhooks/definitions/product-variant-updated";
+import { handleAlgoliaWebhookError } from "../../../../webhooks/handle-algolia-webhook-error";
 import { handleInvalidAppIdError } from "../../../../webhooks/handle-invalid-app-id-error";
+import { handleWebhookContextError } from "../../../../webhooks/handle-webhook-context-error";
 import { createWebhookContext } from "../../../../webhooks/webhook-context";
 
 export const config = {
@@ -22,7 +24,9 @@ export const config = {
 
 const logger = createLogger("webhookProductVariantUpdatedWebhookHandler");
 
-export const handler: NextJsWebhookHandler<ProductVariantUpdated> = async (req, res, context) => {
+export const handler: NextJsWebhookHandler<ProductVariantUpdated> = async (_req, res, context) => {
+  loggerContext.setSaleorVersion(context.schemaVersion);
+
   const { event, authData } = context;
 
   logger.info(`New event received: ${event} (${context.payload?.__typename})`, {
@@ -88,19 +92,21 @@ export const handler: NextJsWebhookHandler<ProductVariantUpdated> = async (req, 
         return;
       }
 
-      logger.error(
-        "Failed to execute product_variant_updated webhook (algoliaClient.updateProductVariant)",
-        { error: e },
-      );
-
-      return res.status(500).send("Operation failed due to error");
+      return handleAlgoliaWebhookError({
+        error: e,
+        logger,
+        message:
+          "Failed to execute product_variant_updated webhook (algoliaClient.updateProductVariant)",
+        res,
+      });
     }
   } catch (e) {
-    logger.error("Failed to execute product_variant_updated webhook (createWebhookContext)", {
+    return handleWebhookContextError({
       error: e,
+      logger,
+      message: "Failed to execute product_variant_updated webhook (createWebhookContext)",
+      res,
     });
-
-    return res.status(400).send((e as Error).message);
   }
 };
 

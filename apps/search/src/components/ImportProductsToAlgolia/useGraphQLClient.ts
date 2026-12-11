@@ -5,9 +5,9 @@ import {
   CategoriesDataForImportDocument,
   type CategoriesDataForImportQuery,
   ChannelsDocument,
-  type PageFilterInput,
   PagesDataForImportDocument,
   type PagesDataForImportQuery,
+  type PageWhereInput,
   ProductsDataForImportDocument,
   type ProductsDataForImportQuery,
 } from "../../../generated/graphql";
@@ -26,8 +26,7 @@ export type Pages = NonNullable<PagesDataForImportQuery["pages"]>["edges"][numbe
 
 export const useGraphQLClient = () => {
   const { appBridgeState } = useAppBridge();
-  const saleorApiUrl = appBridgeState?.saleorApiUrl!;
-  const token = appBridgeState!.token;
+  const { saleorApiUrl, token } = appBridgeState!;
   const client = createGraphQLClient({ saleorApiUrl, token });
 
   const getChannels = () => client.query(ChannelsDocument, {}).toPromise();
@@ -83,13 +82,13 @@ export const useGraphQLClient = () => {
       return;
     }
 
-    const filter: PageFilterInput = { pageTypes: pageTypeIds };
+    const where: PageWhereInput = { pageType: { oneOf: pageTypeIds } };
 
     const response = await client
       .query(PagesDataForImportDocument, {
         after: cursor,
         first: PER_PAGE,
-        filter,
+        where,
       })
       .toPromise();
 

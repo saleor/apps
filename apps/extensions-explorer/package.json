@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "saleor-app-extensions-explorer",
+  "version": "0.1.14",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "build:ci": "pnpm run build",
+    "check-types": "next typegen && tsc",
+    "dev": "NODE_OPTIONS='--inspect' next dev",
+    "start": "next start",
+    "test": "vitest",
+    "test:ci": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@saleor/app-sdk": "link:../../node_modules/@saleor/app-sdk",
+    "@saleor/apps-shared": "workspace:*",
+    "@saleor/macaw-ui": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
+    "lucide-react": "catalog:",
+    "next": "catalog:",
+    "prismjs": "1.30.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-simple-code-editor": "0.14.1",
+    "zod": "catalog:",
+    "zod-validation-error": "catalog:"
+  },
+  "devDependencies": {
+    "@saleor/typescript-config-apps": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/prismjs": "1.26.6",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-tsconfig-paths": "catalog:",
+    "vitest": "catalog:"
+  }
+}

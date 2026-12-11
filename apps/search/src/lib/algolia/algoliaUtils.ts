@@ -111,6 +111,14 @@ export const mapSelectedAttributesToRecord = (
    */
   const filteredValues = attr.values.filter((v) => !!v.name?.length);
 
+  /**
+   * Unset NUMERIC attribute has no values, so it would fall back to an empty array,
+   * which breaks Algolia numericFilters on that attribute.
+   */
+  if (attr.attribute.inputType === "NUMERIC" && filteredValues.length === 0) {
+    return undefined;
+  }
+
   let value: string | boolean | number | string[];
 
   /**
@@ -159,15 +167,23 @@ export function productAndVariantToAlgolia({
   variant,
   channel,
   enabledKeys,
+  quantityAvailable,
 }: {
   variant: ProductVariantWebhookPayloadFragment;
   channel: string;
   enabledKeys: string[];
+  /**
+   * Channel-scoped quantity, fetched separately for webhooks. Falls back to the payload value,
+   * which is only correct when the source query was channel-scoped (bulk sync).
+   *
+   * @see createVariantsAvailabilityFetcher
+   */
+  quantityAvailable?: number | null;
 }) {
   const product = variant.product;
   const loggingContext = { productId: product.id, variantId: variant.id };
   const attributes = {
-    ...product.attributes.reduce((acc, attr, idx) => {
+    ...product.attributes.reduce((acc, attr) => {
       const preparedAttr = mapSelectedAttributesToRecord(attr, loggingContext);
 
       if (!preparedAttr) {
@@ -179,7 +195,7 @@ export function productAndVariantToAlgolia({
         ...preparedAttr,
       };
     }, {}),
-    ...variant.attributes.reduce((acc, attr, idx) => {
+    ...variant.attributes.reduce((acc, attr) => {
       const preparedAttr = mapSelectedAttributesToRecord(attr, loggingContext);
 
       if (!preparedAttr) {
@@ -195,7 +211,13 @@ export function productAndVariantToAlgolia({
 
   const listing = variant.channelListings?.find((l) => l.channel.slug === channel);
 
-  const inStock = !!variant.quantityAvailable;
+  /**
+   * When inventory is not tracked, the variant can always be bought, and Saleor resolves
+   * quantityAvailable to the global checkout limit - which is null unless configured.
+   */
+  const inStock = variant.trackInventory
+    ? !!(quantityAvailable === undefined ? variant.quantityAvailable : quantityAvailable)
+    : true;
 
   const media = variant.product.media?.map((m) => ({ url: m.url, type: m.type })) || [];
 

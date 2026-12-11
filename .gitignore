@@ -11,6 +11,7 @@ coverage/
 
 # next.js
 .next/
+next-env.d.ts
 out/
 build
 
@@ -18,6 +19,7 @@ build
 .idea/
 .vscode/*
 !.vscode/mcp.json
+!.vscode/extensions.json
 .cursor/*
 !.cursor/mcp.json
 
@@ -31,6 +33,8 @@ yarn-error.log*
 .cspellcache
 *.tsbuildinfo
 .turbo
+# node compile cache / jiti transpile output (NODE_COMPILE_CACHE)
+.tmp/
 
 # env files
 .env
@@ -44,3 +48,8 @@ yarn-error.log*
 .saleor-app-auth.json
 .DS_Store
 *.pem
+
+# OSS sync export output (oss/export.ts)
+.oss-export/
+.oss-mirror/
+!.github/

@@ -28,10 +28,12 @@ const segmentEventTrackerFactory = new SegmentEventTrackerFactory();
 const useCase = new TrackEventUseCase({ segmentEventTrackerFactory });
 
 const handler: NextJsWebhookHandler<OrderUpdatedSubscriptionPayloadFragment> = async (
-  req,
+  _req,
   res,
   context,
 ) => {
+  loggerContext.setSaleorVersion(context.schemaVersion);
+
   try {
     const { authData, payload } = context;
     const reporter = createSegmentProblemReporter(authData);

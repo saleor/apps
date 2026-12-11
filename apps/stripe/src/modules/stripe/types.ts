@@ -21,6 +21,7 @@ export interface IStripeRefundsApi {
   createRefund(args: {
     paymentIntentId: StripePaymentIntentId;
     stripeMoney: StripeMoney;
+    idempotencyKey: string | undefined;
     metadata?: AllowedStripeObjectMetadata;
   }): Promise<Result<Stripe.Refund, unknown>>;
 }
@@ -34,6 +35,9 @@ export type AllowedStripeObjectMetadata = {
   saleor_source_type?: "Checkout" | "Order";
   saleor_api_url?: string;
   saleor_app_id?: string;
+  saleor_order_id?: string;
+  saleor_order_number?: string;
+  saleor_checkout_id?: string;
 };
 
 export interface CreatePaymentIntentArgs {
@@ -45,6 +49,9 @@ export interface CreatePaymentIntentArgs {
     | "confirm"
     | "payment_method"
     | "return_url"
+    | "description"
+    | "customer"
+    | "shipping"
   >;
   idempotencyKey: string;
   metadata?: AllowedStripeObjectMetadata;
@@ -59,10 +66,41 @@ export interface IStripePaymentIntentsApi {
   }): Promise<Result<Stripe.PaymentIntent, unknown>>;
   capturePaymentIntent(args: {
     id: StripePaymentIntentId;
+    idempotencyKey: string | undefined;
+    metadata?: AllowedStripeObjectMetadata;
   }): Promise<Result<Stripe.PaymentIntent, unknown>>;
   cancelPaymentIntent(args: {
     id: StripePaymentIntentId;
+    idempotencyKey: string | undefined;
   }): Promise<Result<Stripe.PaymentIntent, unknown>>;
+  updatePaymentIntent(args: {
+    id: StripePaymentIntentId;
+    metadata: AllowedStripeObjectMetadata;
+    description?: string;
+  }): Promise<Result<Stripe.PaymentIntent, unknown>>;
+}
+
+export interface IStripeCustomersApiFactory {
+  create(args: { key: StripeRestrictedKey }): IStripeCustomersApi;
+}
+
+/**
+ * Fixed metadata keys allowed on Customers. IDs only - Stripe asks not to put PII in metadata.
+ */
+export type AllowedStripeCustomerMetadata = {
+  saleor_api_url: string;
+  saleor_user_id: string;
+};
+
+export interface CreateCustomerArgs {
+  params: Pick<Stripe.CustomerCreateParams, "email" | "name" | "phone" | "address" | "shipping">;
+  metadata: AllowedStripeCustomerMetadata;
+  idempotencyKey: string;
+}
+
+export interface IStripeCustomersApi {
+  createCustomer(args: CreateCustomerArgs): Promise<Result<Stripe.Customer, unknown>>;
+  hasCustomersWritePermission(): Promise<Result<boolean, unknown>>;
 }
 
 export interface IStripeEventVerify {

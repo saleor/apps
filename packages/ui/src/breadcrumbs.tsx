@@ -1,4 +1,4 @@
-import { Box, PropsWithBox, Text } from "@saleor/macaw-ui";
+import { Box, type PropsWithBox, Text } from "@saleor/macaw-ui";
 import Link from "next/link";
 import React from "react";
 
@@ -25,7 +25,7 @@ const BreadcrumbsItem = ({ children, href, isLast = false, ...p }: BreadcrumbsIt
   );
 };
 
-export type BreadcrumbsProps = PropsWithBox<{}>;
+export type BreadcrumbsProps = PropsWithBox<object>;
 
 export const Breadcrumbs = ({ children, ...p }: BreadcrumbsProps) => {
   return (
