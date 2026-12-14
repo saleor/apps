@@ -1,8 +1,8 @@
 import { default as currencyJs } from "currency.js";
-import { default as currencyCodesData } from "currency-codes";
 import { err, ok, type Result } from "neverthrow";
 
 import { BaseError } from "@/lib/errors";
+import { getStripeCurrencyDigits } from "@/modules/stripe/stripe-money";
 
 export class SaleorMoney {
   public readonly amount: number;
@@ -31,15 +31,15 @@ export class SaleorMoney {
       return err(new SaleorMoney.ValidationError("Currency code must be 3 characters long"));
     }
 
-    const currencyCodeData = currencyCodesData.code(args.currency);
+    const digits = getStripeCurrencyDigits(args.currency);
 
-    if (currencyCodeData === undefined) {
+    if (digits === undefined) {
       return err(new SaleorMoney.ValidationError("Currency code is not supported"));
     }
 
     const convertedAmount = currencyJs(args.amount, {
       fromCents: true,
-      precision: currencyCodeData.digits,
+      precision: digits,
     });
 
     return ok(

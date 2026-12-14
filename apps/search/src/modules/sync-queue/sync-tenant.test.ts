@@ -5,6 +5,7 @@ import {
   SimpleSpanProcessor,
 } from "@opentelemetry/sdk-trace-base";
 import { type APL } from "@saleor/app-sdk/APL";
+import { ok } from "neverthrow";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -16,10 +17,17 @@ import {
   type BulkSync,
   type DirtyEntity,
   type DirtyRow,
+  type FanOutRow,
   type SyncQueueRepository,
 } from "./sync-queue-repository";
 import { listBulkSyncPage, syncEntities } from "./sync-rows";
-import { MAX_BULK_SYNC_FAILURES, MIN_ROWS_FOR_EXTRA_PASS, syncTenant } from "./sync-tenant";
+import {
+  MAX_BULK_SYNC_FAILURES,
+  MAX_FAN_OUT_PAGES_PER_RUN,
+  MIN_ROWS_FOR_EXTRA_PASS,
+  syncTenant,
+} from "./sync-tenant";
+import { expandFanOutPage } from "./translation-fan-out";
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
 
@@ -56,6 +64,7 @@ vi.mock("./sync-rows", () => ({
   syncEntities: vi.fn(),
   listBulkSyncPage: vi.fn(),
 }));
+vi.mock("./translation-fan-out", () => ({ expandFanOutPage: vi.fn() }));
 
 const NOW = new Date("2026-01-01T00:00:00.000Z");
 const tenant = { saleorApiUrl: "https://shop.example/graphql/", appId: "app-1" };
@@ -69,11 +78,39 @@ const row = (id: string): DirtyRow => ({
   key: { PK: "pk", SK: `DIRTY#PRODUCT#${id}` },
 });
 
-const createRepository = (rows: DirtyRow[], bulkSyncs: BulkSync[] = []) => {
+const createRepository = (
+  rows: DirtyRow[],
+  bulkSyncs: BulkSync[] = [],
+  initialFanOuts: FanOutRow[] = [],
+) => {
   const remaining = new Set(rows.map((r) => r.entity.id));
   const activeBulkSyncs = [...bulkSyncs];
+  const fanOuts = new Map(initialFanOuts.map((fanOut) => [fanOut.key.SK, { ...fanOut }]));
 
   return {
+    fanOuts,
+    listFanOuts: vi.fn(async (_tenant: unknown, limit: number) =>
+      [...fanOuts.values()].slice(0, limit).map((fanOut) => ({ ...fanOut })),
+    ),
+    markManyDirty: vi.fn(async ({ entities }: { entities: DirtyEntity[] }) => {
+      entities.forEach((entity) => {
+        if (!rows.some((r) => r.entity.id === entity.id)) rows.push(row(entity.id));
+        remaining.add(entity.id);
+      });
+
+      return ok(undefined);
+    }),
+    saveFanOutCursor: vi.fn(async (fanOut: FanOutRow, cursor: string) => {
+      const stored = fanOuts.get(fanOut.key.SK);
+
+      if (stored?.version !== fanOut.version) return false;
+      stored.cursor = cursor;
+
+      return true;
+    }),
+    deleteFanOutIfUnchanged: vi.fn(async (fanOut: FanOutRow) => {
+      if (fanOuts.get(fanOut.key.SK)?.version === fanOut.version) fanOuts.delete(fanOut.key.SK);
+    }),
     listBulkSyncs: vi.fn(async () => [...activeBulkSyncs]),
     saveBulkSyncProgress: vi.fn(async () => true),
     recordBulkSyncFailure: vi.fn(async () => 1),
@@ -259,6 +296,99 @@ describe("syncTenant", () => {
     expect(repository.recordFailedAttempt).toHaveBeenCalledExactlyOnceWith(row("b"));
     expect(repository.releaseTenant).toHaveBeenCalledWith(
       expect.objectContaining({ hasWorkLeft: true, failed: false }),
+    );
+  });
+});
+
+describe("syncTenant fan-outs", () => {
+  const categoryFanOut = (version = 1): FanOutRow => ({
+    source: { type: "CATEGORY", id: "shirts" },
+    version,
+    key: { PK: "pk", SK: "FANOUT#CATEGORY#shirts" },
+  });
+
+  /** A category with `total` products, listed 50 at a time, cursors being the page number. */
+  const categoryOf = (total: number) =>
+    vi.mocked(expandFanOutPage).mockImplementation(async (_client, _source, after) => {
+      const start = Number(after ?? 0) * 50;
+      const ids = Array.from({ length: Math.min(50, total - start) }, (_, i) => `p${start + i}`);
+      const hasNext = start + 50 < total;
+
+      return {
+        entities: ids.map((id) => ({ type: "PRODUCT", id })),
+        next: hasNext ? String(Number(after ?? 0) + 1) : undefined,
+      };
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(syncEntities).mockResolvedValue(undefined);
+  });
+
+  it("marks every product of the fan-out dirty and syncs them in the same run", async () => {
+    const repository = createRepository([], [], [categoryFanOut()]);
+
+    categoryOf(50);
+    await run(repository);
+
+    expect(new Set(syncedIds(repository)).size).toBe(50);
+    expect(repository.fanOuts.size).toBe(0);
+  });
+
+  it("spreads a large fan-out over runs, continuing from the saved cursor", async () => {
+    const repository = createRepository([], [], [categoryFanOut()]);
+
+    categoryOf(20_000);
+    await run(repository);
+
+    expect(vi.mocked(expandFanOutPage)).toHaveBeenCalledTimes(MAX_FAN_OUT_PAGES_PER_RUN);
+    expect(repository.fanOuts.get("FANOUT#CATEGORY#shirts")?.cursor).toBe(
+      String(MAX_FAN_OUT_PAGES_PER_RUN),
+    );
+    expect(repository.releaseTenant).toHaveBeenCalledWith(
+      expect.objectContaining({ hasWorkLeft: true, failed: false }),
+    );
+
+    vi.mocked(expandFanOutPage).mockClear();
+    await run(repository);
+
+    expect(vi.mocked(expandFanOutPage).mock.calls[0][2]).toBe(String(MAX_FAN_OUT_PAGES_PER_RUN));
+  });
+
+  it("syncs a product that was already dirty once", async () => {
+    const repository = createRepository([row("p0")], [], [categoryFanOut()]);
+
+    categoryOf(1);
+    await run(repository);
+
+    expect(syncedIds(repository)).toStrictEqual(["p0"]);
+  });
+
+  it("keeps a fan-out restarted by a new event for the next run", async () => {
+    const repository = createRepository([], [], [categoryFanOut()]);
+
+    categoryOf(200);
+    repository.saveFanOutCursor.mockImplementationOnce(async () => false);
+    await run(repository);
+
+    expect(repository.fanOuts.has("FANOUT#CATEGORY#shirts")).toBe(true);
+    expect(vi.mocked(expandFanOutPage)).toHaveBeenCalledOnce();
+  });
+
+  it("drops a fan-out Saleor rejects, and keeps one when Saleor is unreachable", async () => {
+    const rejected = createRepository([], [], [categoryFanOut()]);
+
+    vi.mocked(expandFanOutPage).mockRejectedValue(new SaleorGraphQLError("bad query"));
+    await run(rejected);
+    expect(rejected.fanOuts.size).toBe(0);
+
+    const unreachable = createRepository([], [], [categoryFanOut()]);
+
+    vi.mocked(expandFanOutPage).mockRejectedValue(new SaleorQueryError("network"));
+    await run(unreachable);
+    expect(unreachable.fanOuts.size).toBe(1);
+    expect(unreachable.releaseTenant).toHaveBeenCalledWith(
+      expect.objectContaining({ failed: true }),
     );
   });
 });

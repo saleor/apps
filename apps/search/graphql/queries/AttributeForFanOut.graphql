@@ -1,0 +1,27 @@
+query AttributeForFanOut($id: ID!, $valueIds: [ID!]!, $withValue: Boolean!) {
+  attribute(id: $id) {
+    slug
+    type
+    choices(first: 1, where: { ids: $valueIds }) @include(if: $withValue) {
+      edges {
+        node {
+          slug
+        }
+      }
+    }
+    productTypes(first: 100) {
+      edges {
+        node {
+          id
+        }
+      }
+    }
+    productVariantTypes(first: 100) {
+      edges {
+        node {
+          id
+        }
+      }
+    }
+  }
+}

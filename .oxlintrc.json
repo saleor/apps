@@ -27,6 +27,7 @@
     "**/.next/**",
     "**/.tmp/**",
     "**/coverage/**",
+    "**/dist/**",
     "**/generated/**",
     "**/next-env.d.ts",
     "/apps/payment-apps-testclient/src/graphql-env.d.ts",
@@ -265,7 +266,9 @@
         "**/src/app/global-error.tsx",
         "**/*.config.{ts,js}",
         "**/vitest.workspace.ts",
-        "**/codegen.ts"
+        "**/codegen.ts",
+        "**/.storybook/*.{ts,tsx}",
+        "**/*.stories.tsx"
       ],
       "rules": { "import/no-default-export": "off" }
     },
@@ -611,6 +614,62 @@
     {
       "files": ["apps/aboard/src/lib/env.ts", "apps/aboard/src/instrumentation-client.ts"],
       "rules": { "node/no-process-env": "off" }
+    },
+    {
+      "files": ["packages/migrate-to-saleor/src/**/*.{ts,tsx}"],
+      "rules": {
+        "node/no-process-env": "error",
+        "no-restricted-globals": [
+          "error",
+          { "name": "window", "message": "@saleor/migrate-to-saleor must stay runtime-agnostic (no DOM globals)." },
+          { "name": "document", "message": "@saleor/migrate-to-saleor must stay runtime-agnostic (no DOM globals)." },
+          { "name": "localStorage", "message": "@saleor/migrate-to-saleor must stay runtime-agnostic (no DOM globals)." },
+          { "name": "sessionStorage", "message": "@saleor/migrate-to-saleor must stay runtime-agnostic (no DOM globals)." },
+          { "name": "DOMParser", "message": "@saleor/migrate-to-saleor must stay runtime-agnostic (no DOM globals)." }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "react", "message": "@saleor/migrate-to-saleor must not depend on React." },
+              { "name": "react-dom", "message": "@saleor/migrate-to-saleor must not depend on React DOM." },
+              { "name": "next", "message": "@saleor/migrate-to-saleor must not depend on Next.js." },
+              { "name": "urql", "message": "@saleor/migrate-to-saleor must not depend on urql." },
+              { "name": "graphql", "message": "@saleor/migrate-to-saleor must not depend on graphql at runtime." },
+              { "name": "graphql-tag", "message": "@saleor/migrate-to-saleor must not depend on graphql-tag." },
+              { "name": "lucide-react", "message": "@saleor/migrate-to-saleor must not depend on UI icons." }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "next/*",
+                  "@saleor/*",
+                  "@sentry/*",
+                  "@t3-oss/*",
+                  "node:*"
+                ],
+                "message": "@saleor/migrate-to-saleor must stay isolated from Next.js, internal workspace packages, and Node-only builtins."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/aboard/src/modules/aboard/**/*.{ts,tsx}", "apps/aboard/src/pages/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@saleor/migrate-to-saleor/*"],
+                "message": "Aboard UI must import @saleor/migrate-to-saleor exclusively through its public entrypoint."
+              }
+            ]
+          }
+        ]
+      }
     },
     { "files": ["apps/stripe/**/*.{ts,tsx}"], "rules": { "node/no-process-env": "error" } },
     {

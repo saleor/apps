@@ -70,9 +70,8 @@ export const AvataxConfigurationForm = (props: AvataxConfigurationFormProps) => 
         id={FORM_ID}
         onSubmit={handleSubmit(submitHandler)}
         data-testid="avatax-configuration-form"
-        display="flex"
-        flexDirection="column"
-        gap={6}
+        /* `display: contents` lets the shell space the sections; the form only groups the fields. */
+        display="contents"
       >
         <SettingsSection
           title="General"

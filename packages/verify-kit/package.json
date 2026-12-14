@@ -1,0 +1,30 @@
+{
+  "name": "@saleor/verify-kit",
+  "version": "0.0.0",
+  "description": "Evidence capture, flow recording and the visual review page for verify-* agent skills.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "main": "./src/index.ts",
+  "scripts": {
+    "check-types": "tsc",
+    "test": "vitest",
+    "test:ci": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@saleor/typescript-config-apps": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.58"
+  }
+}

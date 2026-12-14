@@ -12,6 +12,7 @@ import {
   AvataxGetTaxWrongUserInputError,
   AvataxInvalidAddressError,
   AvataxTimeoutError,
+  AvataxUnavailableError,
 } from "@/modules/taxes/tax-error";
 
 import { BaseError } from "../../../error";
@@ -441,6 +442,23 @@ describe("CalculateTaxesUseCase", () => {
 
       const error = result._unsafeUnwrapErr();
 
+      expect(error).not.toBeInstanceOf(CalculateTaxesUseCase.FailedCalculatingTaxesError);
+    });
+  });
+
+  describe("AvaTax unavailable error handling", () => {
+    it("Returns AvataxUnavailableError (not FailedCalculatingTaxesError) when AvaTax is down", async () => {
+      mockGetAppConfig.mockImplementationOnce(() => ok(getMockedAppConfig()));
+
+      mockedAvataxClient.createTransaction.mockRejectedValueOnce(
+        new AvataxUnavailableError("AvaTax connection problem"),
+      );
+
+      const result = await instance.calculateTaxes(getBasePayload(), getMockAuthData());
+
+      const error = result._unsafeUnwrapErr();
+
+      expect(error).toBeInstanceOf(CalculateTaxesUseCase.AvataxUnavailableError);
       expect(error).not.toBeInstanceOf(CalculateTaxesUseCase.FailedCalculatingTaxesError);
     });
   });

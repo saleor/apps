@@ -1,4 +1,10 @@
-query CategoriesForSync($ids: [ID!]!, $first: Int!) {
+query CategoriesForSync(
+  $ids: [ID!]!
+  $first: Int!
+  # Saleor rejects an omitted non-null variable even with a default, so callers always pass both
+  $languageCode: LanguageCodeEnum!
+  $withTranslation: Boolean!
+) {
   categories(first: $first, where: { ids: $ids }) {
     edges {
       node {

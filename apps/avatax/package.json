@@ -1,6 +1,6 @@
 {
   "name": "saleor-app-avatax",
-  "version": "1.28.2",
+  "version": "1.28.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -94,7 +94,7 @@
     "@graphql-codegen/typescript-operations": "catalog:",
     "@graphql-codegen/typescript-urql": "catalog:",
     "@graphql-typed-document-node/core": "catalog:",
-    "@next/bundle-analyzer": "16.4.5",
+    "@next/bundle-analyzer": "catalog:",
     "@saleor/typescript-config-apps": "workspace:*",
     "@testing-library/dom": "10.4.0",
     "@testing-library/react": "16.2.0",

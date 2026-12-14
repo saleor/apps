@@ -1,9 +1,6 @@
 import { createServer, type Server } from "node:http";
 
 import { expect, type Page, test } from "@playwright/test";
-import { jwtVerify } from "jose";
-
-import type { TerminalState } from "../src/modules/square/terminal/test-session";
 
 type Attempt = {
   attemptId: string;
@@ -14,14 +11,23 @@ type Attempt = {
   version: string;
 };
 
-const saleorApiUrl = "https://saleor.example/graphql/";
+type Payment = {
+  transactionId: string;
+  terminalCheckoutId: string;
+  status: string;
+  pollUseful: boolean;
+  operatorActionRequired?: boolean;
+};
+
+// The fake Saleor API runs on localhost, which the client accepts without HTTPS.
+const saleorApiUrl = "http://localhost:4319/graphql/";
 const checkoutId = "browser-poc-checkout";
 const sessionKey = `payment-testclient:terminal:${encodeURIComponent(saleorApiUrl)}:${checkoutId}`;
 const paymentPath = `/env/${encodeURIComponent(
   saleorApiUrl,
 )}/checkout/${checkoutId}/payment-gateway/square/terminal`;
 let server: Server;
-let attempts: Map<string, TerminalState>;
+let attempts: Map<string, Payment>;
 let starts: Attempt[];
 let observations: string[];
 let complete: boolean;
@@ -33,118 +39,139 @@ let holdInitiation: boolean;
 let releaseInitiation: (() => void) | undefined;
 let requireOperator: boolean;
 
+const eventFor = (payment: Payment) =>
+  payment.status === "COMPLETED"
+    ? "CHARGE_SUCCESS"
+    : payment.status === "CANCELED"
+    ? "CHARGE_FAILURE"
+    : "CHARGE_ACTION_REQUIRED";
+
+const sessionResult = (payment: Payment) => ({
+  transaction: { id: payment.transactionId },
+  transactionEvent: { type: eventFor(payment), message: "" },
+  data: {
+    version: "saleor.app.square.terminal.v1",
+    terminalCheckoutId: payment.terminalCheckoutId,
+    status: payment.status,
+    pollUseful: payment.pollUseful,
+    operatorActionRequired: payment.operatorActionRequired ?? false,
+    message: `Terminal payment is ${payment.status.toLowerCase()}.`,
+  },
+  errors: [],
+});
+
 /*
- * Simulates the Terminal service only. The browser and Next.js signing proxy are real.
- * Provider payment creation and Saleor reporting are deliberately outside this PoC.
+ * Simulates Saleor's transactionInitialize and transactionProcess for the POS app. The browser
+ * and the client's Next.js POS backend are real; Square Terminal itself is outside this suite.
  */
 test.beforeAll(async () => {
   server = createServer(async (request, response) => {
-    try {
-      const { payload } = await jwtVerify(
-        (request.headers.authorization ?? "").replace(/^Bearer /, ""),
-        new TextEncoder().encode("terminal-browser-poc-secret-for-local-tests-only"),
-        {
-          issuer: "terminal-browser-poc",
-          audience: "saleor.app.square.terminal",
-          algorithms: ["HS256"],
-        },
-      );
-
-      if (
-        payload.saleor_api_url !== saleorApiUrl ||
-        payload.saleor_app_id !== "browser-terminal-app"
-      ) {
-        throw new Error("Unexpected installation identity");
-      }
-      if (payload.sub !== "staff-001" || payload.role !== "terminal:payments") {
-        throw new Error("Unexpected staff identity or role");
-      }
-    } catch (error) {
-      authFailures.push(String(error));
-      response.writeHead(401, { "content-type": "application/json" });
-      response.end(JSON.stringify({ error: "Invalid service token" }));
+    response.setHeader("content-type", "application/json");
+    if (request.headers.authorization !== "Bearer browser-pos-app-token") {
+      authFailures.push(String(request.headers.authorization));
+      response.writeHead(401);
+      response.end(JSON.stringify({ errors: [{ message: "Invalid app token" }] }));
 
       return;
     }
-    response.setHeader("content-type", "application/json");
-    if (request.method === "POST" && request.url === "/api/terminal-checkouts") {
-      let body = "";
 
-      for await (const chunk of request) body += chunk;
-      const input = JSON.parse(body) as Attempt;
+    let body = "";
 
-      starts.push(input);
-      let attempt = attempts.get(input.attemptId);
+    for await (const chunk of request) body += chunk;
+    const { query, variables } = JSON.parse(body) as {
+      query: string;
+      variables: Record<string, unknown>;
+    };
 
-      if (!attempt) {
-        attempt = {
+    if (query.includes("transactionInitialize")) {
+      const data = variables.data as Omit<Attempt, "attemptId" | "checkoutId">;
+      const attemptId = variables.idempotencyKey as string;
+
+      if (variables.paymentGatewayId !== "saleor.app.square.terminal") {
+        authFailures.push(`Unexpected gateway ${String(variables.paymentGatewayId)}`);
+      }
+      starts.push({ ...data, attemptId, checkoutId: variables.checkoutId as string });
+      let payment = attempts.get(attemptId);
+
+      // Saleor reuses the transaction for a repeated idempotency key.
+      if (!payment) {
+        payment = {
+          transactionId: `transaction-${attempts.size + 1}`,
           terminalCheckoutId: `terminal-${attempts.size + 1}`,
-          saleorTransactionId: `transaction-${attempts.size + 1}`,
-          checkoutId: input.checkoutId,
           status: "PENDING",
           pollUseful: true,
         };
-        attempts.set(input.attemptId, attempt);
+        attempts.set(attemptId, payment);
       }
       if (loseFirstResponse) {
         loseFirstResponse = false;
-        // The service accepted the attempt, but the client cannot read its response.
+        // Saleor accepted the payment, but the client cannot read its response.
         response.end("unreadable upstream response");
 
         return;
       }
-      response.statusCode = 202;
       if (malformedInitiation) {
         malformedInitiation = false;
-        response.end(JSON.stringify({ checkoutId: input.checkoutId }));
+        response.end(
+          JSON.stringify({
+            data: {
+              transactionInitialize: {
+                transaction: null,
+                transactionEvent: null,
+                data: null,
+                errors: [],
+              },
+            },
+          }),
+        );
 
         return;
       }
+      const reply = () =>
+        response.end(JSON.stringify({ data: { transactionInitialize: sessionResult(payment) } }));
+
       if (holdInitiation) {
-        releaseInitiation = () => response.end(JSON.stringify(attempt));
+        releaseInitiation = reply;
 
         return;
       }
-      response.end(JSON.stringify(attempt));
+      reply();
 
       return;
     }
-    const attempt = [...attempts.values()].find(
-      (value) =>
-        request.url === `/api/terminal-checkouts/${value.terminalCheckoutId}` ||
-        request.url === `/api/terminal-checkouts/${value.terminalCheckoutId}/cancel`,
+
+    const action = (variables.data as { action: string }).action;
+    const payment = [...attempts.values()].find(
+      (value) => value.transactionId === variables.transactionId,
     );
 
-    if (!attempt) {
-      response.statusCode = 404;
-      response.end(JSON.stringify({ error: "Unknown terminal checkout" }));
+    if (!payment) {
+      response.end(
+        JSON.stringify({ errors: [{ message: "Couldn't resolve to a node: transaction" }] }),
+      );
 
       return;
     }
-    observations.push(request.url!);
-    if (request.method === "GET" && failedStatusRequests > 0) {
+    observations.push(`${action}:${payment.transactionId}`);
+    if (action === "STATUS" && failedStatusRequests > 0) {
       failedStatusRequests -= 1;
-      response.statusCode = 503;
-      response.end(JSON.stringify({ error: "Temporary status failure" }));
+      response.writeHead(503);
+      response.end(JSON.stringify({ errors: [{ message: "Temporary status failure" }] }));
 
       return;
     }
-    if (request.method === "GET" && requireOperator) {
-      attempt.status = "RECONCILIATION_NEEDED";
-      attempt.pollUseful = false;
-      attempt.operatorActionRequired = true;
-      response.end(JSON.stringify(attempt));
-
-      return;
-    }
-    if (request.method === "POST" && request.url?.endsWith("/cancel")) {
-      attempt.status = "CANCELED";
-      attempt.pollUseful = false;
+    if (action === "STATUS" && requireOperator) {
+      payment.status = "RECONCILIATION_NEEDED";
+      payment.pollUseful = false;
+      payment.operatorActionRequired = true;
+    } else if (action === "CANCEL") {
+      payment.status = "CANCELED";
+      payment.pollUseful = false;
     } else if (complete) {
-      attempt.status = "COMPLETED";
-      attempt.pollUseful = false;
+      payment.status = "COMPLETED";
+      payment.pollUseful = false;
     }
-    response.end(JSON.stringify(attempt));
+    response.end(JSON.stringify({ data: { transactionProcess: sessionResult(payment) } }));
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -213,7 +240,7 @@ test("starts payment, polls, and displays confirmed transaction", async ({ page 
   await expect(page.getByLabel("Square device ID")).toHaveValue("sandbox-device");
   complete = true;
   await expectSummary(page);
-  expect(observations).toContain("/api/terminal-checkouts/terminal-1");
+  expect(observations).toContain("STATUS:transaction-1");
 });
 
 test("refresh resumes the same pending attempt without starting again", async ({ page }) => {
@@ -236,7 +263,7 @@ test("unreadable initiation response preserves the recovery key across refresh",
 }) => {
   loseFirstResponse = true;
   await page.getByRole("button", { name: "Take payment on Terminal" }).click();
-  await expect(page.getByRole("status")).toContainText("non-JSON response");
+  await expect(page.getByRole("status")).toContainText("readable response");
   await page.reload();
   await expect(page.getByLabel("Square location ID")).toHaveValue("sandbox-location");
   await expect(page.getByLabel("Square device ID")).toHaveValue("sandbox-device");
@@ -269,7 +296,7 @@ test("temporary status failure retries the original payment and reaches success"
   complete = true;
   await expectSummary(page);
   expect(observations.length).toBeGreaterThanOrEqual(2);
-  expect(new Set(observations)).toEqual(new Set(["/api/terminal-checkouts/terminal-1"]));
+  expect(new Set(observations)).toEqual(new Set(["STATUS:transaction-1"]));
 });
 
 test("malformed successful response cannot confirm payment and remains recoverable", async ({
@@ -277,9 +304,7 @@ test("malformed successful response cannot confirm payment and remains recoverab
 }) => {
   malformedInitiation = true;
   await page.getByRole("button", { name: "Take payment on Terminal" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "invalid response. No payment was confirmed",
-  );
+  await expect(page.getByRole("status")).toContainText("did not return a transaction");
   await expect(page).toHaveURL(/\/square\/terminal$/);
   await expect(page.getByRole("heading", { name: "Payment complete" })).toHaveCount(0);
   await page.getByRole("button", { name: "Recover terminal attempt" }).click();
@@ -321,7 +346,7 @@ test("operator reconciliation shows a warning and stops automatic polling", asyn
   await expect(page).toHaveURL(/\/square\/terminal$/);
   const calls = observations.length;
 
-  // Wait beyond one polling interval to prove pollUseful=false is respected.
+  // Wait beyond the first polling interval to prove pollUseful=false is respected.
   await page.waitForTimeout(3_000);
   expect(observations).toHaveLength(calls);
   expect(starts).toHaveLength(1);

@@ -14,6 +14,7 @@ import {
 } from "../../lib/algolia/variants-availability";
 import { AlgoliaPageFieldsKeys } from "../../lib/algolia-fields";
 import { createInstrumentedGraphqlClient } from "../../lib/create-instrumented-graphql-client";
+import { languagesOf } from "../configuration/configuration";
 
 export const AppNotConfiguredError = BaseError.subclass("AppNotConfiguredError", {
   props: { _brand: "AppNotConfiguredError" as const },
@@ -46,6 +47,7 @@ export const createSyncContext = async (authData: AuthData) => {
     apiClient,
     channels,
     settings,
+    languages: languagesOf(settings),
     appConfig: settings.appConfig,
     deletions,
     /** Set while a bulk sync runs: its final sweep removes what isn't written, see `forBulkSync`. */
@@ -76,6 +78,7 @@ const createAlgoliaProvider = (
     // Batches carry up to 50 products' variants; Algolia's own default write timeout
     timeoutMs: 30_000,
     pageEnabledKeys: settings.pageFieldsMapping?.enabledAlgoliaFields ?? [...AlgoliaPageFieldsKeys],
+    languages: languagesOf(settings),
     syncRunId,
     deletions,
   });

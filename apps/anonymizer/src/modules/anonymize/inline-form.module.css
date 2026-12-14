@@ -1,0 +1,29 @@
+/* An email input with its submit button beside it, and a found-records line with its action. */
+.inlineForm,
+.result {
+  display: flex;
+  gap: var(--mu-spacing-2);
+}
+
+.inlineForm {
+  align-items: flex-start;
+}
+
+.inlineForm > :first-child,
+.resultText {
+  flex: 1;
+  min-width: 0;
+}
+
+.result {
+  align-items: center;
+  gap: var(--mu-spacing-4);
+}
+
+@media (max-width: 768px) {
+  .inlineForm,
+  .result {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -14,6 +14,36 @@ describe("changedGroups", () => {
     expect(changedGroups(saved, { ...saved, pageTypeIds: ["b", "a"] })).toStrictEqual([]);
   });
 
+  it("Starts with no languages for a config saved before language indexes", () => {
+    expect(saved.languages).toStrictEqual({ productLanguages: {}, contentLanguages: [] });
+  });
+
+  it("Names languages as changed when a channel gets one, saved apart from other groups", () => {
+    expect(
+      changedGroups(saved, {
+        ...saved,
+        languages: { productLanguages: { belgium: ["FR"] }, contentLanguages: [] },
+      }),
+    ).toStrictEqual(["languages"]);
+  });
+
+  it("Ignores language order and channels whose languages were all removed", () => {
+    const withLanguages = {
+      ...saved,
+      languages: {
+        productLanguages: { belgium: ["FR" as const, "NL" as const] },
+        contentLanguages: [],
+      },
+    };
+
+    expect(
+      changedGroups(withLanguages, {
+        ...withLanguages,
+        languages: { productLanguages: { belgium: ["NL", "FR"], usa: [] }, contentLanguages: [] },
+      }),
+    ).toStrictEqual([]);
+  });
+
   it("Names each group that differs from the saved config", () => {
     expect(
       changedGroups(saved, {

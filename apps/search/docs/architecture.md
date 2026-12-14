@@ -1,4 +1,4 @@
-<!-- cspell:ignore autonumber reindex reindexes wakeup ENOTFOUND unpublishing -->
+<!-- cspell:ignore autonumber reindex reindexes wakeup ENOTFOUND unpublishing FANOUT -->
 
 # How this app syncs to Algolia
 
@@ -21,7 +21,8 @@ Facts these rest on (Saleor 3.23): no ordering guarantee for async webhooks, and
 reorder further. `Product.updatedAt` does not change on stock or channel-listing updates, and
 `issuedAt` is the payload generation time, so a payload has no reliable "newer than" signal.
 `productDelete` emits only `PRODUCT_DELETED`, with no per-variant events. Order placement emits
-only `OUT_OF_STOCK` and `BACK_IN_STOCK`. Bulk mutations emit one webhook per item. Saleor treats
+only `OUT_OF_STOCK` and `BACK_IN_STOCK`, while `stockBulkUpdate` emits only `STOCK_UPDATED` (one per
+stock), so the app needs all three. Bulk mutations emit one webhook per item. Saleor treats
 any `2xx` as delivered and does not retry `3xx`/`4xx`.
 
 ## 2. System context
@@ -67,14 +68,18 @@ Routes live at the same paths as before (`/api/webhooks/saleor/product_updated`,
 `createSyncQueueWebhookHandler` maps each event to one row (`toEntity` in
 `sync-queue-webhook-handler.ts`):
 
-| Event                                                                                                 | Row                                                                 |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `PRODUCT_CREATED`, `PRODUCT_UPDATED` (also fires on channel-listing changes)                          | `DIRTY#PRODUCT#<productId>`                                         |
-| `PRODUCT_VARIANT_CREATED`, `_UPDATED`, `_OUT_OF_STOCK`, `_BACK_IN_STOCK`, `_DISCOUNTED_PRICE_UPDATED` | `DIRTY#PRODUCT#<parent productId>`                                  |
-| `PRODUCT_VARIANT_DELETED`                                                                             | `DIRTY#PRODUCT#<parent productId>`, `ADD deletedVariantIds`         |
-| `PRODUCT_DELETED`                                                                                     | `DIRTY#PRODUCT#<productId>`, `ADD deletedVariantIds` (all variants) |
-| `CATEGORY_*`                                                                                          | `DIRTY#CATEGORY#<id>`                                               |
-| `PAGE_*`                                                                                              | `DIRTY#PAGE#<id>`                                                   |
+| Event                                                                                                                   | Row                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `PRODUCT_CREATED`, `PRODUCT_UPDATED` (also fires on channel-listing changes)                                            | `DIRTY#PRODUCT#<productId>`                                         |
+| `PRODUCT_VARIANT_CREATED`, `_UPDATED`, `_OUT_OF_STOCK`, `_BACK_IN_STOCK`, `_STOCK_UPDATED`, `_DISCOUNTED_PRICE_UPDATED` | `DIRTY#PRODUCT#<parent productId>`                                  |
+| `PRODUCT_VARIANT_DELETED`                                                                                               | `DIRTY#PRODUCT#<parent productId>`, `ADD deletedVariantIds`         |
+| `PRODUCT_DELETED`                                                                                                       | `DIRTY#PRODUCT#<productId>`, `ADD deletedVariantIds` (all variants) |
+| `CATEGORY_*`                                                                                                            | `DIRTY#CATEGORY#<id>`                                               |
+| `PAGE_*`                                                                                                                | `DIRTY#PAGE#<id>`                                                   |
+| `TRANSLATION_*` of a product / page                                                                                     | `DIRTY#PRODUCT#<id>` / `DIRTY#PAGE#<id>`                            |
+| `TRANSLATION_*` of a category                                                                                           | `DIRTY#CATEGORY#<id>` and `FANOUT#CATEGORY#<id>`                    |
+| `TRANSLATION_*` of a collection, variant, attribute, attribute value                                                    | `FANOUT#COLLECTION\|VARIANT\|ATTRIBUTE\|ATTRIBUTE_VALUE#<id>`       |
+| `TRANSLATION_*` of anything else (vouchers, menus, shipping, ...)                                                       | none, answers `200`                                                 |
 
 The handler reads no config and makes no Saleor or Algolia call. It writes even if the app is not
 configured yet; the worker drops those rows.
@@ -102,6 +107,7 @@ can query `…/index/*`. APL rows have no `expiresAt`, so TTL never removes them
 | Queue row     | `{saleorApiUrl}#{appId}` | `DIRTY#PRODUCT\|CATEGORY\|PAGE#<id>` | `version`, `firstDirtyAt`, `deletedVariantIds` (string set), `attempts`, `expiresAt` (7 d)                        |
 | Tenant marker | `{saleorApiUrl}#{appId}` | `QUEUE`                              | `GSI1PK = "SEARCH_QUEUE"`, `GSI1SK = nextRunAt` (sparse), `leaseUntil`, `markerVersion`, `failCount`, `expiresAt` |
 | Bulk sync     | `{saleorApiUrl}#{appId}` | `BULK#PRODUCT\|CATEGORY\|PAGE`       | `runId`, `cursor`, `channels`, `startedAt`, `failCount`, `expiresAt` (7 d, refreshed per page); see section 12    |
+| Fan-out       | `{saleorApiUrl}#{appId}` | `FANOUT#<SOURCE>#<id>`               | `version`, `cursor`, `attributeId` (attribute values only), `expiresAt` (7 d); see section 14                     |
 
 A marker is in GSI1 only while its tenant has work or is running. A row always means a **full**
 rebuild of that entity; a variant event rebuilds its whole product.
@@ -312,7 +318,70 @@ bulk sync rewrites every record before it sweeps. A product listed in no channel
 Index settings (`distinct`, faceting) are not applied by the bulk sync; the merchant applies them
 with "Update indices configuration" (tRPC `configuration.setupIndices`).
 
-## 13. Later
+## 13. Language indexes
+
+The merchant picks languages per channel (product indexes) and one app-wide list (category and page
+indexes), stored as optional `productLanguages` and `contentLanguages` in the app config. Saleor
+has no language list per shop or channel, so the picker offers all of `shop.languages`.
+
+| Index    | Default                                  | Language index (`lang` = Saleor code lowercased) |
+| -------- | ---------------------------------------- | ------------------------------------------------ |
+| Products | `[prefix.]{channel}.{currency}.products` | `[prefix.]{channel}.{lang}.{currency}.products`  |
+| Category | `[prefix.]categories`                    | `[prefix.]categories.{lang}`                     |
+| Pages    | `[prefix.]pages`                         | `[prefix.]pages.{lang}`                          |
+
+- **Records.** The sync queries take `$languageCode` and `$withTranslation`, and fetch each
+  translatable field's `translation` only for a language index: once per channel and language.
+  `apply-translation.ts` replaces each base field with its translation when it has one, then the
+  default record builders run unchanged. Untranslatable fields and visibility are the same as in
+  the default index. A translation deleted in Saleor falls back to the base value on the entity's
+  next sync (Saleor sends no event for deleting a translation).
+- **Reference values.** A reference attribute value's `name` is the referenced product's, variant's
+  or page's name, so its translation is that object's. Each language batch collects the values'
+  `reference` IDs and fetches their translations in one `ReferencedObjectTranslations` query (up to
+  100 IDs per query). Nesting them under `assignedAttributes` would cost ~40k per product. A new
+  translation of a referenced object reaches the products that reference it on their next sync:
+  nothing fans out from it.
+- **Writes.** The Algolia client knows every index target (default and language), so incremental
+  writes, product deletes, the bulk sync's stamping and sweep, and index settings all cover
+  language indexes. Settings: the default index's, plus `indexLanguages`/`queryLanguages` set to
+  the base code (`EN_US` → `en`) when Algolia supports it.
+- **Config changes.** Saving an added language starts the bulk sync that fills its indexes
+  (products, or categories and pages). Removing one only stops writing its indexes; nothing is
+  deleted in Algolia. A language added while a bulk sync of the type runs is picked up from that
+  sync's next page on; earlier pages reach it with the next change or bulk sync.
+
+## 14. Translation webhooks and fan-out
+
+`TRANSLATION_CREATED` and `TRANSLATION_UPDATED` need `MANAGE_TRANSLATIONS`. New installations get
+both from the manifest. Installations from before have neither: the app shows a callout, staff with
+`MANAGE_APPS` grant the permission (`RequestPermissions`), and after the reload the app registers
+the two webhooks itself (`translation-sync.ts`). The webhook migration registers them only where the
+permission is granted. Without it, language indexes still fill through bulk syncs and the product,
+variant, category and page webhooks; only `productVariantTranslate` also fires
+`PRODUCT_VARIANT_UPDATED`.
+
+A translation of a shared entity changes records the payload doesn't name. The handler writes one
+`FANOUT#` row and answers `202`, whatever the catalog size. Each incremental run, before syncing
+dirty rows, expands fan-out rows up to 10 pages of 50 IDs (a category translation writes both `CATEGORY` and `CATEGORY_DESCENDANTS`), marking each entity dirty (dirty rows
+dedupe, so an already dirty product syncs once) and saving the cursor after each page:
+
+| Source                 | Entities marked dirty                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CATEGORY`             | `products(where: {category})`, subcategories included                                                                                                                                      |
+| `CATEGORY_DESCENDANTS` | subcategories at any depth, whose records carry the category's name in `ancestors`; every category is scanned, as Saleor can't filter them by parent                                       |
+| `COLLECTION`           | `products(where: {collection})`                                                                                                                                                            |
+| `VARIANT`              | its product                                                                                                                                                                                |
+| `ATTRIBUTE_VALUE`      | products (product and variant attributes) or pages with the value: `attributes: [{slug, value}]`; a plain or rich text value has no slug to filter by, so it reaches what `ATTRIBUTE` does |
+| `ATTRIBUTE`            | products of product types using it (`productTypes`, `productVariantTypes`), or pages of page types using it                                                                                |
+
+A repeated event resets the cursor and bumps `version`, so the expansion restarts; the cursor save
+and the final delete are conditional on the version read. A query Saleor rejects drops the row;
+Saleor or Algolia being unavailable stops the run as in section 8. Only the first 100 product
+types and page types are considered for an attribute. A single translation never starts a bulk
+sync.
+
+## 15. Later
 
 **Phase 2**
 

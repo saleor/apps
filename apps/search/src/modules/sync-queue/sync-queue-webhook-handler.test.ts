@@ -3,7 +3,11 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { type SyncQueueRepository, SyncQueueWriteError } from "./sync-queue-repository";
-import { createSyncQueueWebhookHandler, toEntity } from "./sync-queue-webhook-handler";
+import {
+  createSyncQueueWebhookHandler,
+  createTranslationWebhookHandler,
+  toEntity,
+} from "./sync-queue-webhook-handler";
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
 
@@ -51,6 +55,72 @@ describe("createSyncQueueWebhookHandler", () => {
 
     expect((await call({ markDirty }, { product: null })).status).toBe(200);
     expect(markDirty).not.toHaveBeenCalled();
+  });
+});
+
+describe("createTranslationWebhookHandler", () => {
+  const callWith = (
+    repository: Pick<SyncQueueRepository, "markManyDirty" | "markFanOut">,
+    translation: unknown,
+  ) =>
+    createTranslationWebhookHandler(repository)(
+      new NextRequest("http://localhost/api/webhooks/saleor/translation_updated"),
+      { authData, payload: { translation }, event: "translation_updated" } as never,
+    );
+  const repository = () => ({
+    markManyDirty: vi.fn().mockResolvedValue(ok(undefined)),
+    markFanOut: vi.fn().mockResolvedValue(ok(undefined)),
+  });
+
+  it("writes fan-out rows for a category's products and subcategories, whatever their number, and answers 202", async () => {
+    const repo = repository();
+
+    const response = await callWith(repo, {
+      __typename: "CategoryTranslation",
+      translatableContent: { categoryId: "c1" },
+    });
+
+    expect(response.status).toBe(202);
+    expect(repo.markFanOut.mock.calls).toStrictEqual([
+      [
+        {
+          saleorApiUrl: authData.saleorApiUrl,
+          appId: authData.appId,
+          source: { type: "CATEGORY", id: "c1" },
+        },
+      ],
+      [
+        {
+          saleorApiUrl: authData.saleorApiUrl,
+          appId: authData.appId,
+          source: { type: "CATEGORY_DESCENDANTS", id: "c1" },
+        },
+      ],
+    ]);
+    expect(repo.markManyDirty).toHaveBeenCalledWith(
+      expect.objectContaining({ entities: [{ type: "CATEGORY", id: "c1" }] }),
+    );
+  });
+
+  it("acknowledges translations the app doesn't index without writing", async () => {
+    const repo = repository();
+
+    expect((await callWith(repo, { __typename: "VoucherTranslation" })).status).toBe(200);
+    expect(repo.markManyDirty).not.toHaveBeenCalled();
+    expect(repo.markFanOut).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 when the fan-out can't be recorded, so Saleor retries", async () => {
+    const repo = repository();
+
+    repo.markFanOut.mockResolvedValue(err(new SyncQueueWriteError("down")));
+
+    const response = await callWith(repo, {
+      __typename: "CollectionTranslation",
+      translatableContent: { collectionId: "col1" },
+    });
+
+    expect(response.status).toBe(500);
   });
 });
 

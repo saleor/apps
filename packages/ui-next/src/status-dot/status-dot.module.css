@@ -24,7 +24,7 @@
 }
 
 .neutral {
-  --status-dot-color: var(--mu-colors-text-defaultDisabled);
+  --status-dot-color: var(--mu-colors-text-default-disabled);
 }
 
 .dark.success {

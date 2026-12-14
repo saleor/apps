@@ -42,8 +42,7 @@ registry or update existing products.
 
 ## Structure
 
-- `src/modules/aboard/connectors/`: browser-compatible parsers and catalog mapping
-- `src/modules/aboard/import-catalog.ts`: Saleor catalog mutations
+- `@saleor/migrate-to-saleor` (`packages/migrate-to-saleor`): headless catalog connectors, validation, preview, and Saleor GraphQL import engine
 - `src/modules/aboard/use-catalog-import-controller.ts`: transient preview and import state
 - `src/modules/aboard/components/`: import UI
 - `src/pages/api/manifest.ts`: installation metadata, the only server endpoint

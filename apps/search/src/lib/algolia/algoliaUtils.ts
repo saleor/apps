@@ -1,6 +1,7 @@
 import { EditorJsPlaintextRenderer } from "@saleor/apps-shared/editor-js-plaintext-renderer";
 
 import {
+  type LanguageCodeEnum,
   type ProductAttributesDataFragment,
   type ProductDataFragment,
   type ProductVariantFieldsFragment,
@@ -9,6 +10,7 @@ import { type AlgoliaRootFields, AlgoliaRootFieldsKeys } from "../algolia-fields
 import { isNotNil } from "../isNotNil";
 import { createLogger } from "../logger";
 import { safeParseJson } from "../safe-parse-json";
+import { languageIndexSegment } from "./language-indexes";
 import { metadataToAlgoliaAttribute } from "./metadata-to-algolia-attribute";
 
 const logger = createLogger("algoliaUtils");
@@ -27,6 +29,7 @@ type PartialChannelListing = {
 export function channelListingToAlgoliaIndexId(
   channelListing: PartialChannelListing,
   indexNamePrefix: string | undefined,
+  languageCode: LanguageCodeEnum | null = null,
 ) {
   /**
    * Index name should not start with . (dot)
@@ -36,6 +39,7 @@ export function channelListingToAlgoliaIndexId(
   const nameSegments = [
     normalizedPrefix,
     channelListing.channel.slug,
+    languageCode && languageIndexSegment(languageCode),
     channelListing.channel.currencyCode,
     "products",
   ];

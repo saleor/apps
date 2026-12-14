@@ -13,7 +13,10 @@ import type {
   ProductVariantDeletedSubscription,
   ProductVariantDiscountedPriceUpdatedSubscription,
   ProductVariantOutOfStockSubscription,
+  ProductVariantStockUpdatedSubscription,
   ProductVariantUpdatedSubscription,
+  TranslationCreatedSubscription,
+  TranslationUpdatedSubscription,
 } from "../../generated/graphql";
 
 export type CategoryCreated = Extract<
@@ -56,6 +59,10 @@ export type ProductVariantOutOfStock = Extract<
   NonNullable<ProductVariantOutOfStockSubscription["event"]>,
   { __typename: "ProductVariantOutOfStock" }
 >;
+export type ProductVariantStockUpdated = Extract<
+  NonNullable<ProductVariantStockUpdatedSubscription["event"]>,
+  { __typename: "ProductVariantStockUpdated" }
+>;
 export type ProductVariantUpdated = Extract<
   NonNullable<ProductVariantUpdatedSubscription["event"]>,
   { __typename: "ProductVariantUpdated" }
@@ -72,6 +79,15 @@ export type PageDeleted = Extract<
 export type PageUpdated = Extract<
   NonNullable<PageUpdatedSubscription["event"]>,
   { __typename: "PageUpdated" }
+>;
+
+export type TranslationCreated = Extract<
+  NonNullable<TranslationCreatedSubscription["event"]>,
+  { __typename: "TranslationCreated" }
+>;
+export type TranslationUpdated = Extract<
+  NonNullable<TranslationUpdatedSubscription["event"]>,
+  { __typename: "TranslationUpdated" }
 >;
 
 export type { MetadataItemFragment as MetadataItem } from "../../generated/graphql";

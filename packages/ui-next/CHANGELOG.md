@@ -1,5 +1,11 @@
 # @saleor/apps-ui-next
 
+## 0.4.0
+
+### Minor Changes
+
+- 4921b95: Added components that apps were copying from each other: `AppPageShell` (header, left rail and sections, with an optional save bar), `RowList` and `RowListItem` (full-bleed rows inside a settings section), `ActionsMenu` (⋮ overflow menu), `FlowSteps` (numbered steps for an info card), and `CopyableField` with `copyToClipboard` (a copy button that works inside the Dashboard frame). `SetupChecklist` takes `elevated` and switches its shadow ring in dark mode on its own; `ElevatedBox` is a `Box` lifted the same way, for other surfaces. Before, each app had to read the theme and build this class name itself.
+
 ## 0.3.0
 
 ### Minor Changes

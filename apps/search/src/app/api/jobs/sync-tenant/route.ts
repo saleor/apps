@@ -47,7 +47,7 @@ const handler = withCronAuthAppRouter({ secret: env.CRON_SECRET, logger }, async
 
   after(() =>
     context.with(withSamplingDecision(ROOT_CONTEXT, sampled), async () => {
-      logger.info("Sync run started", { failCount: claim.data.failCount });
+      logger.info("Tenant claimed, starting its sync run", { failCount: claim.data.failCount });
 
       try {
         await syncTenant({ claim: claim.data, apl: saleorApp.apl, repository });

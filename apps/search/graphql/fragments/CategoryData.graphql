@@ -2,6 +2,10 @@ fragment CategoryData on Category {
   id
   name
   slug
+  translation(languageCode: $languageCode) @include(if: $withTranslation) {
+    name
+    slug
+  }
   level
   ancestors(first: 100) {
     edges {
@@ -9,6 +13,10 @@ fragment CategoryData on Category {
         id
         name
         slug
+        translation(languageCode: $languageCode) @include(if: $withTranslation) {
+          name
+          slug
+        }
       }
     }
   }

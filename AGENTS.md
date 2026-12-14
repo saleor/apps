@@ -164,6 +164,7 @@ directory below before searching the whole repo.
 | `packages/errors`                  | `@saleor/errors`                  | `BaseError`, `BaseError.subclass`, error classes, modern-errors                 |
 | `packages/handlebars`              | `@saleor/handlebars`              | Handlebars, template compilation, template helpers                              |
 | `packages/logger`                  | `@saleor/apps-logger`             | logger, tslog, structured logging, log context                                  |
+| `packages/migrate-to-saleor`       | `@saleor/migrate-to-saleor`       | migrate to Saleor, headless catalog import engine, Google Merchant RSS, WooCommerce CSV, Product CSV, Saleor bulk product import |
 | `packages/otel`                    | `@saleor/apps-otel`               | OpenTelemetry, traces, metrics, spans, instrumentation, OTLP exporter           |
 | `packages/oxlint`                  | `@saleor/oxlint`                  | custom oxlint rules, JS plugin, `saleor/no-inline-graphql`                     |
 | `packages/react-hook-form-macaw`   | `@saleor/react-hook-form-macaw`   | form inputs, React Hook Form + Macaw bindings                                   |

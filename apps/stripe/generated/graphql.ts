@@ -122,11 +122,7 @@ export type OtherPaymentMethodDetailsInput = {
   readonly name: Scalars['String']['input'];
 };
 
-/**
- * Details of the payment method used for the transaction. One of `card`, `other`, or `giftCard` is required.
- *
- * Added in Saleor 3.22.
- */
+/** Details of the payment method used for the transaction. One of `card`, `other`, or `giftCard` is required. */
 export type PaymentMethodDetailsInput = {
   /** Details of the card payment method used for the transaction. */
   readonly card?: InputMaybe<CardPaymentMethodDetailsInput>;
@@ -173,7 +169,7 @@ export type PermissionEnum =
  *     The following actions are possible:
  *     CHARGE - Represents the charge action.
  *     REFUND - Represents a refund action.
- *     CANCEL - Represents a cancel action. Added in Saleor 3.12.
+ *     CANCEL - Represents a cancel action.
  */
 export type TransactionActionEnum =
   | 'CANCEL'
@@ -190,8 +186,6 @@ export type TransactionEventReportErrorCode =
 
 /**
  * Represents possible event types.
- *
- *     Added in Saleor 3.12.
  *
  *     The following types are possible:
  *     AUTHORIZATION_SUCCESS - represents success authorization.

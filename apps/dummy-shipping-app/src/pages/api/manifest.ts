@@ -4,6 +4,7 @@ import { type AppManifest } from "@saleor/app-sdk/types";
 import { env } from "@/env";
 import packageJson from "@/package.json";
 
+import { APP_IDENTIFIER } from "../../lib/app-identifier";
 import { orderFilterShippingMethodsWebhook } from "./webhooks/order-filter-shipping-methods";
 import { shippingListMethodsForCheckoutWebhook } from "./webhooks/shipping-list-methods-for-checkout";
 
@@ -18,7 +19,7 @@ export default createManifestHandler({
     const apiBaseURL = env.APP_API_BASE_URL ?? appBaseUrl;
 
     const manifest: AppManifest = {
-      id: "saleor.app.dummy-shipping",
+      id: APP_IDENTIFIER,
       name: "Dummy Shipping App",
       about:
         "Example app serving shipping methods from a dummy third-party shipping API, over Saleor sync webhooks.",

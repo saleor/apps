@@ -1,0 +1,61 @@
+/* Full-bleed rows: dividers reach the card edges, so the inset lives on the row, not the list. */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mu-spacing-4);
+  padding: var(--mu-spacing-3) var(--mu-spacing-6);
+}
+
+.split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.item + .item {
+  border-top: 1px solid var(--mu-colors-border-default1);
+}
+
+/* End content drops below the label instead of squeezing it. */
+@media (max-width: 768px) {
+  .item,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mu-spacing-3);
+}
+
+.split .end > * {
+  flex: 1;
+}
+
+.below {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-3);
+  min-width: 0;
+}
+
+/* Children that render nothing (an idle progress bar) leave no empty grid row behind. */
+.below:empty {
+  display: none;
+}

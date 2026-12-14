@@ -1,5 +1,5 @@
 import { TextLink } from "@saleor/apps-ui";
-import { AsideInfoCard } from "@saleor/apps-ui-next";
+import { AsideInfoCard, FlowSteps } from "@saleor/apps-ui-next";
 import { Text } from "@saleor/macaw-ui";
 
 import styles from "./search-legend.module.css";
@@ -7,9 +7,9 @@ import styles from "./search-legend.module.css";
 const ALGOLIA_API_KEYS_URL = "https://www.algolia.com/account/api-keys/all";
 
 const FLOW = [
-  "Saleor tells the app which products, categories and pages changed.",
-  "The app reads their current state from Saleor, once per channel.",
-  "Algolia gets one record per variant and channel, usually within a minute.",
+  { text: "Saleor tells the app which products, categories and pages changed." },
+  { text: "The app reads their current state from Saleor, once per channel." },
+  { text: "Algolia gets one record per variant and channel, usually within a minute." },
 ];
 
 export const SearchLegend = () => (
@@ -37,15 +37,6 @@ export const SearchLegend = () => (
       ),
     }}
   >
-    <ol className={styles.flow}>
-      {FLOW.map((step, index) => (
-        <li key={step} className={styles.flowStep}>
-          <span className={styles.flowNumber}>{index + 1}</span>
-          <Text size={2} color="default2">
-            {step}
-          </Text>
-        </li>
-      ))}
-    </ol>
+    <FlowSteps steps={FLOW} />
   </AsideInfoCard>
 );

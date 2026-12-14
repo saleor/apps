@@ -1,0 +1,13 @@
+# Saleor can't filter page types by attribute, so the worker does.
+query PageTypesForFanOut {
+  pageTypes(first: 100) {
+    edges {
+      node {
+        id
+        attributes {
+          id
+        }
+      }
+    }
+  }
+}

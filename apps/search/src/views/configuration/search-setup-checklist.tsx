@@ -1,11 +1,5 @@
-import {
-  iconSize,
-  SetupChecklist,
-  setupChecklistStyles,
-  type SetupChecklistTask,
-} from "@saleor/apps-ui-next";
-import { Button, useTheme } from "@saleor/macaw-ui";
-import clsx from "clsx";
+import { iconSize, SetupChecklist, type SetupChecklistTask } from "@saleor/apps-ui-next";
+import { Button } from "@saleor/macaw-ui";
 import { BookOpen } from "lucide-react";
 
 // `import type`: the router is server-only and must not reach the browser bundle
@@ -37,7 +31,6 @@ export const SearchSetupChecklist = ({
   onStartProductSync,
   onApplyIndexSettings,
 }: Props) => {
-  const { theme } = useTheme();
   const productSyncActive = productSync !== undefined && productSync.status !== "idle";
 
   const tasks: SetupChecklistTask[] = [
@@ -98,10 +91,7 @@ export const SearchSetupChecklist = ({
 
   return (
     <SetupChecklist
-      className={clsx(
-        setupChecklistStyles.elevated,
-        theme === "defaultDark" && setupChecklistStyles.elevatedDark,
-      )}
+      elevated
       title="Finish Algolia setup"
       progress={{ done: connected ? 1 : 0, total: 2 }}
       tasksSection={{ title: "Required" }}

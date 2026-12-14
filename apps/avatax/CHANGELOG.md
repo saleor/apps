@@ -1,5 +1,25 @@
 # saleor-app-avatax
 
+## 1.28.5
+
+### Patch Changes
+
+- 33c40f6: When AvaTax is down or unreachable (for example its servers return "502 Bad Gateway", or their authentication service times out), the app now answers Saleor's tax calculation webhooks with "AvaTax connection problem" and status 502 (504 for a timeout). Previously it answered 500 "Failed to calculate taxes" and showed a problem in the Dashboard that the merchant could not fix. Saleor retries the webhook as before.
+
+## 1.28.4
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 1.28.3
+
+### Patch Changes
+
+- 4f5fa1d: Only Saleor installing this app can now set up or replace its installation in your store. Before, another app installed in the same store could send its own token to the app's install endpoint and take over the installation, so the app stopped working in that store until you reinstalled it. Installing and reinstalling the app works as before.
+- Updated dependencies [4921b95]
+  - @saleor/apps-ui-next@0.4.0
+
 ## 1.28.2
 
 ### Patch Changes

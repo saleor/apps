@@ -1,6 +1,11 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
 import { DeleteConfigurationModalContent } from "@saleor/apps-ui";
-import { channelActiveToStatus, ChannelListItem, DetailGroupBox } from "@saleor/apps-ui-next";
+import {
+  channelActiveToStatus,
+  ChannelListItem,
+  DetailGroupBox,
+  SettingsFieldStack,
+} from "@saleor/apps-ui-next";
 import { Box, Modal, Text } from "@saleor/macaw-ui";
 import { useMemo, useState } from "react";
 
@@ -126,7 +131,7 @@ export const StripeConfigsList = ({ configs, channels, mapping }: Props) => {
   return (
     <>
       {/* Padded body — sibling of flush fold so SettingsSection draws one top rule. */}
-      <Box className={styles.listBody}>
+      <SettingsFieldStack>
         <Modal open={Boolean(configIdToDelete)} onChange={closeDeleteModal}>
           <DeleteConfigurationModalContent
             onDeleteClick={() => {
@@ -158,7 +163,7 @@ export const StripeConfigsList = ({ configs, channels, mapping }: Props) => {
             />
           ))}
         </Box>
-      </Box>
+      </SettingsFieldStack>
 
       {unassignedChannels.length > 0 ? (
         <DetailGroupBox

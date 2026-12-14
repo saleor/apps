@@ -454,11 +454,7 @@ export type WebhookEventTypeAsyncEnum =
   | 'TRANSLATION_UPDATED'
   | 'VOUCHER_CODES_CREATED'
   | 'VOUCHER_CODES_DELETED'
-  /**
-   * A voucher code export is completed.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** A voucher code export is completed. */
   | 'VOUCHER_CODE_EXPORT_COMPLETED'
   /** A new voucher created. */
   | 'VOUCHER_CREATED'
@@ -833,11 +829,7 @@ export type WebhookEventTypeEnum =
   | 'TRANSLATION_UPDATED'
   | 'VOUCHER_CODES_CREATED'
   | 'VOUCHER_CODES_DELETED'
-  /**
-   * A voucher code export is completed.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** A voucher code export is completed. */
   | 'VOUCHER_CODE_EXPORT_COMPLETED'
   /** A new voucher created. */
   | 'VOUCHER_CREATED'

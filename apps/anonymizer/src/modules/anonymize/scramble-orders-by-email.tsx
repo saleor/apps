@@ -1,4 +1,10 @@
-import { Callout, SettingsSection } from "@saleor/apps-ui-next";
+import {
+  Callout,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
+  SettingsSection,
+} from "@saleor/apps-ui-next";
 import { Box, Button, Input } from "@saleor/macaw-ui";
 import { useState } from "react";
 import { CombinedError, type OperationResult, useClient, useMutation } from "urql";
@@ -15,9 +21,10 @@ import {
 } from "@/generated/graphql";
 import { createLogger } from "@/logger";
 
-import { ActionList, ActionRow, actionRowStyles, Count } from "./action-row";
 import { checkoutMatchesEmail } from "./checkouts";
 import { ConfirmationModal } from "./confirmation-modal";
+import { Count } from "./count";
+import inlineFormStyles from "./inline-form.module.css";
 import { scrambleAddress, scrambleUserDetails } from "./scramble";
 import { useCheckoutDeletionSupport } from "./use-checkout-deletion-support";
 
@@ -286,56 +293,56 @@ export const ScrambleAllOrdersByEmail = () => {
       ownership="shop"
       description="For one-off erasure requests. Look up a customer by email, then scramble the personal data on their orders and delete their checkouts and account."
     >
-      <Box
-        as="form"
-        className={actionRowStyles.padded}
+      <form
         onSubmit={(event) => {
           event.preventDefault();
           void handleFetchOrders();
         }}
       >
-        <Box className={actionRowStyles.inlineForm}>
-          <Input
-            label="Customer email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={fetching || scrambling}
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            size="large"
-            disabled={!email || fetching || scrambling}
-          >
-            {fetching ? "Looking up…" : "Look up"}
-          </Button>
-        </Box>
+        <SettingsFieldStack>
+          <Box className={inlineFormStyles.inlineForm}>
+            <Input
+              label="Customer email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={fetching || scrambling}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="large"
+              disabled={!email || fetching || scrambling}
+            >
+              {fetching ? "Looking up…" : "Look up"}
+            </Button>
+          </Box>
 
-        {error && (
-          <Callout type="error" title="Could not look up this customer">
-            {[...error.graphQLErrors.map((e) => e.message), error.networkError?.message]
-              .filter(Boolean)
-              .join(" ")}
-          </Callout>
-        )}
+          {error && (
+            <Callout type="error" title="Could not look up this customer">
+              {[...error.graphQLErrors.map((e) => e.message), error.networkError?.message]
+                .filter(Boolean)
+                .join(" ")}
+            </Callout>
+          )}
 
-        {!fetching && !error && orders !== null && !hasAnythingToAnonymize && !anonymized && (
-          <Callout type="info" title="Nothing to anonymize">
-            No orders, checkouts or customer account found for this email.
-          </Callout>
-        )}
+          {!fetching && !error && orders !== null && !hasAnythingToAnonymize && !anonymized && (
+            <Callout type="info" title="Nothing to anonymize">
+              No orders, checkouts or customer account found for this email.
+            </Callout>
+          )}
 
-        {anonymized && (
-          <Callout type={messageIsError ? "error" : "info"} title={messageLines[0]}>
-            {messageLines.length > 1 ? messageLines.slice(1).join(" ") : undefined}
-          </Callout>
-        )}
-      </Box>
+          {anonymized && (
+            <Callout type={messageIsError ? "error" : "info"} title={messageLines[0]}>
+              {messageLines.length > 1 ? messageLines.slice(1).join(" ") : undefined}
+            </Callout>
+          )}
+        </SettingsFieldStack>
+      </form>
 
       {hasAnythingToAnonymize && !anonymized ? (
-        <ActionList>
-          <ActionRow
+        <RowList>
+          <RowListItem
             title="Orders"
             description={
               foundOrders ? (
@@ -348,7 +355,7 @@ export const ScrambleAllOrdersByEmail = () => {
               )
             }
           />
-          <ActionRow
+          <RowListItem
             title="Checkouts"
             description={
               checkoutDeletionSupported ? (
@@ -360,10 +367,10 @@ export const ScrambleAllOrdersByEmail = () => {
               )
             }
           />
-          <ActionRow
+          <RowListItem
             title="Customer account"
             description={user ? "Will be permanently deleted." : "No account for this email."}
-            actions={
+            end={
               <Button
                 variant="error"
                 onClick={() => setConfirmOpen(true)}
@@ -373,7 +380,7 @@ export const ScrambleAllOrdersByEmail = () => {
               </Button>
             }
           />
-        </ActionList>
+        </RowList>
       ) : null}
 
       <ConfirmationModal

@@ -3,11 +3,10 @@ import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-noti
 import { useUnsavedChangesGuard } from "@saleor/apps-shared/use-unsaved-changes-guard";
 import { DeleteConfigurationModalContent } from "@saleor/apps-ui";
 import {
-  DetailPageLayout,
+  Code,
   ExitFormDialog,
   Savebar,
   SettingsFieldStack,
-  SettingsPageContent,
   SettingsSection,
 } from "@saleor/apps-ui-next";
 import { Box, Modal } from "@saleor/macaw-ui";
@@ -16,7 +15,6 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { type StripeFrontendConfigSerializedFields } from "@/modules/app-config/domain/stripe-config";
 import { trpcClient } from "@/modules/trpc/trpc-client";
-import { KeyPrefix } from "@/modules/ui/key-prefix";
 import {
   CustomerCreationSection,
   isMissingCustomersPermissionError,
@@ -32,7 +30,6 @@ import {
   type StripeConfigFormShape,
 } from "@/modules/ui/stripe-configs/stripe-config-fields";
 import { StripeEnvBadge } from "@/modules/ui/stripe-configs/stripe-env-badge";
-import { StripeModeLegend } from "@/modules/ui/stripe-setup/stripe-mode-legend";
 
 const FORM_ID = "edit_stripe_config_form";
 const CONFIG_LIST_PATH = "/config";
@@ -118,76 +115,63 @@ export const EditStripeConfigView = ({
 
   return (
     <>
-      <DetailPageLayout.Content>
-        <SettingsPageContent
-          description={
-            <>
-              Rename this configuration or replace its Stripe keys. Which channels use it stays on
-              the configuration list.
-            </>
-          }
-          aside={<StripeModeLegend />}
+      <Modal open={isDeleteModalOpen} onChange={() => setIsDeleteModalOpen(false)}>
+        <DeleteConfigurationModalContent
+          onDeleteClick={() => {
+            removeConfig({ configId: config.id });
+            setIsDeleteModalOpen(false);
+          }}
+        />
+      </Modal>
+
+      <Box
+        as="form"
+        id={FORM_ID}
+        /* `display: contents` lets the shell space the sections; the form only groups the fields. */
+        display="contents"
+        onSubmit={handleSubmit((values) =>
+          updateConfig({
+            configId: config.id,
+            name: values.name,
+            publishableKey: values.publishableKey,
+            restrictedKey: values.restrictedKey === "" ? null : values.restrictedKey,
+            customerCreationEnabled: values.customerCreationEnabled ?? false,
+          }),
+        )}
+      >
+        <SettingsSection
+          title="Stripe keys"
+          ownership="channel"
+          description="Keys are used by every channel assigned to this configuration."
+          headerEnd={envHint ? <StripeEnvBadge env={envHint} /> : undefined}
+          data-test-id="stripe-edit-config-card"
         >
-          <Modal open={isDeleteModalOpen} onChange={() => setIsDeleteModalOpen(false)}>
-            <DeleteConfigurationModalContent
-              onDeleteClick={() => {
-                removeConfig({ configId: config.id });
-                setIsDeleteModalOpen(false);
+          <SettingsFieldStack>
+            <StripeConfigFields
+              control={control}
+              errors={errors}
+              disabled={isBusy}
+              restrictedKey={{
+                optional: true,
+                helperText: (
+                  <FieldHint term="Restricted key">
+                    is already saved and ends with{" "}
+                    <Code>{config.restrictedKey.replace(/^\.+/, "")}</Code>. Leave empty to keep it,
+                    or paste a new key to replace it.
+                  </FieldHint>
+                ),
               }}
             />
-          </Modal>
+          </SettingsFieldStack>
+        </SettingsSection>
 
-          <Box
-            as="form"
-            id={FORM_ID}
-            display="flex"
-            flexDirection="column"
-            gap={5}
-            onSubmit={handleSubmit((values) =>
-              updateConfig({
-                configId: config.id,
-                name: values.name,
-                publishableKey: values.publishableKey,
-                restrictedKey: values.restrictedKey === "" ? null : values.restrictedKey,
-                customerCreationEnabled: values.customerCreationEnabled ?? false,
-              }),
-            )}
-          >
-            <SettingsSection
-              title="Stripe keys"
-              ownership="channel"
-              description="Keys are used by every channel assigned to this configuration."
-              headerEnd={envHint ? <StripeEnvBadge env={envHint} /> : undefined}
-              data-test-id="stripe-edit-config-card"
-            >
-              <SettingsFieldStack>
-                <StripeConfigFields
-                  control={control}
-                  errors={errors}
-                  disabled={isBusy}
-                  restrictedKey={{
-                    optional: true,
-                    helperText: (
-                      <FieldHint term="Restricted key">
-                        is already saved and ends with{" "}
-                        <KeyPrefix size={2}>{config.restrictedKey.replace(/^\.+/, "")}</KeyPrefix>.
-                        Leave empty to keep it, or paste a new key to replace it.
-                      </FieldHint>
-                    ),
-                  }}
-                />
-              </SettingsFieldStack>
-            </SettingsSection>
-
-            <CustomerCreationSection
-              control={control}
-              disabled={isBusy}
-              permissionError={customerPermissionError}
-              onToggle={() => setCustomerPermissionError(null)}
-            />
-          </Box>
-        </SettingsPageContent>
-      </DetailPageLayout.Content>
+        <CustomerCreationSection
+          control={control}
+          disabled={isBusy}
+          permissionError={customerPermissionError}
+          onToggle={() => setCustomerPermissionError(null)}
+        />
+      </Box>
 
       <Savebar>
         <Savebar.DeleteButton disabled={isBusy} onClick={() => setIsDeleteModalOpen(true)}>

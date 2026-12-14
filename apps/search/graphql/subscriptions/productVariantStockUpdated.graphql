@@ -1,0 +1,14 @@
+subscription ProductVariantStockUpdated {
+  event {
+    __typename
+    ... on ProductVariantStockUpdated {
+      __typename
+      productVariant {
+        id
+        product {
+          id
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   clearRejectedTerminalAttempt,
+  mergeTerminalState,
   parseTerminalState,
   post,
   readTestSession,
@@ -89,7 +90,7 @@ describe("Terminal preflight rejection recovery", () => {
     const existing = {
       ...session,
       terminal: {
-        terminalCheckoutId: "terminal-1",
+        saleorTransactionId: "transaction-1",
         checkoutId: session.checkoutId,
         status: "PENDING" as const,
       },
@@ -129,7 +130,7 @@ describe("Terminal polling", () => {
     status: "PENDING" as const,
   };
 
-  it("polls an initiation response from an older app without pollUseful", () => {
+  it("polls a pending payment that does not say whether polling helps", () => {
     expect(shouldPollTerminal(pending)).toBe(true);
   });
 
@@ -145,13 +146,13 @@ describe("Terminal polling", () => {
 describe("Terminal response parsing", () => {
   it.each([
     { message: { text: "Pending" } },
-    { saleorTransactionId: [] },
+    { terminalCheckoutId: [] },
     { pollUseful: "false" },
     { operatorActionRequired: "false" },
   ])("rejects malformed display and control fields: %j", (fields) => {
     expect(() =>
       parseTerminalState({
-        terminalCheckoutId: "terminal-1",
+        saleorTransactionId: "transaction-1",
         checkoutId: "checkout-1",
         status: "PENDING",
         ...fields,
@@ -159,15 +160,15 @@ describe("Terminal response parsing", () => {
     ).toThrow("invalid response");
   });
 
-  it("accepts a complete Terminal response", () => {
+  it("accepts a payment Square has not confirmed starting yet", () => {
     expect(
       parseTerminalState({
-        terminalCheckoutId: "terminal-1",
+        saleorTransactionId: "transaction-1",
         checkoutId: "checkout-1",
         status: "PENDING",
       }),
     ).toStrictEqual({
-      terminalCheckoutId: "terminal-1",
+      saleorTransactionId: "transaction-1",
       checkoutId: "checkout-1",
       status: "PENDING",
     });
@@ -175,7 +176,7 @@ describe("Terminal response parsing", () => {
 
   it("rejects a response without status instead of poisoning UI state", () => {
     expect(() =>
-      parseTerminalState({ terminalCheckoutId: "terminal-1", checkoutId: "checkout-1" }),
+      parseTerminalState({ saleorTransactionId: "transaction-1", checkoutId: "checkout-1" }),
     ).toThrow("Terminal app returned an invalid response. No payment was confirmed.");
   });
 
@@ -219,5 +220,34 @@ describe("Terminal session isolation", () => {
     expect(readTestSession("https://one.example/graphql/", "checkout-1")?.attemptId).toBe(
       "attempt-1",
     );
+  });
+});
+
+describe("mergeTerminalState", () => {
+  const started = {
+    saleorTransactionId: "transaction-1",
+    terminalCheckoutId: "terminal-1",
+    checkoutId: "checkout-1",
+    status: "PENDING" as const,
+  };
+
+  it("keeps the Terminal checkout when Saleor answers the final result itself", () => {
+    expect(
+      mergeTerminalState(started, {
+        saleorTransactionId: "transaction-1",
+        checkoutId: "checkout-1",
+        status: "COMPLETED",
+      }),
+    ).toMatchObject({ status: "COMPLETED", terminalCheckoutId: "terminal-1" });
+  });
+
+  it("never carries a Terminal checkout over to another transaction", () => {
+    expect(
+      mergeTerminalState(started, {
+        saleorTransactionId: "transaction-2",
+        checkoutId: "checkout-1",
+        status: "PENDING",
+      }).terminalCheckoutId,
+    ).toBeUndefined();
   });
 });

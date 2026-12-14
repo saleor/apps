@@ -1,0 +1,14 @@
+# Pages a translation of an attribute or attribute value changes.
+query PageIdsForFanOut($first: Int!, $after: String, $where: PageWhereInput!) {
+  pages(first: $first, after: $after, where: $where) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+      }
+    }
+  }
+}

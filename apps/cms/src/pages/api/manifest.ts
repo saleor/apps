@@ -7,6 +7,7 @@ import { env } from "@/env";
 
 import packageJson from "../../../package.json";
 import { appDeletedWebhook } from "../../app/api/webhooks/app-deleted/webhook-definition";
+import { APP_IDENTIFIER } from "../../lib/app-identifier";
 import { loggerContext } from "../../logger-context";
 import { productUpdatedWebhook } from "./webhooks/product-updated";
 import { productVariantCreatedWebhook } from "./webhooks/product-variant-created";
@@ -36,7 +37,7 @@ const handler = createManifestHandler({
          */
       ],
       homepageUrl: "https://github.com/saleor/apps",
-      id: "saleor.app.cms2",
+      id: APP_IDENTIFIER,
       name: "CMS",
       permissions: ["MANAGE_PRODUCTS"],
       requiredSaleorVersion: ">=3.22 <4",

@@ -1,13 +1,12 @@
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
 import { TextLink } from "@saleor/apps-ui";
-import { AsideInfoCard, SettingsFieldStack, Skeleton } from "@saleor/apps-ui-next";
+import { AppPageShell, AsideInfoCard, SettingsFieldStack, Skeleton } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 
 import { AvataxTaxCodeMatcherTable } from "../../../modules/avatax/ui/avatax-tax-code-matcher-table";
 import { trpcClient } from "../../../modules/trpc/trpc-client";
 import { AppDashboardLink } from "../../../modules/ui/app-dashboard-link";
-import { AvataxPageShell } from "../../../modules/ui/avatax-page-shell";
 
 const MatcherLegend = () => (
   <AsideInfoCard title="How matching works">
@@ -46,7 +45,7 @@ const AvataxMatcher = () => {
   });
 
   return (
-    <AvataxPageShell
+    <AppPageShell
       title="Tax code matcher"
       back={{ href: "/configuration", title: "AvaTax" }}
       description="Map Saleor tax classes to AvaTax tax codes. Each change saves when you pick a code."
@@ -60,7 +59,7 @@ const AvataxMatcher = () => {
       ) : (
         <AvataxTaxCodeMatcherTable />
       )}
-    </AvataxPageShell>
+    </AppPageShell>
   );
 };
 

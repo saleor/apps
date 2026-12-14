@@ -1,6 +1,6 @@
 {
   "name": "saleor-app-search",
-  "version": "1.37.3",
+  "version": "1.38.1",
   "private": true,
   "type": "module",
   "scripts": {

@@ -16,8 +16,14 @@ export {
   afterModalSuccess,
   MODAL_SUCCESS_TOAST_DELAY_MS,
 } from "./action-dialog/after-modal-success";
+export {
+  ActionsMenu,
+  type ActionsMenuItem,
+  type ActionsMenuProps,
+} from "./actions-menu/actions-menu";
 export { AppLink, type AppLinkProps } from "./app-link/app-link";
 export { AppPageHeader, type AppPageHeaderProps } from "./app-page-header/app-page-header";
+export { AppPageShell, type AppPageShellProps } from "./app-page-shell/app-page-shell";
 export {
   AsideInfoCard,
   type AsideInfoCardFold,
@@ -33,11 +39,14 @@ export {
   channelStatusToLabel,
   type ChannelStatusType,
 } from "./channel-icon/types";
+export { Code, CodeBlock, type CodeBlockProps, type CodeProps } from "./code/code";
 export {
   ConfirmButton,
   type ConfirmButtonProps,
   type ConfirmButtonTransitionState,
 } from "./confirm-button/confirm-button";
+export { copyToClipboard } from "./copyable-field/copy-to-clipboard";
+export { CopyableField, type CopyableFieldProps } from "./copyable-field/copyable-field";
 export {
   CountPill,
   countPillFromNumber,
@@ -78,16 +87,24 @@ export {
   DetailSettingsCardTitle,
   DetailSettingsOptionalLabel,
 } from "./detail-settings-card/detail-settings-card";
+export { ElevatedBox, type ElevatedBoxProps } from "./elevated-box/elevated-box";
 export {
   EmptyAssignCallout,
   type EmptyAssignCalloutProps,
 } from "./empty-assign-callout/empty-assign-callout";
 export { ExitFormDialog, type ExitFormDialogProps } from "./exit-form-dialog/exit-form-dialog";
+export { type FlowStep, FlowSteps, type FlowStepsProps } from "./flow-steps/flow-steps";
 export { IconButton, type IconButtonProps } from "./icon-button/icon-button";
 export { type IconSize, iconSize, iconStrokeWidth, iconStrokeWidthBySize } from "./icons/icon-size";
 export { InfoTooltip, type InfoTooltipProps } from "./info-tooltip/info-tooltip";
 export { ListSubheader, type ListSubheaderProps } from "./list-subheader/list-subheader";
 export { Pill, type PillProps } from "./pill/pill";
+export {
+  RowList,
+  RowListItem,
+  type RowListItemProps,
+  type RowListProps,
+} from "./row-list/row-list";
 export { Savebar, type SavebarProps } from "./savebar/savebar";
 export {
   type SettingsOwnership,

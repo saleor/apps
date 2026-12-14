@@ -1,12 +1,22 @@
 import { NextResponse } from "next/server";
 
 import {
+  processTerminalPayment,
+  startTerminalPayment,
+  TerminalRequestError,
+} from "@/modules/square/terminal/pos-saleor";
+import {
   isTerminalConfigured,
-  signStaffToken,
-  terminalAppUrl,
+  posAppToken,
+  terminalAppIdentifier,
   validateSaleorUrl,
 } from "@/modules/square/terminal/server-config";
-import { parseTerminalState } from "@/modules/square/terminal/test-session";
+
+// Square Terminal's payment data contract, sent in transactionInitialize.
+const TERMINAL_CONTRACT_VERSION = "saleor.app.square.terminal.v1";
+
+const optionalText = (value: unknown) =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
 
 export async function POST(request: Request) {
   if (!isTerminalConfigured())
@@ -16,75 +26,75 @@ export async function POST(request: Request) {
     );
   try {
     const input = (await request.json()) as Record<string, unknown>;
-    const actorId = typeof input.actorId === "string" ? input.actorId.trim() : "";
+    const actorId = optionalText(input.actorId);
+    const checkoutId = optionalText(input.checkoutId);
     const action = input.action;
 
     if (!actorId) throw new Error("Actor id is required.");
+    if (!checkoutId) throw new Error("Checkout id is required.");
     if (action !== "start" && action !== "status" && action !== "cancel") {
       throw new Error("Unsupported terminal action.");
     }
 
-    const token = await signStaffToken(actorId, validateSaleorUrl(input.saleorApiUrl));
-    const appUrl = terminalAppUrl();
-    let path = "/api/terminal-checkouts";
-    let method = "POST";
-    let body: string | undefined;
+    const saleorApiUrl = validateSaleorUrl(input.saleorApiUrl);
+    const token = posAppToken();
 
     if (action === "start") {
-      body = JSON.stringify({
-        version: "saleor.app.square.terminal.v1",
-        checkoutId: input.checkoutId,
-        locationId: input.locationId,
-        deviceId: input.deviceId,
-        attemptId: input.attemptId,
-        actor: { id: actorId },
-        ...(input.associateId
-          ? {
-              associate: {
-                id: input.associateId,
-                ...(input.squareTeamMemberId
-                  ? { squareTeamMemberId: input.squareTeamMemberId }
-                  : {}),
-              },
-            }
-          : {}),
-        ...(input.reference ? { reference: input.reference } : {}),
-      });
-    } else {
-      if (typeof input.terminalCheckoutId !== "string" || !input.terminalCheckoutId) {
-        throw new Error("Terminal checkout id is required.");
-      }
-      path = `/api/terminal-checkouts/${encodeURIComponent(input.terminalCheckoutId)}`;
-      if (action === "cancel") path += "/cancel";
-      else method = "GET";
-    }
+      const idempotencyKey = optionalText(input.attemptId);
 
-    const response = await fetch(new URL(path, appUrl), {
-      method,
-      headers: {
-        authorization: `Bearer ${token}`,
-        ...(body ? { "content-type": "application/json" } : {}),
-      },
-      body,
-      cache: "no-store",
-    });
-    const text = await response.text();
-    let result: unknown;
+      if (!idempotencyKey) throw new Error("Attempt id is required.");
+      const associateId = optionalText(input.associateId);
+      const squareTeamMemberId = optionalText(input.squareTeamMemberId);
+      const reference = optionalText(input.reference);
 
-    try {
-      result = JSON.parse(text) as unknown;
-    } catch {
       return NextResponse.json(
-        {
-          error: `Terminal app returned a non-JSON response (HTTP ${response.status}). Check that TERMINAL_APP_URL points to the Square Terminal app.`,
-        },
-        { status: 502 },
+        await startTerminalPayment({
+          saleorApiUrl,
+          token,
+          gatewayId: terminalAppIdentifier(),
+          checkoutId,
+          // The same key makes Saleor reuse the transaction, so a retry never starts a second payment.
+          idempotencyKey,
+          data: {
+            version: TERMINAL_CONTRACT_VERSION,
+            locationId: input.locationId,
+            deviceId: input.deviceId,
+            actor: { id: actorId },
+            ...(associateId
+              ? {
+                  associate: {
+                    id: associateId,
+                    ...(squareTeamMemberId ? { squareTeamMemberId } : {}),
+                  },
+                }
+              : {}),
+            ...(reference ? { reference } : {}),
+          },
+        }),
       );
     }
-    if (response.ok) result = parseTerminalState(result);
 
-    return NextResponse.json(result, { status: response.status });
+    const transactionId = optionalText(input.saleorTransactionId);
+
+    if (!transactionId) throw new Error("Saleor transaction id is required.");
+
+    return NextResponse.json(
+      await processTerminalPayment({
+        saleorApiUrl,
+        token,
+        transactionId,
+        checkoutId,
+        action: action === "cancel" ? "CANCEL" : "STATUS",
+      }),
+    );
   } catch (error) {
+    if (error instanceof TerminalRequestError) {
+      return NextResponse.json(
+        { error: error.message, ...(error.code ? { code: error.code } : {}) },
+        { status: error.status },
+      );
+    }
+
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Invalid request." },
       { status: 400 },

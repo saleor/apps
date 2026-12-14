@@ -71,6 +71,11 @@ export interface SetupChecklistProps {
   nextUp?: ReactNode;
   /** Right-side footer actions (Skip, primary CTA, etc.). */
   footerActions?: ReactNode;
+  /**
+   * Lift the card off the page with a shadow ring, in light and dark themes. Use it for the one
+   * checklist at the top of a configuration page. Needs a Macaw `ThemeProvider` above it.
+   */
+  elevated?: boolean;
   className?: string;
   "data-test-id"?: string;
 }

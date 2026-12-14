@@ -37,13 +37,3 @@
   width: 280px;
   flex-shrink: 0;
 }
-
-.padded {
-  padding: var(--mu-spacing-5) var(--mu-spacing-6);
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mu-spacing-6);
-}

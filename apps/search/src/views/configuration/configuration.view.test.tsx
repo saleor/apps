@@ -51,4 +51,29 @@ describe("ConfigurationView", () => {
     expect(screen.getByText("2 of 9 sent")).toBeDefined();
     expect(screen.getByText(/Saved key ends in 9f2c/)).toBeDefined();
   });
+
+  it("Offers a language picker per channel and one for categories and pages", () => {
+    render(
+      withTheme({
+        ...props,
+        config: {
+          appConfig: { appId: "APP", secretKeyEnding: "9f2c" },
+          fieldsMapping: { enabledAlgoliaFields: [] },
+          productLanguages: { belgium: ["FR"] },
+        },
+        channels: [
+          { slug: "belgium", name: "Belgium" },
+          { slug: "usa", name: "USA" },
+        ],
+        shopLanguages: [{ code: "FR", language: "French" }],
+        translationCallout: <p>Grant translations</p>,
+      }),
+    );
+
+    expect(screen.getAllByText("Products in Belgium").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Products in USA").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Categories and pages").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("French (FR)").length).toBeGreaterThan(0);
+    expect(screen.getByText("Grant translations")).toBeDefined();
+  });
 });

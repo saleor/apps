@@ -1,6 +1,6 @@
 {
   "name": "saleor-app-smtp",
-  "version": "2.11.7",
+  "version": "2.11.9",
   "private": true,
   "type": "module",
   "scripts": {

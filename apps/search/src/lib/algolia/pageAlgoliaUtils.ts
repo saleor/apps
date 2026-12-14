@@ -1,12 +1,20 @@
 import { EditorJsPlaintextRenderer } from "@saleor/apps-shared/editor-js-plaintext-renderer";
 
-import { type PageDataFragment } from "../../../generated/graphql";
+import { type LanguageCodeEnum, type PageDataFragment } from "../../../generated/graphql";
 import { mapSelectedAttributesToRecord } from "./algoliaUtils";
+import { languageIndexSegment } from "./language-indexes";
 import { metadataToAlgoliaAttribute } from "./metadata-to-algolia-attribute";
 
-export function pageToAlgoliaIndexId(indexNamePrefix: string | undefined) {
+export function pageToAlgoliaIndexId(
+  indexNamePrefix: string | undefined,
+  languageCode: LanguageCodeEnum | null = null,
+) {
   const normalizedPrefix = indexNamePrefix === "" ? undefined : indexNamePrefix;
-  const nameSegments = [normalizedPrefix, "pages"];
+  const nameSegments = [
+    normalizedPrefix,
+    "pages",
+    languageCode && languageIndexSegment(languageCode),
+  ];
 
   return nameSegments.filter((s) => s != null).join(".");
 }

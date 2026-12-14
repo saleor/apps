@@ -6,6 +6,9 @@ fragment ProductVariantFields on ProductVariant {
   }
   id
   name
+  translation(languageCode: $languageCode) @include(if: $withTranslation) {
+    name
+  }
   sku
   pricing {
     price {

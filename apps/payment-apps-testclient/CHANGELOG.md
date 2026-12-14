@@ -1,5 +1,23 @@
 # saleor-payment-apps-testclient
 
+## 0.4.2
+
+### Patch Changes
+
+- 42d2621: After a Square Terminal payment, the summary now shows its Terminal checkout. Before, it was missing whenever Saleor had already recorded the result from Square's webhook.
+
+## 0.4.1
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 0.4.0
+
+### Minor Changes
+
+- 10833ed: The Square Terminal page now takes payments the way a POS system does: through Saleor's `transactionInitialize` and `transactionProcess`, using the token of an allowed POS app set in `TERMINAL_POS_APP_TOKEN`. Before, it signed tokens for the Terminal app's own endpoints, which no longer exist. Status checks now back off to 2, 4 and 8 seconds, then every 10 seconds.
+
 ## 0.3.0
 
 ### Minor Changes

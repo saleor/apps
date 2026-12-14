@@ -1,10 +1,15 @@
 import { actions, useAppBridge } from "@saleor/app-sdk/app-bridge";
 import {
+  AppPageShell,
   AsideInfoCard,
   Callout,
+  Code,
   EmptyAssignCallout,
   iconSize,
   iconStrokeWidthBySize,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
   SettingsSection,
   Skeleton,
 } from "@saleor/apps-ui-next";
@@ -14,8 +19,6 @@ import { useRouter } from "next/router";
 
 import { TransactionEventReportForm } from "@/components/transaction-event-report-form";
 import { type TransactionFragment, useTransactionDetailsViaIdQuery } from "@/generated/graphql";
-import { PageShell } from "@/modules/ui/page-shell";
-import { Code, Row, RowList, SectionBody } from "@/modules/ui/rows";
 import { TransactionEventPill } from "@/modules/ui/transaction-event-pill";
 
 const formatMoney = (amount: number, currency: string, locale?: string) =>
@@ -100,19 +103,19 @@ const TransactionPage = () => {
   const events = () => {
     if (fetching && !data) {
       return (
-        <SectionBody>
+        <SettingsFieldStack>
           <Skeleton display="block" __height="3rem" __width="100%" borderRadius={2} />
-        </SectionBody>
+        </SettingsFieldStack>
       );
     }
 
     if (error || !transaction) {
       return (
-        <SectionBody>
+        <SettingsFieldStack>
           <Callout type="error" title="Could not load the transaction">
             <Text size={2}>{error?.message ?? `No transaction with ID ${transactionId}.`}</Text>
           </Callout>
-        </SectionBody>
+        </SettingsFieldStack>
       );
     }
 
@@ -129,7 +132,7 @@ const TransactionPage = () => {
     return (
       <RowList>
         {transaction.events.map((event) => (
-          <Row
+          <RowListItem
             key={event.id}
             title={event.message || sentenceCase(event.type)}
             description={formatDateTime(event.createdAt, locale)}
@@ -148,7 +151,7 @@ const TransactionPage = () => {
   };
 
   return (
-    <PageShell
+    <AppPageShell
       title={transaction?.name || "Transaction"}
       back={{ href: "/app/transactions", title: "Event reporter" }}
       actions={
@@ -181,15 +184,15 @@ const TransactionPage = () => {
             </>
           }
         >
-          <SectionBody>
+          <SettingsFieldStack>
             <TransactionEventReportForm
               transaction={transaction}
               onReported={() => refetch({ requestPolicy: "network-only" })}
             />
-          </SectionBody>
+          </SettingsFieldStack>
         </SettingsSection>
       )}
-    </PageShell>
+    </AppPageShell>
   );
 };
 

@@ -97,15 +97,22 @@ export class DynamoConfigRepository<
     return `CHANNEL_ID#${channelId}` as const;
   }
 
-  private fetchConfigIdFromChannelId(access: ConfigByChannelIdAccessPattern) {
-    const query = this.mappingEntity.build(GetItemCommand).key({
-      PK: this.getPK(access),
-      SK: this.getSKforSpecificChannel({
-        channelId: access.channelId,
-      }),
-    });
+  private async resolveConfigIdFromChannelId(access: ConfigByChannelIdAccessPattern) {
+    const result = await this.mappingEntity
+      .build(GetItemCommand)
+      .key({
+        PK: this.getPK(access),
+        SK: this.getSKforSpecificChannel({
+          channelId: access.channelId,
+        }),
+      })
+      .send();
 
-    return query.send();
+    if (!result.Item) {
+      return undefined;
+    }
+
+    return mappingSchema.build(Parser).parse(result.Item).configId;
   }
 
   private fetchConfigByItsId(access: ConfigByConfigIdAccessPattern) {
@@ -126,30 +133,21 @@ export class DynamoConfigRepository<
   async getChannelConfig(
     access: GetChannelConfigAccessPattern,
   ): Promise<Result<ChannelConfig | null, InstanceType<typeof RepoError>>> {
-    const channelId = "channelId" in access ? access.channelId : undefined;
-    /**
-     * We eventually need config id, so it's mutable. It's either provided or will be resolved later and written here
-     */
-    let configId = "configId" in access ? access.configId : undefined;
+    try {
+      const configId =
+        "configId" in access
+          ? access.configId
+          : await this.resolveConfigIdFromChannelId({
+              appId: access.appId,
+              saleorApiUrl: access.saleorApiUrl,
+              channelId: access.channelId,
+            });
 
-    if (!configId && channelId) {
-      const configIdResult = await this.fetchConfigIdFromChannelId({
-        appId: access.appId,
-        saleorApiUrl: access.saleorApiUrl,
-        channelId,
-      });
-
-      if (!configIdResult.Item) {
+      // A channel without a mapping, or mapped to "None" (mapping row without configId), has no config.
+      if (!configId) {
         return ok(null);
       }
 
-      const parsed = mappingSchema.build(Parser).parse(configIdResult.Item);
-
-      configId = parsed.configId;
-    }
-
-    if (configId) {
-      // todo error handling
       const result = await this.fetchConfigByItsId({
         appId: access.appId,
         saleorApiUrl: access.saleorApiUrl,
@@ -167,13 +165,13 @@ export class DynamoConfigRepository<
           parsed.parsedItem as ValidValue<TSchema>,
         ),
       );
+    } catch (e) {
+      return err(
+        new RepoError("Failed to fetch channel config from DynamoDB", {
+          cause: e,
+        }),
+      );
     }
-
-    return err(
-      new RepoError(
-        "Invalid access pattern provided. Either channelId or configId must be provided.",
-      ),
-    );
   }
 
   async saveChannelConfig(args: {

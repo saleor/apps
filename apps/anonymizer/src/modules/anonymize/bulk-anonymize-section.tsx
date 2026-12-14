@@ -1,4 +1,10 @@
-import { Callout, SettingsSection } from "@saleor/apps-ui-next";
+import {
+  Callout,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
+  SettingsSection,
+} from "@saleor/apps-ui-next";
 import { Box, Button, Text } from "@saleor/macaw-ui";
 import { useState } from "react";
 import { type OperationResult, useClient } from "urql";
@@ -18,7 +24,6 @@ import {
 } from "@/generated/graphql";
 import { createLogger } from "@/logger";
 
-import { ActionList, ActionRow, actionRowStyles, Count } from "./action-row";
 import {
   ANONYMIZED_METADATA_KEY,
   ANONYMIZED_METADATA_VALUE,
@@ -26,6 +31,7 @@ import {
   isOrderAnonymized,
 } from "./bulk-anonymize";
 import { ConfirmationModal } from "./confirmation-modal";
+import { Count } from "./count";
 import { type Failure, idleRun, RunProgress, RunResult, type RunState } from "./run-state";
 import { scrambleAddress, scrambleUserDetails } from "./scramble";
 import { useCheckoutDeletionSupport } from "./use-checkout-deletion-support";
@@ -357,23 +363,23 @@ export const BulkAnonymizeSection = () => {
       }
     >
       {scanError && (
-        <Box className={actionRowStyles.padded}>
+        <SettingsFieldStack>
           <Callout type="error" title="Scan failed">
             {scanError}
           </Callout>
-        </Box>
+        </SettingsFieldStack>
       )}
 
       {scanResult ? (
-        <ActionList>
-          <ActionRow
+        <RowList>
+          <RowListItem
             title="Orders"
             description={
               <>
                 <Count>{scanResult.orders.length}</Count> not anonymized yet
               </>
             }
-            actions={
+            end={
               <Button
                 variant="error"
                 onClick={() => setPendingAction("orders")}
@@ -385,8 +391,8 @@ export const BulkAnonymizeSection = () => {
           >
             <RunProgress run={ordersRun} label="Anonymizing orders" />
             <RunResult run={ordersRun} />
-          </ActionRow>
-          <ActionRow
+          </RowListItem>
+          <RowListItem
             title="Customers"
             description={
               <>
@@ -394,7 +400,7 @@ export const BulkAnonymizeSection = () => {
                 never counted or deleted.
               </>
             }
-            actions={
+            end={
               <Button
                 variant="error"
                 onClick={() => setPendingAction("customers")}
@@ -406,8 +412,8 @@ export const BulkAnonymizeSection = () => {
           >
             <RunProgress run={customersRun} label="Deleting customers" />
             <RunResult run={customersRun} />
-          </ActionRow>
-          <ActionRow
+          </RowListItem>
+          <RowListItem
             title="Checkouts"
             description={
               checkoutDeletionSupported ? (
@@ -418,7 +424,7 @@ export const BulkAnonymizeSection = () => {
                 "Requires Saleor 3.23+. This store does not support it."
               )
             }
-            actions={
+            end={
               <Button
                 variant="error"
                 onClick={() => setPendingAction("checkouts")}
@@ -430,16 +436,16 @@ export const BulkAnonymizeSection = () => {
           >
             <RunProgress run={checkoutsRun} label="Deleting checkouts" />
             <RunResult run={checkoutsRun} />
-          </ActionRow>
-        </ActionList>
+          </RowListItem>
+        </RowList>
       ) : (
-        <Box className={actionRowStyles.padded}>
+        <SettingsFieldStack>
           <Text size={2} color="default2">
             {scanning
               ? "Scanning orders, customers and checkouts…"
               : "Scan the store to count what will be processed. Nothing changes until you run an action and confirm it."}
           </Text>
-        </Box>
+        </SettingsFieldStack>
       )}
 
       <ConfirmationModal

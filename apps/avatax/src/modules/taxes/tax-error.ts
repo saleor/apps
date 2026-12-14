@@ -82,3 +82,10 @@ export const AvataxForbiddenAccessError = ExpectedError.subclass("AvataxForbidde
 });
 
 export const AvataxTimeoutError = ExpectedError.subclass("AvataxTimeoutError");
+
+/**
+ * AvaTax could not be reached or did not answer with its structured error (code + details),
+ * e.g. its gateway returned a 502 HTML page or its own authentication backend timed out.
+ * An outage on their side - nothing the merchant or we can fix, so not reported to Sentry.
+ */
+export const AvataxUnavailableError = ExpectedError.subclass("AvataxUnavailableError");

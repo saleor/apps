@@ -1,4 +1,4 @@
-import { AsideInfoCard } from "@saleor/apps-ui-next";
+import { AsideInfoCard, FlowSteps } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
 
 import { AtobaraiEnvPill } from "./atobarai-env-pill";
@@ -11,26 +11,33 @@ export const AtobaraiLegend = () => (
     fold={{
       title: "Before you start",
       children: (
-        <ol className={styles.steps}>
-          <li>
-            <Text size={2} color="default2">
-              Enroll with Net Protections. They send the{" "}
-              <Text as="span" size={2} fontWeight="medium" color="default1">
-                Merchant code, SP code and Terminal ID
-              </Text>{" "}
-              — one set for the test environment and one for production.
-            </Text>
-          </li>
-          <li>
-            <Text size={2} color="default2">
-              Make sure the Saleor channel uses{" "}
-              <Text as="span" size={2} fontWeight="medium" color="default1">
-                JPY
-              </Text>
-              . Channels in other currencies cannot take NP Atobarai payments and are not listed.
-            </Text>
-          </li>
-        </ol>
+        <FlowSteps
+          steps={[
+            {
+              text: (
+                <>
+                  Enroll with Net Protections. They send the{" "}
+                  <Text as="span" size={2} fontWeight="medium" color="default1">
+                    Merchant code, SP code and Terminal ID
+                  </Text>{" "}
+                  — one set for the test environment and one for production.
+                </>
+              ),
+            },
+            {
+              text: (
+                <>
+                  Make sure the Saleor channel uses{" "}
+                  <Text as="span" size={2} fontWeight="medium" color="default1">
+                    JPY
+                  </Text>
+                  . Channels in other currencies cannot take NP Atobarai payments and are not
+                  listed.
+                </>
+              ),
+            },
+          ]}
+        />
       ),
     }}
   >

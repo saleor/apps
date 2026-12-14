@@ -1,0 +1,75 @@
+# Translated names of the objects reference attribute values point to. A reference value's `name`
+# is the referenced object's name and has no translation of its own. Fetched once per sync batch:
+# nesting these under each product's `assignedAttributes` costs ~40k per product.
+query ReferencedObjectTranslations(
+  $first: Int!
+  $languageCode: LanguageCodeEnum!
+  $productIds: [ID!]!
+  $withProducts: Boolean!
+  $variantIds: [ID!]!
+  $withVariants: Boolean!
+  $pageIds: [ID!]!
+  $withPages: Boolean!
+  $categoryIds: [ID!]!
+  $withCategories: Boolean!
+  $collectionIds: [ID!]!
+  $withCollections: Boolean!
+) {
+  products(first: $first, where: { ids: $productIds }) @include(if: $withProducts) {
+    edges {
+      node {
+        id
+        translation(languageCode: $languageCode) {
+          name
+        }
+      }
+    }
+  }
+  productVariants(first: $first, ids: $variantIds) @include(if: $withVariants) {
+    edges {
+      node {
+        id
+        name
+        translation(languageCode: $languageCode) {
+          name
+        }
+        product {
+          name
+          translation(languageCode: $languageCode) {
+            name
+          }
+        }
+      }
+    }
+  }
+  pages(first: $first, where: { ids: $pageIds }) @include(if: $withPages) {
+    edges {
+      node {
+        id
+        translation(languageCode: $languageCode) {
+          title
+        }
+      }
+    }
+  }
+  categories(first: $first, where: { ids: $categoryIds }) @include(if: $withCategories) {
+    edges {
+      node {
+        id
+        translation(languageCode: $languageCode) {
+          name
+        }
+      }
+    }
+  }
+  collections(first: $first, where: { ids: $collectionIds }) @include(if: $withCollections) {
+    edges {
+      node {
+        id
+        translation(languageCode: $languageCode) {
+          name
+        }
+      }
+    }
+  }
+}

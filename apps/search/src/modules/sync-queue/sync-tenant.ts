@@ -33,6 +33,7 @@ import {
   type TenantClaim,
 } from "./sync-queue-repository";
 import { listBulkSyncPage, SALEOR_PAGE_SIZE, syncEntities } from "./sync-rows";
+import { expandFanOutPage } from "./translation-fan-out";
 
 const logger = createLogger("syncTenant");
 
@@ -44,6 +45,9 @@ const MAX_ROWS_PER_RUN = 2_000;
 /** A run goes around the queue again only for at least a full batch; fewer wait for the next tick. */
 export const MIN_ROWS_FOR_EXTRA_PASS = SALEOR_PAGE_SIZE;
 const MAX_ATTEMPTS = 3;
+
+/** 500 entities a run: a run syncs at most 2,000 rows, so fan-outs leave room for other changes. */
+export const MAX_FAN_OUT_PAGES_PER_RUN = 10;
 
 /** Consecutive failed runs after which a bulk sync gives up and lets dirty rows sync again. */
 export const MAX_BULK_SYNC_FAILURES = 5;
@@ -390,13 +394,66 @@ const runSyncTenant = async (
     }
   };
 
+  /**
+   * Marks the entities reached by fan-outs dirty, a page at a time, so they sync with the rest of
+   * the queue in this run. Bounded per run, so a category of 20,000 products spreads over ticks;
+   * the saved cursor lets the next run continue.
+   */
+  const expandFanOuts = async (ctx: SyncContext) => {
+    let pages = 0;
+
+    for (const row of await repository.listFanOuts(claim, MAX_FAN_OUT_PAGES_PER_RUN)) {
+      let cursor = row.cursor;
+
+      while (pages < MAX_FAN_OUT_PAGES_PER_RUN) {
+        const page = await expandFanOutPage(ctx.apiClient, row.source, cursor).catch(
+          (error: unknown) => {
+            if (isTransient(error)) throw error;
+            // Saleor rejected the query: repeating the same query can't help
+            logger.warn("Dropping a fan-out Saleor can't list", { source: row.source, error });
+
+            return null;
+          },
+        );
+
+        pages++;
+
+        if (page === null) {
+          await repository.deleteFanOutIfUnchanged(row);
+          break;
+        }
+
+        const written = await repository.markManyDirty({
+          saleorApiUrl: claim.saleorApiUrl,
+          appId: claim.appId,
+          entities: page.entities,
+          now: now(),
+        });
+
+        if (written.isErr()) throw written.error;
+
+        if (!page.next) {
+          await repository.deleteFanOutIfUnchanged(row);
+          break;
+        }
+
+        cursor = page.next;
+        // A new event restarted the row: the next run expands it from the start
+        if (!(await repository.saveFanOutCursor(row, cursor))) break;
+      }
+
+      if (pages >= MAX_FAN_OUT_PAGES_PER_RUN) break;
+    }
+  };
+
   const hasWorkLeft = async () => {
-    const [bulkSyncs, { rows }] = await Promise.all([
+    const [bulkSyncs, { rows }, fanOuts] = await Promise.all([
       repository.listBulkSyncs(claim),
       repository.listDirtyRows({ tenant: claim, limit: 1 }),
+      repository.listFanOuts(claim, 1),
     ]);
 
-    return bulkSyncs.length > 0 || rows.length > 0;
+    return bulkSyncs.length > 0 || rows.length > 0 || fanOuts.length > 0;
   };
 
   try {
@@ -422,6 +479,7 @@ const runSyncTenant = async (
     if (bulkSync) {
       await runBulkSync(ctx, bulkSync);
     } else {
+      await expandFanOuts(ctx);
       await syncDirtyRows(ctx);
       if (stats.synced > 0) await repository.recordLiveUpdate({ tenant: claim, at: now() });
     }

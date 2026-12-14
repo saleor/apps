@@ -4,7 +4,11 @@ import {
   type AlgoliaRootFields,
   AlgoliaRootFieldsKeys,
 } from "../../lib/algolia-fields";
-import { type ClientAppConfig } from "../../modules/configuration/configuration";
+import {
+  type ClientAppConfig,
+  type LanguagesConfig,
+  languagesOf,
+} from "../../modules/configuration/configuration";
 // `import type`: the repository is server-only and must not reach the browser bundle
 import type { BulkSyncType } from "../../modules/sync-queue/sync-queue-repository";
 
@@ -15,6 +19,7 @@ export type ConfigurationFormValues = {
   productFields: Record<AlgoliaRootFields, boolean>;
   pageTypeIds: string[];
   pageFields: Record<AlgoliaPageFields, boolean>;
+  languages: LanguagesConfig;
 };
 
 export type FormGroup = keyof ConfigurationFormValues;
@@ -24,6 +29,7 @@ export const FORM_GROUP_LABELS: Record<FormGroup, string> = {
   productFields: "Product records",
   pageTypeIds: "Page types",
   pageFields: "Page fields",
+  languages: "Languages",
 };
 
 const toToggles = <K extends string>(keys: readonly K[], enabled: string[]) =>
@@ -46,10 +52,28 @@ export const toFormValues = (config: ClientAppConfig): ConfigurationFormValues =
     AlgoliaPageFieldsKeys,
     config.pageFieldsMapping?.enabledAlgoliaFields ?? [...AlgoliaPageFieldsKeys],
   ),
+  languages: languagesOf(config),
+});
+
+/** Order and channels without languages don't count as changes. */
+const normalizeLanguages = ({ productLanguages, contentLanguages }: LanguagesConfig) => ({
+  productLanguages: Object.fromEntries(
+    Object.entries(productLanguages)
+      .filter(([, languages]) => languages.length > 0)
+      .map(([channel, languages]) => [channel, [...languages].sort()])
+      .sort(([a], [b]) => String(a).localeCompare(String(b))),
+  ),
+  contentLanguages: [...contentLanguages].sort(),
 });
 
 const normalize = (group: FormGroup, values: ConfigurationFormValues) =>
-  JSON.stringify(group === "pageTypeIds" ? [...values.pageTypeIds].sort() : values[group]);
+  JSON.stringify(
+    group === "pageTypeIds"
+      ? [...values.pageTypeIds].sort()
+      : group === "languages"
+      ? normalizeLanguages(values.languages)
+      : values[group],
+  );
 
 export const changedGroups = (
   saved: ConfigurationFormValues,

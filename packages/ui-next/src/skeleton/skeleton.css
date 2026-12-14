@@ -11,9 +11,17 @@
  * tinted one (an empty-state callout, a card footer) it stays darker than the surface instead of
  * blending into it.
  */
-.apps-ui-skeleton,
+/*
+ * Block by default, at zero specificity so a `display` prop on this package's Skeleton wins: an
+ * inline bar sits on its text's line box and keeps the loaded line height.
+ */
+:where(.apps-ui-skeleton),
 [data-macaw-ui-component="Skeleton"] {
   display: block;
+}
+
+.apps-ui-skeleton,
+[data-macaw-ui-component="Skeleton"] {
   flex-shrink: 0;
   min-height: 1px;
   min-width: 1px;

@@ -50,7 +50,7 @@ export const ProvidersSection = () => {
           <Skeleton display="block" __height="3rem" __width="100%" borderRadius={2} />
         </SettingsFieldStack>
       ) : data.length === 0 ? (
-        <Box className={styles.padded}>
+        <SettingsFieldStack>
           <EmptyAssignCallout
             icon={<FileKey size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
             title="No configurations yet"
@@ -66,7 +66,7 @@ export const ProvidersSection = () => {
               </Button>
             }
           />
-        </Box>
+        </SettingsFieldStack>
       ) : (
         <Box className={styles.list}>
           {data.map((item) => {

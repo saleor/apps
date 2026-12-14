@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.v2.json",
+  "extends": ["//"],
+  "tasks": {
+    "generate": {
+      "inputs": ["**/*.graphql", "graphql.config.ts", "package.json"],
+      "outputs": ["generated/**"]
+    }
+  }
+}

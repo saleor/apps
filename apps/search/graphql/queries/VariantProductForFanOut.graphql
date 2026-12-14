@@ -1,0 +1,7 @@
+query VariantProductForFanOut($id: ID!) {
+  productVariant(id: $id) {
+    product {
+      id
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../.oxlintrc.json"],
+  "overrides": [{ "files": ["src/record.ts"], "rules": { "no-console": "off" } }]
+}

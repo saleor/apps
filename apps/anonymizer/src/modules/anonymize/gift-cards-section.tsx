@@ -1,4 +1,10 @@
-import { Callout, SettingsSection } from "@saleor/apps-ui-next";
+import {
+  Callout,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
+  SettingsSection,
+} from "@saleor/apps-ui-next";
 import { Box, Button, Input, Text } from "@saleor/macaw-ui";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { type OperationResult, useClient } from "urql";
@@ -10,10 +16,11 @@ import {
 } from "@/generated/graphql";
 import { createLogger } from "@/logger";
 
-import { ActionList, ActionRow, actionRowStyles, Count } from "./action-row";
 import { chunkArray } from "./bulk-anonymize";
 import { ConfirmationModal } from "./confirmation-modal";
+import { Count } from "./count";
 import { aggregateBalancesByCurrency, formatBalances, giftCardMatchesEmail } from "./gift-cards";
+import inlineFormStyles from "./inline-form.module.css";
 import { type Failure, idleRun, RunProgress, RunResult, type RunState } from "./run-state";
 
 const logger = createLogger("GiftCardsSection");
@@ -200,20 +207,20 @@ export const GiftCardsSection = () => {
       description="Gift card personal data cannot be scrubbed in place, so removing it means deleting the card — which permanently destroys its remaining balance. Runs in your browser — keep this tab open until it finishes."
     >
       {error && (
-        <Box className={actionRowStyles.padded}>
+        <SettingsFieldStack>
           <Callout type="error" title="Something went wrong">
             {error}
           </Callout>
-        </Box>
+        </SettingsFieldStack>
       )}
-      <ActionList>
-        <ActionRow
+      <RowList>
+        <RowListItem
           title="A customer's gift cards"
           description="For erasure requests. Matches cards the customer bought or redeemed."
         >
           <Box
             as="form"
-            className={actionRowStyles.inlineForm}
+            className={inlineFormStyles.inlineForm}
             onSubmit={(event) => {
               event.preventDefault();
               void handleFind();
@@ -232,8 +239,8 @@ export const GiftCardsSection = () => {
           </Box>
           {matched !== null &&
             (matched.length ? (
-              <Box className={actionRowStyles.header}>
-                <Text size={2} color="default2" className={actionRowStyles.label}>
+              <Box className={inlineFormStyles.result}>
+                <Text size={2} color="default2" className={inlineFormStyles.resultText}>
                   <span>
                     <Count>{matched.length}</Count> gift cards found
                     {matchedBalances.length
@@ -252,9 +259,9 @@ export const GiftCardsSection = () => {
             ))}
           <RunProgress run={byEmailRun} label="Deleting gift cards" />
           <RunResult run={byEmailRun} />
-        </ActionRow>
+        </RowListItem>
 
-        <ActionRow
+        <RowListItem
           title="All gift cards"
           description={
             allCards === null ? (
@@ -268,7 +275,7 @@ export const GiftCardsSection = () => {
               </>
             )
           }
-          actions={
+          end={
             <>
               <Button variant="secondary" onClick={handleScanAll} disabled={busy}>
                 {scanning ? "Scanning…" : allCards ? "Re-scan" : "Scan"}
@@ -287,8 +294,8 @@ export const GiftCardsSection = () => {
         >
           <RunProgress run={bulkRun} label="Deleting all gift cards" />
           <RunResult run={bulkRun} />
-        </ActionRow>
-      </ActionList>
+        </RowListItem>
+      </RowList>
 
       <ConfirmationModal
         open={pendingAction === "byEmail"}

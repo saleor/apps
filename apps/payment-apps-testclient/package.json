@@ -1,6 +1,6 @@
 {
   "name": "saleor-payment-apps-testclient",
-  "version": "0.3.0",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -38,7 +38,6 @@
     "gql.tada": "1.8.10",
     "graphql": "catalog:",
     "graphql-request": "7.4.0",
-    "jose": "6.2.10",
     "lucide-react": "catalog:",
     "modern-errors": "catalog:",
     "modern-errors-serialize": "catalog:",

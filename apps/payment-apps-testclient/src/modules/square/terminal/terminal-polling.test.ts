@@ -2,33 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { scheduleTerminalPolling } from "./terminal-polling";
 
-describe("Terminal polling recovery", () => {
+describe("Terminal status polling", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("retries a failed status request and resets the delay after recovery", async () => {
+  it.each([
+    ["answered", vi.fn().mockResolvedValue(true)],
+    ["failing", vi.fn().mockRejectedValue(new Error("offline"))],
+  ])("backs off 2, 4 and 8 seconds, then polls every 10 seconds when %s", async (_label, poll) => {
     vi.useFakeTimers();
-    const poll = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    poll.mockClear();
     const stop = scheduleTerminalPolling(poll);
 
-    await vi.advanceTimersByTimeAsync(2500);
-    expect(poll).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(4999);
-    expect(poll).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(poll).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(2500);
-    expect(poll).toHaveBeenCalledTimes(3);
-    stop();
-    await vi.advanceTimersByTimeAsync(60000);
-    expect(poll).toHaveBeenCalledTimes(3);
-  });
-
-  it("caps the retry delay and handles rejected requests", async () => {
-    vi.useFakeTimers();
-    const poll = vi.fn().mockRejectedValue(new Error("offline"));
-    const stop = scheduleTerminalPolling(poll);
-
-    for (const delay of [2500, 5000, 10000, 20000, 30000, 30000]) {
+    for (const delay of [2000, 4000, 8000, 10000, 10000]) {
       const count = poll.mock.calls.length;
 
       await vi.advanceTimersByTimeAsync(delay - 1);
@@ -50,7 +35,7 @@ describe("Terminal polling recovery", () => {
     );
     const stop = scheduleTerminalPolling(poll);
 
-    await vi.advanceTimersByTimeAsync(2500);
+    await vi.advanceTimersByTimeAsync(2000);
     await vi.advanceTimersByTimeAsync(60000);
     expect(poll).toHaveBeenCalledTimes(1);
     stop();

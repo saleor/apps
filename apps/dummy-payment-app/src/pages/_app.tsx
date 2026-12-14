@@ -29,7 +29,7 @@ function NextApp({ Component, pageProps }: AppProps) {
           {isAppRoute ? (
             <AppBridgeGuard>
               <GraphQLProvider>
-                {/* Pages own their insets through `PageShell`; widgets are padded by the Dashboard. */}
+                {/* Pages own their insets through `AppPageShell`; widgets are padded by the Dashboard. */}
                 <Component {...pageProps} />
               </GraphQLProvider>
             </AppBridgeGuard>

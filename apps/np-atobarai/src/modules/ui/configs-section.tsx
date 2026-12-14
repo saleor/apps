@@ -4,6 +4,9 @@ import {
   IconButton,
   iconSize,
   iconStrokeWidthBySize,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
   SettingsSection,
 } from "@saleor/apps-ui-next";
 import { Box, Button, Text } from "@saleor/macaw-ui";
@@ -51,7 +54,7 @@ export const ConfigsSection = ({ configs, mapping, isDeleting, onAdd, onDelete }
       }
     >
       {configs.length === 0 ? (
-        <Box className={styles.padded}>
+        <SettingsFieldStack>
           <EmptyAssignCallout
             icon={<FileKey size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
             title="No configurations yet"
@@ -62,32 +65,33 @@ export const ConfigsSection = ({ configs, mapping, isDeleting, onAdd, onDelete }
               </Button>
             }
           />
-        </Box>
+        </SettingsFieldStack>
       ) : (
-        <Box className={styles.list}>
+        <RowList>
           {configs.map((config) => (
-            <Box key={config.id} className={styles.row} data-test-id={`config-row-${config.id}`}>
-              <Box className={styles.label}>
-                <Box className={styles.title}>
-                  <Text size={3} fontWeight="medium">
-                    {config.name}
-                  </Text>
+            <RowListItem
+              key={config.id}
+              data-test-id={`config-row-${config.id}`}
+              title={
+                <Box as="span" className={styles.title}>
+                  {config.name}
                   <AtobaraiEnvPill useSandbox={config.useSandbox} />
                 </Box>
-                <Text size={1} color="default2">
-                  Merchant code {config.merchantCode} ·{" "}
-                  {channelCountLabel(channelsUsing(config.id))}
-                </Text>
-              </Box>
-              <IconButton
-                aria-label={`Delete ${config.name}`}
-                disabled={isDeleting}
-                onClick={() => setPendingDelete(config)}
-                icon={<Trash2 size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
-              />
-            </Box>
+              }
+              description={`Merchant code ${config.merchantCode} · ${channelCountLabel(
+                channelsUsing(config.id),
+              )}`}
+              end={
+                <IconButton
+                  aria-label={`Delete ${config.name}`}
+                  disabled={isDeleting}
+                  onClick={() => setPendingDelete(config)}
+                  icon={<Trash2 size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
+                />
+              }
+            />
           ))}
-        </Box>
+        </RowList>
       )}
 
       <ActionDialog

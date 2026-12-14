@@ -1,6 +1,6 @@
 import { useAppBridge } from "@saleor/app-sdk/app-bridge";
 import { TextLink } from "@saleor/apps-ui";
-import { Callout, iconSize, iconStrokeWidthBySize } from "@saleor/apps-ui-next";
+import { AppPageShell, Callout, iconSize, iconStrokeWidthBySize } from "@saleor/apps-ui-next";
 import { Box, Button, Text } from "@saleor/macaw-ui";
 import { ScrollText } from "lucide-react";
 import { useRouter } from "next/router";
@@ -8,10 +8,8 @@ import { useRouter } from "next/router";
 import { ChannelSection } from "../modules/channel-configuration/ui/channel-section";
 import { ProvidersSection } from "../modules/provider-connections/ui/providers-section";
 import { AvataxLegend } from "../modules/ui/avatax-legend";
-import { AvataxPageShell } from "../modules/ui/avatax-page-shell";
 import { AvataxSetupCard } from "../modules/ui/avatax-setup-card";
 import { MatcherSection } from "../modules/ui/matcher-section";
-import styles from "../modules/ui/settings-list.module.css";
 
 const DOCS_URL = "https://docs.saleor.io/developer/app-store/apps/avatax/overview";
 
@@ -22,7 +20,7 @@ const ConfigurationPage = () => {
   const user = appBridgeState?.user;
 
   return (
-    <AvataxPageShell
+    <AppPageShell
       title="AvaTax"
       data-test-id="avatax-configuration-page"
       actions={
@@ -48,14 +46,14 @@ const ConfigurationPage = () => {
           <Text size={2}>Ask a staff member with the MANAGE_APPS permission.</Text>
         </Callout>
       ) : (
-        <Box className={styles.stack}>
+        <>
           <AvataxSetupCard />
           <ProvidersSection />
           <ChannelSection />
           <MatcherSection />
-        </Box>
+        </>
       )}
-    </AvataxPageShell>
+    </AppPageShell>
   );
 };
 

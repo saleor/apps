@@ -47,6 +47,7 @@ import {
   AvataxInvalidCredentialsError,
   AvataxStringLengthError,
   AvataxTimeoutError,
+  AvataxUnavailableError,
 } from "@/modules/taxes/tax-error";
 import { orderCalculateTaxesSyncWebhook } from "@/modules/webhooks/definitions/order-calculate-taxes";
 import { type CalculateTaxesPayload } from "@/modules/webhooks/payloads/calculate-taxes-payload";
@@ -541,15 +542,25 @@ const handler = orderCalculateTaxesSyncWebhook.createHandler(async (_req, ctx) =
           );
         }
 
-        if (error instanceof AvataxTimeoutError) {
-          logger.warn("AvaTax API request timed out", { error });
+        if (error instanceof AvataxTimeoutError || error instanceof AvataxUnavailableError) {
+          const isTimeout = error instanceof AvataxTimeoutError;
+
+          // AvaTax outage - Saleor retries, nothing for the merchant or us to fix
+          logger.warn("AvaTax connection problem - taxes not calculated", { error });
 
           span.setStatus({
             code: SpanStatusCode.ERROR,
-            message: "AvaTax API request timed out",
+            message: "Failed to calculate taxes: AvaTax connection problem",
           });
 
-          return Response.json({ message: "AvaTax API request timed out" }, { status: 504 });
+          return Response.json(
+            {
+              message: `AvaTax connection problem (${
+                isTimeout ? "request timed out" : "AvaTax unavailable"
+              }), failed to calculate taxes for order: ${orderId}`,
+            },
+            { status: isTimeout ? 504 : 502 },
+          );
         }
 
         reportUnhandledCalculateTaxesError(error, "500");

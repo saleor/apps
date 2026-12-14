@@ -15,7 +15,7 @@ export default defineConfig({
           sequence: {
             shuffle: true,
           },
-          include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+          include: ["src/modules/aboard/**/*.test.ts", "src/modules/aboard/**/*.test.tsx"],
           name: "unit",
           environment: "jsdom",
         },

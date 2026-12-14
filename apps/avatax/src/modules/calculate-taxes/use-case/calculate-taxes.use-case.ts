@@ -28,6 +28,7 @@ import {
   AvataxGetTaxWrongUserInputError,
   AvataxInvalidAddressError,
   AvataxTimeoutError,
+  AvataxUnavailableError,
   TaxIncompletePayloadErrors,
 } from "../../taxes/tax-error";
 import { type CalculateTaxesPayload } from "../../webhooks/payloads/calculate-taxes-payload";
@@ -48,6 +49,11 @@ export class CalculateTaxesUseCase {
     "FailedCalculatingTaxesError",
   );
   static TimeoutError = this.CalculateTaxesUseCaseError.subclass("TimeoutError");
+  /**
+   * AvaTax is down or unreachable (e.g. its gateway returns 502). Upstream outage, not our bug.
+   */
+  static AvataxUnavailableError =
+    this.CalculateTaxesUseCaseError.subclass("AvataxUnavailableError");
   /**
    * AvaTax rejected the addresses we sent. Caused by incomplete app/channel configuration,
    * not by anything Saleor can retry - hence it's mapped to 400, not 500.
@@ -233,6 +239,12 @@ export class CalculateTaxesUseCase {
 
         if (err instanceof AvataxTimeoutError) {
           return new CalculateTaxesUseCase.TimeoutError("AvaTax API request timed out", {
+            cause: err,
+          });
+        }
+
+        if (err instanceof AvataxUnavailableError) {
+          return new CalculateTaxesUseCase.AvataxUnavailableError("AvaTax connection problem", {
             cause: err,
           });
         }

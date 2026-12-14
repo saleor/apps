@@ -1,5 +1,7 @@
 import { TextLink } from "@saleor/apps-ui";
-import { Box, Button, Multiselect, Text, useTheme } from "@saleor/macaw-ui";
+import { ActionsMenu, ElevatedBox } from "@saleor/apps-ui-next";
+import { Box, Button, Multiselect, Text } from "@saleor/macaw-ui";
+import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useMemo, useState } from "react";
 
@@ -17,7 +19,6 @@ import {
 import { buildChannelMovePlan } from "./build-channel-move-plan";
 import { ConfigCardChannelList } from "./config-card-channel-list";
 import { ConfirmChannelMoveModal } from "./confirm-channel-move-modal";
-import { StripeConfigActionsMenu } from "./stripe-config-actions-menu";
 import styles from "./stripe-config-cards.module.css";
 import { StripeEnvBadge } from "./stripe-env-badge";
 import { stripeEnvLabel } from "./stripe-env-label";
@@ -65,17 +66,8 @@ export const StripeConfigCard = ({
 }: Props) => {
   const [editing, setEditing] = useState(false);
   const router = useRouter();
-  const { theme } = useTheme();
   const configInstance = StripeFrontendConfig.createFromSerializedFields(config);
   const envValue = configInstance.getStripeEnvValue();
-
-  const cardClassName = [
-    styles.card,
-    styles.cardElevated,
-    theme === "defaultDark" && styles.cardElevatedDark,
-  ]
-    .filter(Boolean)
-    .join(" ");
 
   const options = useMemo(
     () => toOptions(channels, mapping, config.id),
@@ -157,7 +149,7 @@ export const StripeConfigCard = ({
   };
 
   return (
-    <Box className={cardClassName} data-test-id={`stripe-config-card-${configInstance.id}`}>
+    <ElevatedBox className={styles.card} data-test-id={`stripe-config-card-${configInstance.id}`}>
       {isMoveConfirmOpen ? (
         <ConfirmChannelMoveModal
           moves={envChangingMoves}
@@ -215,14 +207,29 @@ export const StripeConfigCard = ({
               >
                 Assign channels
               </Button>
-              <StripeConfigActionsMenu
-                configId={configInstance.id}
-                configName={configInstance.name}
+              <ActionsMenu
+                label={`Actions for ${configInstance.name}`}
                 disabled={isDeleting}
-                onEdit={() => {
-                  void router.push(`/config/${configInstance.id}`);
-                }}
-                onDelete={onDelete}
+                data-test-id={`config-actions-${configInstance.id}`}
+                items={[
+                  {
+                    label: "Edit",
+                    icon: Pencil,
+                    disabled: isDeleting,
+                    onSelect: () => {
+                      void router.push(`/config/${configInstance.id}`);
+                    },
+                    "data-test-id": `config-actions-edit-${configInstance.id}`,
+                  },
+                  {
+                    label: "Delete",
+                    icon: Trash2,
+                    tone: "critical",
+                    disabled: isDeleting,
+                    onSelect: onDelete,
+                    "data-test-id": `config-actions-delete-${configInstance.id}`,
+                  },
+                ]}
               />
             </>
           )}
@@ -312,6 +319,6 @@ export const StripeConfigCard = ({
           </Box>
         </>
       )}
-    </Box>
+    </ElevatedBox>
   );
 };

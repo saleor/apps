@@ -1,5 +1,22 @@
 # saleor-app-payment-np-atobarai
 
+## 1.8.4
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 1.8.3
+
+### Patch Changes
+
+- d102566: Payment webhooks for a channel whose NP Atobarai configuration can't be read now answer that the app is not configured. Before, the webhook failed with an unhandled error.
+- 4f5fa1d: Only Saleor installing this app can now set up or replace its installation in your store. Before, another app installed in the same store could send its own token to the app's install endpoint and take over the installation, so the app stopped working in that store until you reinstalled it. Installing and reinstalling the app works as before.
+- Updated dependencies [d102566]
+- Updated dependencies [4921b95]
+  - @saleor/dynamo-config-repository@1.0.11
+  - @saleor/apps-ui-next@0.4.0
+
 ## 1.8.2
 
 ### Patch Changes

@@ -11,6 +11,7 @@ import {
   AvataxInvalidCredentialsError,
   AvataxStringLengthError,
   AvataxTransactionAlreadyCancelledError,
+  AvataxUnavailableError,
 } from "../taxes/tax-error";
 import { assertUnreachableWithoutThrow } from "../utils/assert-unreachable";
 import { normalizeAvaTaxError } from "./avatax-error-normalizer";
@@ -102,10 +103,23 @@ export class AvataxErrorsParser {
     }),
   ]);
 
+  private static hasDetails(err: unknown) {
+    return typeof err === "object" && err !== null && Array.isArray(Reflect.get(err, "details"));
+  }
+
   parse(err: unknown, injectedErrorCapture = captureException) {
     const parsedError = AvataxErrorsParser.schema.safeParse(err);
 
     if (!parsedError.success) {
+      /*
+       * A real AvaTax API error always carries `details`. Without them the failure came from
+       * the transport or AvaTax's infrastructure: network error, non-JSON body (502 page) or
+       * an internal error such as their authentication backend timing out.
+       */
+      if (!AvataxErrorsParser.hasDetails(err)) {
+        return new AvataxUnavailableError("AvaTax connection problem", { cause: err });
+      }
+
       injectedErrorCapture(
         new AvataxErrorsParser.UnhandledErrorShapeError(
           "AvaTax returned error with unknown shape",

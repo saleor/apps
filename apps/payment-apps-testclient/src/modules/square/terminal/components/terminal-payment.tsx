@@ -10,6 +10,7 @@ import { scheduleTerminalPolling } from "@/modules/square/terminal/terminal-poll
 import {
   checkoutPath,
   clearRejectedTerminalAttempt,
+  mergeTerminalState,
   parseTerminalState,
   post,
   readTestSession,
@@ -95,20 +96,23 @@ export function TerminalPayment({
           saveTestSession(pendingSession);
         }
 
-        const result = parseTerminalState(
-          await post<unknown>("/api/terminal", {
-            action,
-            actorId,
-            saleorApiUrl,
-            checkoutId,
-            locationId,
-            deviceId,
-            attemptId: stableAttemptId,
-            associateId: associateId || undefined,
-            squareTeamMemberId: squareTeamMemberId || undefined,
-            reference: reference || undefined,
-            terminalCheckoutId: terminal?.terminalCheckoutId,
-          }),
+        const result = mergeTerminalState(
+          terminal,
+          parseTerminalState(
+            await post<unknown>("/api/terminal", {
+              action,
+              actorId,
+              saleorApiUrl,
+              checkoutId,
+              locationId,
+              deviceId,
+              attemptId: stableAttemptId,
+              associateId: associateId || undefined,
+              squareTeamMemberId: squareTeamMemberId || undefined,
+              reference: reference || undefined,
+              saleorTransactionId: terminal?.saleorTransactionId,
+            }),
+          ),
         );
         const nextSession = { ...pendingSession, terminal: result };
 
@@ -154,7 +158,7 @@ export function TerminalPayment({
       saleorApiUrl,
       session,
       squareTeamMemberId,
-      terminal?.terminalCheckoutId,
+      terminal,
     ],
   );
 
@@ -244,8 +248,12 @@ export function TerminalPayment({
               <strong>{terminal.status.replaceAll("_", " ")}</strong>
             </div>
             <div>
+              <small>Saleor transaction</small>
+              <code>{terminal.saleorTransactionId}</code>
+            </div>
+            <div>
               <small>Terminal checkout</small>
-              <code>{terminal.terminalCheckoutId}</code>
+              <code>{terminal.terminalCheckoutId ?? "Waiting for Square…"}</code>
             </div>
             {terminal.operatorActionRequired ? (
               <strong className="text-destructive">

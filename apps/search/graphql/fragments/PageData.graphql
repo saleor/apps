@@ -5,6 +5,13 @@ fragment PageData on Page {
   content
   seoTitle
   seoDescription
+  translation(languageCode: $languageCode) @include(if: $withTranslation) {
+    title
+    content
+    slug
+    seoTitle
+    seoDescription
+  }
   pageType {
     id
   }

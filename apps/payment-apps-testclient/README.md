@@ -30,9 +30,11 @@ set up outside the test client.
   and optional customer login for saving, listing, deleting, and paying with saved
   cards. Login happens after selecting Square.
 - **Square Terminal:** staff attribution, device/location selection, status polling,
-  cancellation, and recovery after refresh. This choice appears only when the
-  server has Terminal configuration; it is not advertised by Saleor as an online
-  gateway.
+  cancellation, and recovery after refresh. The client's server plays the POS backend:
+  it calls Saleor's `transactionInitialize` and `transactionProcess` with the token of a
+  Saleor app (`TERMINAL_POS_APP_TOKEN`) that has `HANDLE_PAYMENTS` and is allowed in
+  Square Terminal's POS apps. This choice appears only when that token is set; Saleor
+  does not advertise Square Terminal as an online gateway.
 
 The unified test client is public. It calls the Square apps through their public
 protocols and has no source dependency on their private implementations.
@@ -119,7 +121,7 @@ pnpm --filter saleor-payment-apps-testclient test:e2e
 ```
 
 Browser tests run a production build against simulated Saleor/Terminal services.
-They cover cart setup, gateway selection, Terminal signing, cancellation, and
+They cover cart setup, gateway selection, Terminal payments through Saleor, cancellation, and
 recovery. They do not exercise live provider accounts or physical Terminal hardware.
 Square payment summaries wait for Saleor payment coverage before enabling checkout
 completion; the existing Adyen and Stripe summaries retain their behavior.

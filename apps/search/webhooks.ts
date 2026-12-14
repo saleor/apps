@@ -12,7 +12,16 @@ import { webhookProductVariantCreated } from "./src/webhooks/definitions/product
 import { webhookProductVariantDeleted } from "./src/webhooks/definitions/product-variant-deleted";
 import { webhookProductVariantDiscountedPriceUpdated } from "./src/webhooks/definitions/product-variant-discounted-price-updated";
 import { webhookProductVariantOutOfStock } from "./src/webhooks/definitions/product-variant-out-of-stock";
+import { webhookProductVariantStockUpdated } from "./src/webhooks/definitions/product-variant-stock-updated";
 import { webhookProductVariantUpdated } from "./src/webhooks/definitions/product-variant-updated";
+import { webhookTranslationCreated } from "./src/webhooks/definitions/translation-created";
+import { webhookTranslationUpdated } from "./src/webhooks/definitions/translation-updated";
+
+/**
+ * Need MANAGE_TRANSLATIONS, which installations from before language indexes don't have: those
+ * get the webhooks only after staff grants it (see `translation-sync`).
+ */
+export const translationWebhooks = [webhookTranslationCreated, webhookTranslationUpdated];
 
 export const appWebhooks = [
   webhookProductCreated,
@@ -23,6 +32,7 @@ export const appWebhooks = [
   webhookProductVariantUpdated,
   webhookProductVariantOutOfStock,
   webhookProductVariantBackInStock,
+  webhookProductVariantStockUpdated,
   webhookProductVariantDiscountedPriceUpdated,
   webhookCategoryCreated,
   webhookCategoryUpdated,

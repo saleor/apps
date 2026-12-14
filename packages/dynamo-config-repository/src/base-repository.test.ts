@@ -105,6 +105,145 @@ describe("DynamoConfigRepository", () => {
     });
   });
 
+  const configRow = {
+    configId: "1",
+    PK: "https://google.com/graphql/#app-id",
+    SK: "CONFIG_ID#1",
+    configName: "test 1",
+    token: "asd",
+    modifiedAt: "",
+    createdAt: "",
+  };
+
+  const createRepoWithThrowingMapper = () => {
+    const { toolboxEntity, toolboxSchema, table, AppChannelConfig } = bootstrapTest();
+
+    const repo = createDynamoConfigRepository({
+      table,
+      configItem: { toolboxEntity, entitySchema: toolboxSchema, idAttr: "configId" },
+      mapping: {
+        singleDynamoItemToDomainEntity(): InstanceType<typeof AppChannelConfig> {
+          throw new Error("Decryption failed");
+        },
+        singleDomainEntityToDynamoItem(channelConfig) {
+          return { configId: channelConfig.id, token: "", configName: "" };
+        },
+      },
+    });
+
+    return { repo, toolboxEntity, table };
+  };
+
+  describe("getChannelConfig failures", () => {
+    it("Returns null for a channel mapped to None (mapping row without configId)", async () => {
+      const { toolboxEntity, repo } = bootstrapTest();
+      const entitySpy = toolboxEntity.build(EntitySpy);
+
+      entitySpy.on(GetItemCommand).resolve({ Item: configRow, $metadata: { httpStatusCode: 200 } });
+      repo.mappingEntity
+        .build(EntitySpy)
+        .on(GetItemCommand)
+        .resolve({
+          $metadata: { httpStatusCode: 200 },
+          Item: {
+            PK: "https://google.com/graphql/#app-id",
+            SK: "CHANNEL_ID#channel-1",
+            channelId: "channel-1",
+          },
+        });
+
+      const result = await repo.getChannelConfig({
+        saleorApiUrl: createSaleorApiUrl("https://google.com/graphql/"),
+        appId: "app-id",
+        channelId: "channel-1",
+      });
+
+      expect(result._unsafeUnwrap()).toBeNull();
+      expect(entitySpy.sent(GetItemCommand).count()).toBe(0);
+    });
+
+    it("Returns Err when the mapper throws, by config ID", async () => {
+      const { repo, toolboxEntity } = createRepoWithThrowingMapper();
+
+      toolboxEntity
+        .build(EntitySpy)
+        .on(GetItemCommand)
+        .resolve({ Item: configRow, $metadata: { httpStatusCode: 200 } });
+
+      const result = await repo.getChannelConfig({
+        saleorApiUrl: createSaleorApiUrl("https://google.com/graphql/"),
+        appId: "app-id",
+        configId: "1",
+      });
+
+      expect(result._unsafeUnwrapErr().message).toContain("Decryption failed");
+    });
+
+    it("Returns Err when the mapper throws, by channel ID", async () => {
+      const { repo, toolboxEntity } = createRepoWithThrowingMapper();
+
+      toolboxEntity
+        .build(EntitySpy)
+        .on(GetItemCommand)
+        .resolve({ Item: configRow, $metadata: { httpStatusCode: 200 } });
+      repo.mappingEntity
+        .build(EntitySpy)
+        .on(GetItemCommand)
+        .resolve({
+          $metadata: { httpStatusCode: 200 },
+          Item: {
+            PK: "https://google.com/graphql/#app-id",
+            SK: "CHANNEL_ID#channel-1",
+            channelId: "channel-1",
+            configId: "1",
+          },
+        });
+
+      const result = await repo.getChannelConfig({
+        saleorApiUrl: createSaleorApiUrl("https://google.com/graphql/"),
+        appId: "app-id",
+        channelId: "channel-1",
+      });
+
+      expect(result.isErr()).toBe(true);
+    });
+
+    it("Returns Err when DynamoDB rejects", async () => {
+      const { toolboxEntity, repo } = bootstrapTest();
+
+      toolboxEntity.build(EntitySpy).on(GetItemCommand).reject(new Error("Network down"));
+
+      const result = await repo.getChannelConfig({
+        saleorApiUrl: createSaleorApiUrl("https://google.com/graphql/"),
+        appId: "app-id",
+        configId: "1",
+      });
+
+      expect(result.isErr()).toBe(true);
+    });
+  });
+
+  describe("getRootConfig failures", () => {
+    it("Returns Err when the mapper throws for one row", async () => {
+      const { repo, toolboxEntity, table } = createRepoWithThrowingMapper();
+
+      table
+        .build(TableSpy)
+        .on(QueryCommand)
+        .resolve({
+          Items: [{ entity: toolboxEntity.entityName, ...configRow }],
+          $metadata: { httpStatusCode: 200 },
+        });
+
+      const result = await repo.getRootConfig({
+        appId: "app-id",
+        saleorApiUrl: createSaleorApiUrl("https://google.com/graphql/"),
+      });
+
+      expect(result.isErr()).toBe(true);
+    });
+  });
+
   describe("saveChannelConfig", () => {
     it("Saves item", async () => {
       expect.assertions(2);

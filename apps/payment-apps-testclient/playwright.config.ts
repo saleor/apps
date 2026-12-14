@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
-  // The simulated service shares attempt state and a fixed port across scenarios.
+  // The simulated Saleor API shares payment state and a fixed port across scenarios.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -26,10 +26,7 @@ export default defineConfig({
     timeout: 300_000,
     env: {
       NEXT_PUBLIC_INITIAL_CHANNEL_SLUG: "default-channel",
-      SALEOR_APP_ID: "browser-terminal-app",
-      TERMINAL_APP_URL: "http://localhost:4319",
-      INTEGRATION_JWT_ISSUER: "terminal-browser-poc",
-      INTEGRATION_JWT_SHARED_SECRET: "terminal-browser-poc-secret-for-local-tests-only",
+      TERMINAL_POS_APP_TOKEN: "browser-pos-app-token",
     },
   },
 });

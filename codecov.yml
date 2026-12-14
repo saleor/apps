@@ -48,6 +48,8 @@ coverage:
         flags: [handlebars]
       packages-logger:
         flags: [logger]
+      packages-migrate-to-saleor:
+        flags: [migrate-to-saleor]
       packages-otel:
         flags: [otel]
       packages-oxlint:
@@ -134,6 +136,9 @@ flags:
   logger:
     paths:
       - packages/logger/
+  migrate-to-saleor:
+    paths:
+      - packages/migrate-to-saleor/
   otel:
     paths:
       - packages/otel/

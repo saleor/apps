@@ -7,6 +7,7 @@ import { env } from "@/env";
 
 import packageJson from "../../../package.json";
 import { appDeletedWebhook } from "../../app/api/webhooks/app-deleted/webhook-definition";
+import { APP_IDENTIFIER } from "../../lib/app-identifier";
 import { createLogger } from "../../logger";
 import { loggerContext } from "../../logger-context";
 import { DEPRECATION_REASON } from "../../modules/deprecation/deprecation-reason";
@@ -40,7 +41,7 @@ export default wrapWithLoggerContext(
           dataPrivacyUrl: "https://saleor.io/legal/privacy/",
           extensions: [],
           homepageUrl: "https://github.com/saleor/apps",
-          id: "saleor.app.product-feed",
+          id: APP_IDENTIFIER,
           name: "Product Feed (deprecated)",
           permissions: ["MANAGE_PRODUCTS"],
           supportUrl: "https://github.com/saleor/apps/discussions",

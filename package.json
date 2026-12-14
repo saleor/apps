@@ -36,11 +36,16 @@
     }
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "catalog:",
+    "@aws-sdk/lib-dynamodb": "catalog:",
     "@changesets/cli": "3.0.3",
     "@cspell/cspell-types": "8.17.5",
-    "@next/eslint-plugin-next": "16.3.8",
+    "@next/eslint-plugin-next": "catalog:",
+    "@playwright/test": "catalog:",
     "@saleor/app-sdk": "catalog:",
+    "@saleor/verify-kit": "workspace:*",
     "@stylistic/eslint-plugin": "4.2.0",
+    "@types/node": "catalog:",
     "@vitest/eslint-plugin": "1.1.38",
     "cspell": "8.17.5",
     "eslint-plugin-depend": "1.5.0",

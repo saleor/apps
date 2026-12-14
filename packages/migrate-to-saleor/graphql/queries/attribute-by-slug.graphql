@@ -1,0 +1,5 @@
+query AttributeBySlug($slug: String!) {
+  attribute(slug: $slug) {
+    id
+  }
+}

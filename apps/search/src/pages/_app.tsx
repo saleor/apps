@@ -10,7 +10,6 @@ import { IframeProtectedWrapper } from "@saleor/apps-shared/iframe-protected-wra
 import { NoSSRWrapper } from "@saleor/apps-shared/no-ssr-wrapper";
 import { ThemeSynchronizer } from "@saleor/apps-shared/theme-synchronizer";
 import { ThemeProvider } from "@saleor/macaw-ui";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type AppProps } from "next/app";
 
 import { trpcClient } from "../modules/trpc/trpc-client";
@@ -20,14 +19,6 @@ import { trpcClient } from "../modules/trpc/trpc-client";
  * TODO: This is React 18 issue, consider hiding this workaround inside app-sdk
  */
 export const appBridgeInstance = typeof window !== "undefined" ? new AppBridge() : undefined;
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-    },
-  },
-});
 
 function NextApp({ Component, pageProps }: AppProps) {
   return (
@@ -41,9 +32,8 @@ function NextApp({ Component, pageProps }: AppProps) {
             <GraphQLProvider>
               <ThemeSynchronizer />
               <RoutePropagator />
-              <QueryClientProvider client={queryClient}>
-                <Component {...pageProps} />
-              </QueryClientProvider>
+              {/* withTRPC provides the QueryClient, so tRPC hooks and `useQueryClient` share one cache */}
+              <Component {...pageProps} />
             </GraphQLProvider>
           </AppBridgeProvider>
         </IframeProtectedWrapper>

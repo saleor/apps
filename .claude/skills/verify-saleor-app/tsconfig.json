@@ -1,0 +1,10 @@
+{
+  "extends": "../../../packages/typescript-config/base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "incremental": false,
+    "types": ["node"]
+  },
+  "include": ["lib/**/*.mts", "../../../apps/*/verify/**/*.mts"]
+}

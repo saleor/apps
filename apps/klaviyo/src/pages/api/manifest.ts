@@ -6,6 +6,7 @@ import { withSpanAttributes } from "@saleor/apps-otel/src/with-span-attributes";
 import pkg from "../../../package.json";
 import { appDeletedWebhook } from "../../app/api/webhooks/app-deleted/webhook-definition";
 import { env } from "../../env";
+import { APP_IDENTIFIER } from "../../lib/app-identifier";
 import { loggerContext } from "../../logger-context";
 import { customerCreatedWebhook } from "./webhooks/customer-created";
 import { fulfillmentCreatedWebhook } from "./webhooks/fulfillment-created";
@@ -31,7 +32,7 @@ const handler = wrapWithLoggerContext(
           requiredSaleorVersion: ">=3.22 <4",
           dataPrivacyUrl: "https://saleor.io/legal/privacy/",
           homepageUrl: "https://github.com/saleor/apps",
-          id: "saleor.app.klaviyo",
+          id: APP_IDENTIFIER,
           name: "Klaviyo",
           permissions: ["MANAGE_USERS", "MANAGE_ORDERS"],
           supportUrl: "https://github.com/saleor/apps/discussions",

@@ -1,22 +1,21 @@
 import { TextLink } from "@saleor/apps-ui";
 import {
-  AppPageHeader,
+  AppPageShell,
   AsideInfoCard,
   type ConfirmButtonTransitionState,
-  DetailPageLayout,
+  FlowSteps,
   iconSize,
   iconStrokeWidthBySize,
   ListSubheader,
+  RowList,
+  RowListItem,
   Savebar,
   SettingsFieldStack,
-  SettingsPageContent,
   SettingsSection,
   SetupChecklist,
-  setupChecklistStyles,
   Skeleton,
 } from "@saleor/apps-ui-next";
-import { Box, Input, Text, useTheme } from "@saleor/macaw-ui";
-import clsx from "clsx";
+import { Box, Input, Text } from "@saleor/macaw-ui";
 import { BookOpen, ShoppingCart, User, Workflow } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 
@@ -122,68 +121,56 @@ const KlaviyoLegend = () => (
       ),
     }}
   >
-    <ol className={styles.flow}>
-      {[
-        "Something happens in Saleor, for example an order is placed.",
-        "The app sends it to Klaviyo as a metric, together with the customer email.",
-        "Once the first event arrives, build flows and segments on that metric in Klaviyo.",
-      ].map((step, index) => (
-        <li key={step} className={styles.flowStep}>
-          <span className={styles.flowNumber}>{index + 1}</span>
-          <Text size={2} color="default2">
-            {step}
-          </Text>
-        </li>
-      ))}
-    </ol>
+    <FlowSteps
+      steps={[
+        { text: "Something happens in Saleor, for example an order is placed." },
+        { text: "The app sends it to Klaviyo as a metric, together with the customer email." },
+        {
+          text: "Once the first event arrives, build flows and segments on that metric in Klaviyo.",
+        },
+      ]}
+    />
   </AsideInfoCard>
 );
 
-const ConnectChecklist = () => {
-  const { theme } = useTheme();
-
-  return (
-    <SetupChecklist
-      className={clsx(
-        setupChecklistStyles.elevated,
-        theme === "defaultDark" && setupChecklistStyles.elevatedDark,
-      )}
-      title="Finish Klaviyo setup"
-      progress={{ done: 0, total: 1 }}
-      tasksSection={{ title: "Required" }}
-      tasks={[
+const ConnectChecklist = () => (
+  <SetupChecklist
+    elevated
+    title="Finish Klaviyo setup"
+    progress={{ done: 0, total: 1 }}
+    tasksSection={{ title: "Required" }}
+    tasks={[
+      {
+        id: "public-key",
+        title: "Connect your Klaviyo account",
+        description: "Paste the public API key below and save",
+        status: "active",
+        details:
+          "Until a key is saved, the app does not send anything to Klaviyo. Find the key in Klaviyo under Settings → Account → API keys.",
+      },
+    ]}
+    reviewSection={{
+      title: "Next in Klaviyo",
+      items: [
         {
-          id: "public-key",
-          title: "Connect your Klaviyo account",
-          description: "Paste the public API key below and save",
-          status: "active",
-          details:
-            "Until a key is saved, the app does not send anything to Klaviyo. Find the key in Klaviyo under Settings → Account → API keys.",
+          id: "flows",
+          icon: <Workflow size={iconSize.small} />,
+          title: "Build a flow on a Saleor metric",
+          description: "For example a welcome or post-purchase flow.",
+          onClick: () => openInNewTab(KLAVIYO_FLOWS_HELP_URL),
         },
-      ]}
-      reviewSection={{
-        title: "Next in Klaviyo",
-        items: [
-          {
-            id: "flows",
-            icon: <Workflow size={iconSize.small} />,
-            title: "Build a flow on a Saleor metric",
-            description: "For example a welcome or post-purchase flow.",
-            onClick: () => openInNewTab(KLAVIYO_FLOWS_HELP_URL),
-          },
-          {
-            id: "docs",
-            icon: <BookOpen size={iconSize.small} />,
-            title: "Read the app docs",
-            description: "What each event sends to Klaviyo.",
-            onClick: () => openInNewTab(DOCS_URL),
-          },
-        ],
-      }}
-      nextUp="Next up: Connect your Klaviyo account"
-    />
-  );
-};
+        {
+          id: "docs",
+          icon: <BookOpen size={iconSize.small} />,
+          title: "Read the app docs",
+          description: "What each event sends to Klaviyo.",
+          onClick: () => openInNewTab(DOCS_URL),
+        },
+      ],
+    }}
+    nextUp="Next up: Connect your Klaviyo account"
+  />
+);
 
 const FieldsSkeleton = ({ rows }: { rows: number }) => (
   <SettingsFieldStack>
@@ -224,115 +211,109 @@ export const ConfigurationView = ({ values, fallback, saveState, onSave }: Props
   const hasSavedKey = Boolean(values?.PUBLIC_TOKEN);
 
   return (
-    <DetailPageLayout withSavebar={!fallback}>
-      <AppPageHeader
-        title="Klaviyo"
-        actions={
-          <TextLink href={DOCS_URL} newTab size={2}>
-            Documentation
-          </TextLink>
-        }
-      />
-      <DetailPageLayout.Content>
-        <SettingsPageContent
-          description="Send store events to Klaviyo as metrics, so you can trigger flows and build segments on them."
-          aside={<KlaviyoLegend />}
-        >
-          {fallback ?? (
-            <form
-              id={FORM_ID}
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (current) onSave(current);
-              }}
+    <AppPageShell
+      title="Klaviyo"
+      actions={
+        <TextLink href={DOCS_URL} newTab size={2}>
+          Documentation
+        </TextLink>
+      }
+      description="Send store events to Klaviyo as metrics, so you can trigger flows and build segments on them."
+      aside={<KlaviyoLegend />}
+      savebar={
+        fallback ? null : (
+          <Savebar>
+            <Savebar.Spacer />
+            <Savebar.ConfirmButton
+              form={FORM_ID}
+              disabled={!isDirty || saveState === "loading"}
+              transitionState={saveState}
             >
-              <Box display="flex" flexDirection="column" gap={6}>
-                {values && !hasSavedKey ? <ConnectChecklist /> : null}
+              Save
+            </Savebar.ConfirmButton>
+          </Savebar>
+        )
+      }
+    >
+      {fallback ?? (
+        /* `display: contents` lets the shell space the sections; the form only groups the fields. */
+        <Box
+          as="form"
+          id={FORM_ID}
+          display="contents"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (current) onSave(current);
+          }}
+        >
+          {values && !hasSavedKey ? <ConnectChecklist /> : null}
 
-                <SettingsSection
-                  title="Klaviyo account"
-                  ownership="shop"
-                  description="One Klaviyo account receives events from every channel."
-                >
-                  {current ? (
-                    <SettingsFieldStack>
-                      <Input
-                        label="Public API key"
-                        name="PUBLIC_TOKEN"
-                        value={current.PUBLIC_TOKEN}
-                        onChange={(event) => update("PUBLIC_TOKEN", event.target.value)}
-                        helperText="Also called Site ID. Find it in Klaviyo under Settings → Account → API keys."
-                      />
-                    </SettingsFieldStack>
-                  ) : (
-                    <FieldsSkeleton rows={1} />
-                  )}
-                </SettingsSection>
-
-                <SettingsSection
-                  title="Events"
-                  ownership="shop"
-                  description="Each Saleor event is sent to Klaviyo under the metric name you set here. Renaming a metric starts a new one in Klaviyo — flows built on the old name stop receiving events."
-                >
-                  {current ? (
-                    <Box className={styles.list}>
-                      {eventGroups.map((group) => {
-                        const Icon = group.icon;
-
-                        return (
-                          <Fragment key={group.id}>
-                            <ListSubheader
-                              icon={
-                                <Icon
-                                  size={iconSize.small}
-                                  strokeWidth={iconStrokeWidthBySize.small}
-                                />
-                              }
-                            >
-                              {group.title}
-                            </ListSubheader>
-                            {group.events.map((event) => (
-                              <Box key={event.key} className={styles.row}>
-                                <Box className={styles.label}>
-                                  <Text size={3}>{event.label}</Text>
-                                  <Text size={1} color="default2">
-                                    {event.description}
-                                  </Text>
-                                </Box>
-                                <Input
-                                  size="small"
-                                  label="Klaviyo metric name"
-                                  name={event.key}
-                                  value={current[event.key]}
-                                  onChange={(e) => update(event.key, e.target.value)}
-                                />
-                              </Box>
-                            ))}
-                          </Fragment>
-                        );
-                      })}
-                    </Box>
-                  ) : (
-                    <FieldsSkeleton rows={4} />
-                  )}
-                </SettingsSection>
-              </Box>
-            </form>
-          )}
-        </SettingsPageContent>
-      </DetailPageLayout.Content>
-      {fallback ? null : (
-        <Savebar>
-          <Savebar.Spacer />
-          <Savebar.ConfirmButton
-            form={FORM_ID}
-            disabled={!isDirty || saveState === "loading"}
-            transitionState={saveState}
+          <SettingsSection
+            title="Klaviyo account"
+            ownership="shop"
+            description="One Klaviyo account receives events from every channel."
           >
-            Save
-          </Savebar.ConfirmButton>
-        </Savebar>
+            {current ? (
+              <SettingsFieldStack>
+                <Input
+                  label="Public API key"
+                  name="PUBLIC_TOKEN"
+                  value={current.PUBLIC_TOKEN}
+                  onChange={(event) => update("PUBLIC_TOKEN", event.target.value)}
+                  helperText="Also called Site ID. Find it in Klaviyo under Settings → Account → API keys."
+                />
+              </SettingsFieldStack>
+            ) : (
+              <FieldsSkeleton rows={1} />
+            )}
+          </SettingsSection>
+
+          <SettingsSection
+            title="Events"
+            ownership="shop"
+            description="Each Saleor event is sent to Klaviyo under the metric name you set here. Renaming a metric starts a new one in Klaviyo — flows built on the old name stop receiving events."
+          >
+            {current ? (
+              <RowList>
+                {eventGroups.map((group) => {
+                  const Icon = group.icon;
+
+                  return (
+                    <Fragment key={group.id}>
+                      <ListSubheader
+                        icon={
+                          <Icon size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />
+                        }
+                      >
+                        {group.title}
+                      </ListSubheader>
+                      {group.events.map((event) => (
+                        <RowListItem
+                          key={event.key}
+                          title={event.label}
+                          description={event.description}
+                          split
+                          end={
+                            <Input
+                              size="small"
+                              label="Klaviyo metric name"
+                              name={event.key}
+                              value={current[event.key]}
+                              onChange={(e) => update(event.key, e.target.value)}
+                            />
+                          }
+                        />
+                      ))}
+                    </Fragment>
+                  );
+                })}
+              </RowList>
+            ) : (
+              <FieldsSkeleton rows={4} />
+            )}
+          </SettingsSection>
+        </Box>
       )}
-    </DetailPageLayout>
+    </AppPageShell>
   );
 };

@@ -1,0 +1,8 @@
+query ShopLanguages {
+  shop {
+    languages {
+      code
+      language
+    }
+  }
+}

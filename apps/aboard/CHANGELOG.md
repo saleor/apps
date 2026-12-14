@@ -1,5 +1,18 @@
 # saleor-app-aboard
 
+## 1.1.2
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [4921b95]
+  - @saleor/apps-ui-next@0.4.0
+
 ## 1.1.0
 
 ### Minor Changes

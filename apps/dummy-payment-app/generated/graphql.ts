@@ -686,8 +686,6 @@ export type AddressInput = {
   /**
    * Determine if the address should be validated. By default, Saleor accepts only address inputs matching ruleset from [Google Address Data]{https://chromium-i18n.appspot.com/ssl-address), using [i18naddress](https://github.com/mirumee/google-i18n-address) library. Some mutations may require additional permissions to use the the field. More info about permissions can be found in relevant mutation.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   skipValidation?: InputMaybe<Scalars['Boolean']['input']>;
@@ -894,17 +892,9 @@ export type App = Node & ObjectWithMetadata & {
   author?: Maybe<Scalars['String']['output']>;
   /** App's brand data. */
   brand?: Maybe<AppBrand>;
-  /**
-   * Circuit breaker last state change date.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Circuit breaker last state change date. */
   breakerLastStateChange?: Maybe<Scalars['DateTime']['output']>;
-  /**
-   * Circuit breaker state, if open, sync webhooks operation is disrupted.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Circuit breaker state, if open, sync webhooks operation is disrupted. */
   breakerState: CircuitBreakerStateEnum;
   /**
    * URL to iframe with the configuration for the app.
@@ -932,11 +922,7 @@ export type App = Node & ObjectWithMetadata & {
   homepageUrl?: Maybe<Scalars['String']['output']>;
   /** The ID of the app. */
   id: Scalars['ID']['output'];
-  /**
-   * Canonical app ID from the manifest
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Canonical app ID from the manifest */
   identifier?: Maybe<Scalars['String']['output']>;
   /** Determine if app will be set active or not. */
   isActive?: Maybe<Scalars['Boolean']['output']>;
@@ -968,8 +954,6 @@ export type App = Node & ObjectWithMetadata & {
   privateMetafields?: Maybe<Scalars['Metadata']['output']>;
   /**
    * List of problems associated with this app.
-   *
-   * Added in Saleor 3.22.
    *
    * Requires one of the following permissions: AUTHENTICATED_APP, MANAGE_APPS.
    */
@@ -1204,25 +1188,13 @@ export type AppExtension = Node & {
   identifier?: Maybe<Scalars['String']['output']>;
   /** Label of the extension to show in the dashboard. */
   label: Scalars['String']['output'];
-  /**
-   * Name of the extension mount point in the dashboard. Value returned in UPPERCASE.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Name of the extension mount point in the dashboard. Value returned in UPPERCASE. */
   mountName: Scalars['String']['output'];
   /** List of the app extension's permissions. */
   permissions: Array<Permission>;
-  /**
-   * App extension settings.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** App extension settings. */
   settings: Scalars['JSON']['output'];
-  /**
-   * Name of the extension target in the dashboard. Value returned in UPPERCASE.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Name of the extension target in the dashboard. Value returned in UPPERCASE. */
   targetName: Scalars['String']['output'];
   /** URL of a view where extension's iframe is placed. */
   url: Scalars['String']['output'];
@@ -1246,17 +1218,9 @@ export type AppExtensionCountableEdge = {
 };
 
 export type AppExtensionFilterInput = {
-  /**
-   * Plain-text mount name (case insensitive)
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Plain-text mount name (case insensitive) */
   mountName?: InputMaybe<Array<Scalars['String']['input']>>;
-  /**
-   * Plain-text target name (case insensitive)
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Plain-text target name (case insensitive) */
   targetName?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -1281,11 +1245,7 @@ export type AppFilterInput = {
 };
 
 export type AppInput = {
-  /**
-   * Canonical app ID. If not provided, the identifier will be generated based on app.id.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Canonical app ID. If not provided, the identifier will be generated based on app.id. */
   identifier?: InputMaybe<Scalars['String']['input']>;
   /** Name of the app. */
   name?: InputMaybe<Scalars['String']['input']>;
@@ -1381,25 +1341,13 @@ export type AppManifestExtension = {
   identifier?: Maybe<Scalars['String']['output']>;
   /** Label of the extension to show in the dashboard. */
   label: Scalars['String']['output'];
-  /**
-   * Name of the extension mount point in the dashboard. Value returned in UPPERCASE.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Name of the extension mount point in the dashboard. Value returned in UPPERCASE. */
   mountName: Scalars['String']['output'];
   /** List of the app extension's permissions. */
   permissions: Array<Permission>;
-  /**
-   * App extension settings.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** App extension settings. */
   settings: Scalars['JSON']['output'];
-  /**
-   * Name of the extension target in the dashboard. Value returned in UPPERCASE.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Name of the extension target in the dashboard. Value returned in UPPERCASE. */
   targetName: Scalars['String']['output'];
   /** URL of a view where extension's iframe is placed. */
   url: Scalars['String']['output'];
@@ -1427,69 +1375,33 @@ export type AppManifestWebhook = {
   targetUrl: Scalars['String']['output'];
 };
 
-/**
- * Represents a problem associated with an app.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a problem associated with an app. */
 export type AppProblem = Node & {
   __typename?: 'AppProblem';
-  /**
-   * Number of occurrences.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Number of occurrences. */
   count: Scalars['Int']['output'];
-  /**
-   * The date and time when the problem was created.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The date and time when the problem was created. */
   createdAt: Scalars['DateTime']['output'];
   /**
    * Dismissal information. Null if the problem has not been dismissed.
    *
-   * Added in Saleor 3.22.
-   *
    * Requires one of the following permissions: AUTHENTICATED_APP, MANAGE_APPS.
    */
   dismissed?: Maybe<AppProblemDismissed>;
-  /**
-   * The ID of the app problem.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The ID of the app problem. */
   id: Scalars['ID']['output'];
-  /**
-   * Whether the problem has reached critical threshold.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Whether the problem has reached critical threshold. */
   isCritical: Scalars['Boolean']['output'];
-  /**
-   * Key identifying the type of problem.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Key identifying the type of problem. */
   key: Scalars['String']['output'];
-  /**
-   * The problem message.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The problem message. */
   message: Scalars['String']['output'];
-  /**
-   * The date and time when the problem was last updated.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The date and time when the problem was last updated. */
   updatedAt: Scalars['DateTime']['output'];
 };
 
 /**
  * Add a problem to the calling app.
- *
- * Added in Saleor 3.22.
  *
  * Requires one of the following permissions: AUTHENTICATED_APP.
  */
@@ -1530,8 +1442,6 @@ export type AppProblemCreateInput = {
 
 /**
  * Dismiss problems for an app.
- *
- * Added in Saleor 3.22.
  *
  * Requires one of the following permissions: MANAGE_APPS, AUTHENTICATED_APP.
  */
@@ -1590,31 +1500,19 @@ export type AppProblemDismissInput = {
   byStaffWithKeys?: InputMaybe<AppProblemDismissByStaffWithKeysInput>;
 };
 
-/**
- * Dismissal information for an app problem.
- *
- * Added in Saleor 3.22.
- */
+/** Dismissal information for an app problem. */
 export type AppProblemDismissed = {
   __typename?: 'AppProblemDismissed';
-  /**
-   * Whether the problem was dismissed by an App or a User.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Whether the problem was dismissed by an App or a User. */
   by: AppProblemDismissedByEnum;
   /**
    * The user who dismissed this problem. Null if dismissed by an app or the user was deleted.
-   *
-   * Added in Saleor 3.22.
    *
    * Requires one of the following permissions: MANAGE_STAFF.
    */
   user?: Maybe<User>;
   /**
    * Email of the user who dismissed this problem. Preserved even if the user is deleted.
-   *
-   * Added in Saleor 3.22.
    *
    * Requires one of the following permissions: AUTHENTICATED_STAFF_USER.
    */
@@ -1628,8 +1526,6 @@ export enum AppProblemDismissedByEnum {
 
 /**
  * Re-enable sync webhooks for provided app. Can be used to manually re-enable sync webhooks for the app before the cooldown period ends.
- *
- * Added in Saleor 3.21.
  *
  * Requires one of the following permissions: MANAGE_APPS.
  */
@@ -1869,11 +1765,7 @@ export type AssignNavigation = {
   menuErrors: Array<MenuError>;
 };
 
-/**
- * Represents an attribute assigned to an object.
- *
- * Added in Saleor 3.22.
- */
+/** Represents an attribute assigned to an object. */
 export type AssignedAttribute = {
   /** Attribute assigned to an object. */
   attribute: Attribute;
@@ -1918,11 +1810,7 @@ export type AssignedAttributeWhereInput = {
   value?: InputMaybe<AssignedAttributeValueInput>;
 };
 
-/**
- * Represents a boolean attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a boolean attribute. */
 export type AssignedBooleanAttribute = AssignedAttribute & {
   __typename?: 'AssignedBooleanAttribute';
   /** Attribute assigned to an object. */
@@ -1931,11 +1819,7 @@ export type AssignedBooleanAttribute = AssignedAttribute & {
   value?: Maybe<Scalars['Boolean']['output']>;
 };
 
-/**
- * Represents a single choice value of the attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a single choice value of the attribute. */
 export type AssignedChoiceAttributeValue = {
   __typename?: 'AssignedChoiceAttributeValue';
   /** Name of a value displayed in the interface. */
@@ -1947,20 +1831,12 @@ export type AssignedChoiceAttributeValue = {
 };
 
 
-/**
- * Represents a single choice value of the attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a single choice value of the attribute. */
 export type AssignedChoiceAttributeValueTranslationArgs = {
   languageCode: LanguageCodeEnum;
 };
 
-/**
- * Represents a date attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a date attribute. */
 export type AssignedDateAttribute = AssignedAttribute & {
   __typename?: 'AssignedDateAttribute';
   /** Attribute assigned to an object. */
@@ -1969,11 +1845,7 @@ export type AssignedDateAttribute = AssignedAttribute & {
   value?: Maybe<Scalars['Date']['output']>;
 };
 
-/**
- * Represents a date time attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a date time attribute. */
 export type AssignedDateTimeAttribute = AssignedAttribute & {
   __typename?: 'AssignedDateTimeAttribute';
   /** Attribute assigned to an object. */
@@ -1982,11 +1854,7 @@ export type AssignedDateTimeAttribute = AssignedAttribute & {
   value?: Maybe<Scalars['DateTime']['output']>;
 };
 
-/**
- * Represents file attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents file attribute. */
 export type AssignedFileAttribute = AssignedAttribute & {
   __typename?: 'AssignedFileAttribute';
   /** Attribute assigned to an object. */
@@ -1995,11 +1863,7 @@ export type AssignedFileAttribute = AssignedAttribute & {
   value?: Maybe<File>;
 };
 
-/**
- * Represents multi category reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi category reference attribute. */
 export type AssignedMultiCategoryReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedMultiCategoryReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2009,20 +1873,12 @@ export type AssignedMultiCategoryReferenceAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents multi category reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi category reference attribute. */
 export type AssignedMultiCategoryReferenceAttributeValueArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
 
-/**
- * Represents a multi choice attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a multi choice attribute. */
 export type AssignedMultiChoiceAttribute = AssignedAttribute & {
   __typename?: 'AssignedMultiChoiceAttribute';
   /** Attribute assigned to an object. */
@@ -2032,20 +1888,12 @@ export type AssignedMultiChoiceAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents a multi choice attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a multi choice attribute. */
 export type AssignedMultiChoiceAttributeValueArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
 
-/**
- * Represents multi collection reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi collection reference attribute. */
 export type AssignedMultiCollectionReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedMultiCollectionReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2055,20 +1903,12 @@ export type AssignedMultiCollectionReferenceAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents multi collection reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi collection reference attribute. */
 export type AssignedMultiCollectionReferenceAttributeValueArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
 
-/**
- * Represents multi page reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi page reference attribute. */
 export type AssignedMultiPageReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedMultiPageReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2078,20 +1918,12 @@ export type AssignedMultiPageReferenceAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents multi page reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi page reference attribute. */
 export type AssignedMultiPageReferenceAttributeValueArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
 
-/**
- * Represents multi product reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi product reference attribute. */
 export type AssignedMultiProductReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedMultiProductReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2101,20 +1933,12 @@ export type AssignedMultiProductReferenceAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents multi product reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi product reference attribute. */
 export type AssignedMultiProductReferenceAttributeValueArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
 
-/**
- * Represents multi product variant reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi product variant reference attribute. */
 export type AssignedMultiProductVariantReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedMultiProductVariantReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2124,20 +1948,12 @@ export type AssignedMultiProductVariantReferenceAttribute = AssignedAttribute & 
 };
 
 
-/**
- * Represents multi product variant reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents multi product variant reference attribute. */
 export type AssignedMultiProductVariantReferenceAttributeValueArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
 
-/**
- * Represents a numeric value of an attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a numeric value of an attribute. */
 export type AssignedNumericAttribute = AssignedAttribute & {
   __typename?: 'AssignedNumericAttribute';
   /** Attribute assigned to an object. */
@@ -2146,11 +1962,7 @@ export type AssignedNumericAttribute = AssignedAttribute & {
   value?: Maybe<Scalars['Float']['output']>;
 };
 
-/**
- * Represents plain text attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents plain text attribute. */
 export type AssignedPlainTextAttribute = AssignedAttribute & {
   __typename?: 'AssignedPlainTextAttribute';
   /** Attribute assigned to an object. */
@@ -2162,20 +1974,12 @@ export type AssignedPlainTextAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents plain text attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents plain text attribute. */
 export type AssignedPlainTextAttributeTranslationArgs = {
   languageCode: LanguageCodeEnum;
 };
 
-/**
- * Represents single category reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents single category reference attribute. */
 export type AssignedSingleCategoryReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedSingleCategoryReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2184,11 +1988,7 @@ export type AssignedSingleCategoryReferenceAttribute = AssignedAttribute & {
   value?: Maybe<Category>;
 };
 
-/**
- * Represents a single choice attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a single choice attribute. */
 export type AssignedSingleChoiceAttribute = AssignedAttribute & {
   __typename?: 'AssignedSingleChoiceAttribute';
   /** Attribute assigned to an object. */
@@ -2197,11 +1997,7 @@ export type AssignedSingleChoiceAttribute = AssignedAttribute & {
   value?: Maybe<AssignedChoiceAttributeValue>;
 };
 
-/**
- * Represents single collection reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents single collection reference attribute. */
 export type AssignedSingleCollectionReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedSingleCollectionReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2210,11 +2006,7 @@ export type AssignedSingleCollectionReferenceAttribute = AssignedAttribute & {
   value?: Maybe<Collection>;
 };
 
-/**
- * Represents single page reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents single page reference attribute. */
 export type AssignedSinglePageReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedSinglePageReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2223,11 +2015,7 @@ export type AssignedSinglePageReferenceAttribute = AssignedAttribute & {
   value?: Maybe<Page>;
 };
 
-/**
- * Represents single product reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents single product reference attribute. */
 export type AssignedSingleProductReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedSingleProductReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2236,11 +2024,7 @@ export type AssignedSingleProductReferenceAttribute = AssignedAttribute & {
   value?: Maybe<Product>;
 };
 
-/**
- * Represents single product variant reference attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents single product variant reference attribute. */
 export type AssignedSingleProductVariantReferenceAttribute = AssignedAttribute & {
   __typename?: 'AssignedSingleProductVariantReferenceAttribute';
   /** Attribute assigned to an object. */
@@ -2249,11 +2033,7 @@ export type AssignedSingleProductVariantReferenceAttribute = AssignedAttribute &
   value?: Maybe<ProductVariant>;
 };
 
-/**
- * Represents a swatch attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a swatch attribute. */
 export type AssignedSwatchAttribute = AssignedAttribute & {
   __typename?: 'AssignedSwatchAttribute';
   /** Attribute assigned to an object. */
@@ -2262,11 +2042,7 @@ export type AssignedSwatchAttribute = AssignedAttribute & {
   value?: Maybe<AssignedSwatchAttributeValue>;
 };
 
-/**
- * Represents a single swatch value.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a single swatch value. */
 export type AssignedSwatchAttributeValue = {
   __typename?: 'AssignedSwatchAttributeValue';
   /** File associated with the attribute. */
@@ -2277,29 +2053,17 @@ export type AssignedSwatchAttributeValue = {
   name?: Maybe<Scalars['String']['output']>;
   /** Slug of the selected swatch value. */
   slug?: Maybe<Scalars['String']['output']>;
-  /**
-   * Translation of the name.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Translation of the name. */
   translation?: Maybe<Scalars['String']['output']>;
 };
 
 
-/**
- * Represents a single swatch value.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a single swatch value. */
 export type AssignedSwatchAttributeValueTranslationArgs = {
   languageCode: LanguageCodeEnum;
 };
 
-/**
- * Represents text attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents text attribute. */
 export type AssignedTextAttribute = AssignedAttribute & {
   __typename?: 'AssignedTextAttribute';
   /** Attribute assigned to an object. */
@@ -2311,11 +2075,7 @@ export type AssignedTextAttribute = AssignedAttribute & {
 };
 
 
-/**
- * Represents text attribute.
- *
- * Added in Saleor 3.22.
- */
+/** Represents text attribute. */
 export type AssignedTextAttributeTranslationArgs = {
   languageCode: LanguageCodeEnum;
 };
@@ -2383,11 +2143,7 @@ export type Attribute = Node & ObjectWithMetadata & {
   productTypes: ProductTypeCountableConnection;
   /** A list of product types that use this attribute as a product variant attribute. */
   productVariantTypes: ProductTypeCountableConnection;
-  /**
-   * The reference types (product or page type) that are used to narrow down the choices of reference objects.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The reference types (product or page type) that are used to narrow down the choices of reference objects. */
   referenceTypes?: Maybe<Array<ReferenceType>>;
   /** Internal representation of an attribute name. */
   slug: Scalars['String']['output'];
@@ -2713,14 +2469,28 @@ export type AttributeCreateInput = {
   inputType?: InputMaybe<AttributeInputTypeEnum>;
   /** Whether the attribute is for variants only. */
   isVariantOnly?: InputMaybe<Scalars['Boolean']['input']>;
+  /**
+   * Fields required to update the attribute metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Name of an attribute displayed in the interface. */
   name: Scalars['String']['input'];
+  /**
+   * Fields required to update the attribute private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /**
    * Specifies reference types to narrow down the choices of reference objects. Applicable only for `REFERENCE` and `SINGLE_REFERENCE` attributes with `PRODUCT`, `PRODUCT_VARIANT` and `PAGE` entity types. Accepts `ProductType` IDs for `PRODUCT` and `PRODUCT_VARIANT` entity types, and `PageType` IDs for `PAGE` entity type. If omitted, all objects of the selected entity type are available as attribute values.
    *
    * A maximum of 100 reference types can be specified.
-   *
-   * Added in Saleor 3.22.
    */
   referenceTypes?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Internal representation of an attribute name. */
@@ -3081,14 +2851,28 @@ export type AttributeUpdateInput = {
   filterableInStorefront?: InputMaybe<Scalars['Boolean']['input']>;
   /** Whether the attribute is for variants only. */
   isVariantOnly?: InputMaybe<Scalars['Boolean']['input']>;
+  /**
+   * Fields required to update the attribute metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Name of an attribute displayed in the interface. */
   name?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the attribute private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /**
    * Specifies reference types to narrow down the choices of reference objects. Applicable only for `REFERENCE` and `SINGLE_REFERENCE` attributes with `PRODUCT`, `PRODUCT_VARIANT` and `PAGE` entity types. Accepts `ProductType` IDs for `PRODUCT` and `PRODUCT_VARIANT` entity types, and `PageType` IDs for `PAGE` entity type. If omitted, all objects of the selected entity type are available as attribute values.
    *
    * A maximum of 100 reference types can be specified.
-   *
-   * Added in Saleor 3.22.
    */
   referenceTypes?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** IDs of values to be removed from this attribute. */
@@ -3366,11 +3150,7 @@ export type AttributeValueInput = {
   numeric?: InputMaybe<Scalars['String']['input']>;
   /** Plain text content. */
   plainText?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * ID of the referenced entity for single reference attribute.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** ID of the referenced entity for single reference attribute. */
   reference?: InputMaybe<Scalars['ID']['input']>;
   /** List of entity IDs that will be used as references. */
   references?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -3566,6 +3346,12 @@ export type AttributeWhereInput = {
   OR?: InputMaybe<Array<AttributeWhereInput>>;
   entityType?: InputMaybe<AttributeEntityTypeEnumFilterInput>;
   /**
+   * Filter by external reference.
+   *
+   * Added in Saleor 3.23.
+   */
+  externalReference?: InputMaybe<StringFilterInput>;
+  /**
    * Whether the attribute can be filtered in dashboard.
    * @deprecated This flag is not used by Saleor. Keep the logic in the dashboard or use `Attribute` metadata instead.
    */
@@ -3607,11 +3393,7 @@ export type BulkAttributeValueInput = {
   numeric?: InputMaybe<Scalars['String']['input']>;
   /** Plain text content. */
   plainText?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * ID of the referenced entity for single reference attribute.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** ID of the referenced entity for single reference attribute. */
   reference?: InputMaybe<Scalars['ID']['input']>;
   /** List of entity IDs that will be used as references. */
   references?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -3690,11 +3472,7 @@ export type CardInput = {
   money: MoneyInput;
 };
 
-/**
- * Represents a card payment method used for a transaction.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a card payment method used for a transaction. */
 export type CardPaymentMethodDetails = PaymentMethodDetails & {
   __typename?: 'CardPaymentMethodDetails';
   /** Card brand. */
@@ -4101,11 +3879,7 @@ export type CategoryTranslatableContent = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** SEO title to translate. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Slug to translate.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Slug to translate. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Returns translated category fields for the given language code. */
   translation?: Maybe<CategoryTranslation>;
@@ -4164,11 +3938,7 @@ export type CategoryTranslation = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** Translated SEO title. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Translated category slug.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Translated category slug. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Represents the category fields to translate. */
   translatableContent?: Maybe<CategoryTranslatableContent>;
@@ -4298,8 +4068,6 @@ export type Channel = Node & ObjectWithMetadata & {
   stockSettings: StockSettings;
   /**
    * Channel specific tax configuration.
-   *
-   * Added in Saleor 3.20.
    *
    * Requires one of the following permissions: AUTHENTICATED_STAFF_USER, AUTHENTICATED_APP.
    */
@@ -4686,11 +4454,7 @@ export type Checkout = Node & ObjectWithMetadata & {
   chargeStatus: CheckoutChargeStatusEnum;
   /** The date and time when the checkout was created. */
   created: Scalars['DateTime']['output'];
-  /**
-   * The customer note for the checkout.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The customer note for the checkout. */
   customerNote: Scalars['String']['output'];
   /**
    * The delivery method selected for this checkout.
@@ -4821,8 +4585,6 @@ export type Checkout = Node & ObjectWithMetadata & {
   user?: Maybe<User>;
   /**
    * The voucher assigned to the checkout.
-   *
-   * Added in Saleor 3.18.
    *
    * Requires one of the following permissions: MANAGE_DISCOUNTS.
    */
@@ -5082,8 +4844,6 @@ export type CheckoutCreateInput = {
    * Checkout public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
-   *
-   * Added in Saleor 3.21.
    */
   metadata?: InputMaybe<Array<MetadataInput>>;
   /**
@@ -5092,21 +4852,11 @@ export type CheckoutCreateInput = {
    * Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
-   *
-   * Added in Saleor 3.21.
    */
   privateMetadata?: InputMaybe<Array<MetadataInput>>;
-  /**
-   * Indicates whether the billing address should be saved to the user’s address book upon checkout completion. Can only be set when a billing address is provided. If not specified along with the address, the default behavior is to save the address.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Indicates whether the billing address should be saved to the user’s address book upon checkout completion. Can only be set when a billing address is provided. If not specified along with the address, the default behavior is to save the address. */
   saveBillingAddress?: InputMaybe<Scalars['Boolean']['input']>;
-  /**
-   * Indicates whether the shipping address should be saved to the user’s address book upon checkout completion.Can only be set when a shipping address is provided. If not specified along with the address, the default behavior is to save the address.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Indicates whether the shipping address should be saved to the user’s address book upon checkout completion.Can only be set when a shipping address is provided. If not specified along with the address, the default behavior is to save the address. */
   saveShippingAddress?: InputMaybe<Scalars['Boolean']['input']>;
   /** The mailing address to where the checkout will be shipped. Note: the address will be ignored if the checkout doesn't contain shippable items. `skipValidation` requires HANDLE_CHECKOUTS and AUTHENTICATED_APP permissions. */
   shippingAddress?: InputMaybe<AddressInput>;
@@ -5165,8 +4915,6 @@ export type CheckoutCustomerDetach = {
 
 /**
  * Updates customer note in the existing checkout object.
- *
- * Added in Saleor 3.21.
  *
  * Triggers the following webhook events:
  * - CHECKOUT_UPDATED (async): A checkout was updated.
@@ -5379,8 +5127,6 @@ export type CheckoutLine = Node & ObjectWithMetadata & {
   /**
    * Determine if the line is a gift.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   isGift?: Maybe<Scalars['Boolean']['output']>;
@@ -5402,17 +5148,9 @@ export type CheckoutLine = Node & ObjectWithMetadata & {
    * Requires one of the following permissions: MANAGE_CHECKOUTS, HANDLE_CHECKOUTS.
    */
   priceOverrideReason?: Maybe<Scalars['String']['output']>;
-  /**
-   * The sum of the checkout line price prior to promotion.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The sum of the checkout line price prior to promotion. */
   priorTotalPrice?: Maybe<Money>;
-  /**
-   * The unit price of the checkout line prior to promotion.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The unit price of the checkout line prior to promotion. */
   priorUnitPrice?: Maybe<Money>;
   /** List of private metadata items. Requires staff permissions to access. */
   privateMetadata: Array<MetadataItem>;
@@ -5556,9 +5294,7 @@ export type CheckoutLineUpdateInput = {
   /** ID of the line. */
   lineId?: InputMaybe<Scalars['ID']['input']>;
   /**
-   * Checkout line public metadata. Will add and update keys. To delete keys use deleteMetadata mutation.
-   *
-   * Added in Saleor 3.21. Can be read by any API client authorized to read the object it's attached to.
+   * Checkout line public metadata. Will add and update keys. To delete keys use deleteMetadata mutation. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
@@ -5697,23 +5433,11 @@ export type CheckoutSettings = {
    * Added in Saleor 3.23.
    */
   allowLegacyGiftCardUse: Scalars['Boolean']['output'];
-  /**
-   * The date time defines the earliest checkout creation date on which fully paid checkouts can begin to be automatically completed.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The date time defines the earliest checkout creation date on which fully paid checkouts can begin to be automatically completed. */
   automaticCompletionCutOffDate?: Maybe<Scalars['DateTime']['output']>;
-  /**
-   * The time in minutes to wait after a checkout is fully paid before automatically completing it.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The time in minutes to wait after a checkout is fully paid before automatically completing it. */
   automaticCompletionDelay?: Maybe<Scalars['Minute']['output']>;
-  /**
-   * Default `false`. Determines if the paid checkouts should be automatically completed. This setting applies only to checkouts where payment was processed through transactions.When enabled, the checkout will be automatically completed once the checkout `charge_status` reaches `FULL`. This occurs when the total sum of charged and authorized transaction amounts equals or exceeds the checkout's total amount.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** Default `false`. Determines if the paid checkouts should be automatically completed. This setting applies only to checkouts where payment was processed through transactions.When enabled, the checkout will be automatically completed once the checkout `charge_status` reaches `FULL`. This occurs when the total sum of charged and authorized transaction amounts equals or exceeds the checkout's total amount. */
   automaticallyCompleteFullyPaidCheckouts: Scalars['Boolean']['output'];
   /** Default `true`. Determines if the checkout mutations should use legacy error flow. In legacy flow, all mutations can raise an exception unrelated to the requested action - (e.g. out-of-stock exception when updating checkoutShippingAddress.) If `false`, the errors will be aggregated in `checkout.problems` field. Some of the `problems` can block the finalizing checkout process. The legacy flow will be removed in Saleor 4.0. The flow with `checkout.problems` will be the default one. */
   useLegacyErrorFlow: Scalars['Boolean']['output'];
@@ -5726,16 +5450,10 @@ export type CheckoutSettingsInput = {
    * Added in Saleor 3.23.
    */
   allowLegacyGiftCardUse?: InputMaybe<Scalars['Boolean']['input']>;
-  /**
-   * Settings for automatic completion of fully paid checkouts.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Settings for automatic completion of fully paid checkouts. */
   automaticCompletion?: InputMaybe<CheckoutAutoCompleteInput>;
   /**
    * Default `false`. Determines if the paid checkouts should be automatically completed. This setting applies only to checkouts where payment was processed through transactions.When enabled, the checkout will be automatically completed once the checkout `authorize_status` reaches `FULL`. This occurs when the total sum of charged and authorized transaction amounts equals or exceeds the checkout's total amount.
-   *
-   * Added in Saleor 3.20.
    * @deprecated Use `automatic_completion` instead.
    */
   automaticallyCompleteFullyPaidCheckouts?: InputMaybe<Scalars['Boolean']['input']>;
@@ -6406,11 +6124,7 @@ export type CollectionTranslatableContent = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** SEO title to translate. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Slug to translate
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Slug to translate */
   slug?: Maybe<Scalars['String']['output']>;
   /** Returns translated collection fields for the given language code. */
   translation?: Maybe<CollectionTranslation>;
@@ -6469,11 +6183,7 @@ export type CollectionTranslation = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** Translated SEO title. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Translated collection slug.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Translated collection slug. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Represents the collection fields to translate. */
   translatableContent?: Maybe<CollectionTranslatableContent>;
@@ -8127,11 +7837,7 @@ export type DiscountError = {
   message?: Maybe<Scalars['String']['output']>;
   /** List of products IDs which causes the error. */
   products?: Maybe<Array<Scalars['ID']['output']>>;
-  /**
-   * List of voucher codes which causes the error.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** List of voucher codes which causes the error. */
   voucherCodes?: Maybe<Array<Scalars['String']['output']>>;
 };
 
@@ -8249,43 +7955,27 @@ export type DraftOrderCreateInput = {
   discount?: InputMaybe<Scalars['PositiveDecimal']['input']>;
   /** External ID of this order. */
   externalReference?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Order language code.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Order language code. */
   languageCode?: InputMaybe<LanguageCodeEnum>;
   /** Variant line input consisting of variant ID and quantity of products. */
   lines?: InputMaybe<Array<OrderLineCreateInput>>;
   /**
-   * Order public metadata.
-   *
-   * Added in Saleor 3.21. Can be read by any API client authorized to read the object it's attached to.
+   * Order public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   metadata?: InputMaybe<Array<MetadataInput>>;
   /**
-   * Order private metadata.
-   *
-   * Added in Saleor 3.21. Requires permissions to modify and to read the metadata of the object it's attached to.
+   * Order private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** URL of a view where users should be redirected to see the order details. URL in RFC 1808 format. */
   redirectUrl?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Indicates whether the billing address should be saved to the user’s address book upon draft order completion. Can only be set when a billing address is provided. If not specified along with the address, the default behavior is to not save the address.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Indicates whether the billing address should be saved to the user’s address book upon draft order completion. Can only be set when a billing address is provided. If not specified along with the address, the default behavior is to not save the address. */
   saveBillingAddress?: InputMaybe<Scalars['Boolean']['input']>;
-  /**
-   * Indicates whether the shipping address should be saved to the user’s address book upon draft order completion.Can only be set when a shipping address is provided. If not specified along with the address, the default behavior is to not save the address.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Indicates whether the shipping address should be saved to the user’s address book upon draft order completion.Can only be set when a shipping address is provided. If not specified along with the address, the default behavior is to not save the address. */
   saveShippingAddress?: InputMaybe<Scalars['Boolean']['input']>;
   /** Shipping address of the customer. */
   shippingAddress?: InputMaybe<AddressInput>;
@@ -8300,11 +7990,7 @@ export type DraftOrderCreateInput = {
    * @deprecated Use `voucherCode` instead.
    */
   voucher?: InputMaybe<Scalars['ID']['input']>;
-  /**
-   * A code of the voucher associated with the order.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** A code of the voucher associated with the order. */
   voucherCode?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -8365,41 +8051,25 @@ export type DraftOrderInput = {
   discount?: InputMaybe<Scalars['PositiveDecimal']['input']>;
   /** External ID of this order. */
   externalReference?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Order language code.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Order language code. */
   languageCode?: InputMaybe<LanguageCodeEnum>;
   /**
-   * Order public metadata.
-   *
-   * Added in Saleor 3.21. Can be read by any API client authorized to read the object it's attached to.
+   * Order public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   metadata?: InputMaybe<Array<MetadataInput>>;
   /**
-   * Order private metadata.
-   *
-   * Added in Saleor 3.21. Requires permissions to modify and to read the metadata of the object it's attached to.
+   * Order private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** URL of a view where users should be redirected to see the order details. URL in RFC 1808 format. */
   redirectUrl?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Indicates whether the billing address should be saved to the user’s address book upon draft order completion. Can only be set when a billing address is provided. If not specified along with the address, the default behavior is to not save the address.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Indicates whether the billing address should be saved to the user’s address book upon draft order completion. Can only be set when a billing address is provided. If not specified along with the address, the default behavior is to not save the address. */
   saveBillingAddress?: InputMaybe<Scalars['Boolean']['input']>;
-  /**
-   * Indicates whether the shipping address should be saved to the user’s address book upon draft order completion.Can only be set when a shipping address is provided. If not specified along with the address, the default behavior is to not save the address.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Indicates whether the shipping address should be saved to the user’s address book upon draft order completion.Can only be set when a shipping address is provided. If not specified along with the address, the default behavior is to not save the address. */
   saveShippingAddress?: InputMaybe<Scalars['Boolean']['input']>;
   /** Shipping address of the customer. */
   shippingAddress?: InputMaybe<AddressInput>;
@@ -8414,11 +8084,7 @@ export type DraftOrderInput = {
    * @deprecated Use `voucherCode` instead.
    */
   voucher?: InputMaybe<Scalars['ID']['input']>;
-  /**
-   * A code of the voucher associated with the order.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** A code of the voucher associated with the order. */
   voucherCode?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -8850,8 +8516,6 @@ export enum ExportScope {
 /**
  * Export voucher codes to csv/xlsx file.
  *
- * Added in Saleor 3.18.
- *
  * Requires one of the following permissions: MANAGE_DISCOUNTS.
  *
  * Triggers the following webhook events:
@@ -8949,6 +8613,23 @@ export type ExternalObtainAccessTokens = {
   /** A user instance. */
   user?: Maybe<User>;
 };
+
+/**
+ * Type of an object that can be looked up by its external reference.
+ *
+ * Added in Saleor 3.23.
+ */
+export enum ExternalReferenceTypeEnum {
+  Attribute = 'ATTRIBUTE',
+  Category = 'CATEGORY',
+  Collection = 'COLLECTION',
+  Order = 'ORDER',
+  Product = 'PRODUCT',
+  ProductVariant = 'PRODUCT_VARIANT',
+  Promotion = 'PROMOTION',
+  Voucher = 'VOUCHER',
+  Warehouse = 'WAREHOUSE'
+}
 
 /** Refresh user's access by custom plugin. */
 export type ExternalRefresh = {
@@ -9710,9 +9391,7 @@ export type GiftCardCreateInput = {
   /** Determine if gift card is active. */
   isActive: Scalars['Boolean']['input'];
   /**
-   * Gift Card public metadata.
-   *
-   * Added in Saleor 3.21. Can be read by any API client authorized to read the object it's attached to.
+   * Gift Card public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
@@ -9720,9 +9399,7 @@ export type GiftCardCreateInput = {
   /** The gift card note from the staff member. */
   note?: InputMaybe<Scalars['String']['input']>;
   /**
-   * Gift Card private metadata.
-   *
-   * Added in Saleor 3.21. Requires permissions to modify and to read the metadata of the object it's attached to.
+   * Gift Card private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
@@ -10234,17 +9911,13 @@ export type GiftCardUpdateInput = {
   /** The gift card expiry date. */
   expiryDate?: InputMaybe<Scalars['Date']['input']>;
   /**
-   * Gift Card public metadata.
-   *
-   * Added in Saleor 3.21. Can be read by any API client authorized to read the object it's attached to.
+   * Gift Card public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   metadata?: InputMaybe<Array<MetadataInput>>;
   /**
-   * Gift Card private metadata.
-   *
-   * Added in Saleor 3.21. Requires permissions to modify and to read the metadata of the object it's attached to.
+   * Gift Card private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
@@ -13260,23 +12933,17 @@ export type Mutation = {
   /**
    * Add a problem to the calling app.
    *
-   * Added in Saleor 3.22.
-   *
    * Requires one of the following permissions: AUTHENTICATED_APP.
    */
   appProblemCreate?: Maybe<AppProblemCreate>;
   /**
    * Dismiss problems for an app.
    *
-   * Added in Saleor 3.22.
-   *
    * Requires one of the following permissions: MANAGE_APPS, AUTHENTICATED_APP.
    */
   appProblemDismiss?: Maybe<AppProblemDismiss>;
   /**
    * Re-enable sync webhooks for provided app. Can be used to manually re-enable sync webhooks for the app before the cooldown period ends.
-   *
-   * Added in Saleor 3.21.
    *
    * Requires one of the following permissions: MANAGE_APPS.
    */
@@ -13603,8 +13270,6 @@ export type Mutation = {
   checkoutCustomerDetach?: Maybe<CheckoutCustomerDetach>;
   /**
    * Updates customer note in the existing checkout object.
-   *
-   * Added in Saleor 3.21.
    *
    * Triggers the following webhook events:
    * - CHECKOUT_UPDATED (async): A checkout was updated.
@@ -13995,8 +13660,6 @@ export type Mutation = {
   exportProducts?: Maybe<ExportProducts>;
   /**
    * Export voucher codes to csv/xlsx file.
-   *
-   * Added in Saleor 3.18.
    *
    * Requires one of the following permissions: MANAGE_DISCOUNTS.
    *
@@ -15066,15 +14729,11 @@ export type Mutation = {
   /**
    * Updates RefundSettings. The `Page` (Model) Type will be cleared from `reasonReferenceType`. When it's cleared, passing reason reference to refund mutations is no longer accepted and will raise error.
    *
-   * Added in Saleor 3.22.
-   *
    * Requires one of the following permissions: MANAGE_SETTINGS.
    */
   refundReasonReferenceClear?: Maybe<RefundReasonReferenceTypeClear>;
   /**
    * Update refund settings across all channels.
-   *
-   * Added in Saleor 3.22.
    *
    * Requires one of the following permissions: MANAGE_SETTINGS.
    */
@@ -15574,8 +15233,6 @@ export type Mutation = {
   /**
    * Deletes voucher codes.
    *
-   * Added in Saleor 3.18.
-   *
    * Requires one of the following permissions: MANAGE_DISCOUNTS.
    *
    * Triggers the following webhook events:
@@ -15855,7 +15512,8 @@ export type MutationAttributeReorderValuesArgs = {
 
 
 export type MutationAttributeTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: NameTranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -15892,7 +15550,8 @@ export type MutationAttributeValueDeleteArgs = {
 
 
 export type MutationAttributeValueTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: AttributeValueTranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -15923,7 +15582,8 @@ export type MutationCategoryDeleteArgs = {
 
 
 export type MutationCategoryTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: TranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -16124,7 +15784,8 @@ export type MutationCheckoutShippingMethodUpdateArgs = {
 
 
 export type MutationCollectionAddProductsArgs = {
-  collectionId: Scalars['ID']['input'];
+  collectionExternalReference?: InputMaybe<Scalars['String']['input']>;
+  collectionId?: InputMaybe<Scalars['ID']['input']>;
   products: Array<Scalars['ID']['input']>;
 };
 
@@ -16135,7 +15796,8 @@ export type MutationCollectionBulkDeleteArgs = {
 
 
 export type MutationCollectionChannelListingUpdateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: CollectionChannelListingUpdateInput;
 };
 
@@ -16152,19 +15814,22 @@ export type MutationCollectionDeleteArgs = {
 
 
 export type MutationCollectionRemoveProductsArgs = {
-  collectionId: Scalars['ID']['input'];
+  collectionExternalReference?: InputMaybe<Scalars['String']['input']>;
+  collectionId?: InputMaybe<Scalars['ID']['input']>;
   products: Array<Scalars['ID']['input']>;
 };
 
 
 export type MutationCollectionReorderProductsArgs = {
-  collectionId: Scalars['ID']['input'];
+  collectionExternalReference?: InputMaybe<Scalars['String']['input']>;
+  collectionId?: InputMaybe<Scalars['ID']['input']>;
   moves: Array<MoveProductInput>;
 };
 
 
 export type MutationCollectionTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: TranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -16259,14 +15924,18 @@ export type MutationCustomerUpdateArgs = {
 
 
 export type MutationDeleteMetadataArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   keys: Array<Scalars['String']['input']>;
+  type?: InputMaybe<ExternalReferenceTypeEnum>;
 };
 
 
 export type MutationDeletePrivateMetadataArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   keys: Array<Scalars['String']['input']>;
+  type?: InputMaybe<ExternalReferenceTypeEnum>;
 };
 
 
@@ -16928,7 +16597,8 @@ export type MutationProductBulkTranslateArgs = {
 
 
 export type MutationProductChannelListingUpdateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: ProductChannelListingUpdateInput;
 };
 
@@ -16955,7 +16625,8 @@ export type MutationProductMediaCreateArgs = {
 
 
 export type MutationProductMediaDeleteArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
@@ -16973,7 +16644,8 @@ export type MutationProductMediaTranslateArgs = {
 
 
 export type MutationProductMediaUpdateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: ProductMediaUpdateInput;
 };
 
@@ -16986,7 +16658,8 @@ export type MutationProductReorderAttributeValuesArgs = {
 
 
 export type MutationProductTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: TranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -17054,6 +16727,7 @@ export type MutationProductVariantBulkUpdateArgs = {
 
 
 export type MutationProductVariantChannelListingAvailabilityUpdateArgs = {
+  externalReference?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   input: Array<ProductVariantChannelListingAvailabilityInput>;
   sku?: InputMaybe<Scalars['String']['input']>;
@@ -17061,6 +16735,7 @@ export type MutationProductVariantChannelListingAvailabilityUpdateArgs = {
 
 
 export type MutationProductVariantChannelListingUpdateArgs = {
+  externalReference?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   input: Array<ProductVariantChannelListingAddInput>;
   sku?: InputMaybe<Scalars['String']['input']>;
@@ -17105,12 +16780,14 @@ export type MutationProductVariantSetDefaultArgs = {
 
 export type MutationProductVariantStocksCreateArgs = {
   stocks: Array<StockInput>;
-  variantId: Scalars['ID']['input'];
+  variantExternalReference?: InputMaybe<Scalars['String']['input']>;
+  variantId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
 export type MutationProductVariantStocksDeleteArgs = {
   sku?: InputMaybe<Scalars['String']['input']>;
+  variantExternalReference?: InputMaybe<Scalars['String']['input']>;
   variantId?: InputMaybe<Scalars['ID']['input']>;
   warehouseIds?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
@@ -17119,12 +16796,14 @@ export type MutationProductVariantStocksDeleteArgs = {
 export type MutationProductVariantStocksUpdateArgs = {
   sku?: InputMaybe<Scalars['String']['input']>;
   stocks: Array<StockInput>;
+  variantExternalReference?: InputMaybe<Scalars['String']['input']>;
   variantId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
 export type MutationProductVariantTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: NameTranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -17178,7 +16857,8 @@ export type MutationPromotionRuleUpdateArgs = {
 
 
 export type MutationPromotionTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: PromotionTranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -17542,14 +17222,18 @@ export type MutationUnassignWarehouseShippingZoneArgs = {
 
 
 export type MutationUpdateMetadataArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: Array<MetadataInput>;
+  type?: InputMaybe<ExternalReferenceTypeEnum>;
 };
 
 
 export type MutationUpdatePrivateMetadataArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: Array<MetadataInput>;
+  type?: InputMaybe<ExternalReferenceTypeEnum>;
 };
 
 
@@ -17589,19 +17273,22 @@ export type MutationVoucherBulkDeleteArgs = {
 
 
 export type MutationVoucherCataloguesAddArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: CatalogueInput;
 };
 
 
 export type MutationVoucherCataloguesRemoveArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: CatalogueInput;
 };
 
 
 export type MutationVoucherChannelListingUpdateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: VoucherChannelListingInput;
 };
 
@@ -17623,7 +17310,8 @@ export type MutationVoucherDeleteArgs = {
 
 
 export type MutationVoucherTranslateArgs = {
-  id: Scalars['ID']['input'];
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   input: NameTranslationInput;
   languageCode: LanguageCodeEnum;
 };
@@ -17682,42 +17370,22 @@ export type Node = {
   id: Scalars['ID']['output'];
 };
 
-/**
- * An object with attributes.
- *
- * Added in Saleor 3.22.
- */
+/** An object with attributes. */
 export type ObjectWithAttributes = {
-  /**
-   * Get a single attribute attached to the object by attribute slug.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Get a single attribute attached to the object by attribute slug. */
   assignedAttribute?: Maybe<AssignedAttribute>;
-  /**
-   * List of attributes assigned to the object.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** List of attributes assigned to the object. */
   assignedAttributes: Array<AssignedAttribute>;
 };
 
 
-/**
- * An object with attributes.
- *
- * Added in Saleor 3.22.
- */
+/** An object with attributes. */
 export type ObjectWithAttributesAssignedAttributeArgs = {
   slug: Scalars['String']['input'];
 };
 
 
-/**
- * An object with attributes.
- *
- * Added in Saleor 3.22.
- */
+/** An object with attributes. */
 export type ObjectWithAttributesAssignedAttributesArgs = {
   limit?: InputMaybe<Scalars['PositiveInt']['input']>;
 };
@@ -17987,11 +17655,7 @@ export type Order = Node & ObjectWithMetadata & {
    * @deprecated Use the `discounts` field instead.
    */
   translatedDiscountName?: Maybe<Scalars['String']['output']>;
-  /**
-   * Undiscounted total price of shipping.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Undiscounted total price of shipping. */
   undiscountedShippingPrice: Money;
   /** Undiscounted total amount of the order. */
   undiscountedTotal: TaxedMoney;
@@ -18003,11 +17667,7 @@ export type Order = Node & ObjectWithMetadata & {
   userEmail?: Maybe<Scalars['String']['output']>;
   /** Voucher linked to the order. */
   voucher?: Maybe<Voucher>;
-  /**
-   * Voucher code that was used for Order.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** Voucher code that was used for Order. */
   voucherCode?: Maybe<Scalars['String']['output']>;
   /** Weight of the order. */
   weight: Weight;
@@ -18273,11 +17933,7 @@ export type OrderBulkCreateInput = {
   transactions?: InputMaybe<Array<TransactionCreateInput>>;
   /** Customer associated with the order. */
   user: OrderBulkCreateUserInput;
-  /**
-   * Code of a voucher associated with the order.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** Code of a voucher associated with the order. */
   voucherCode?: InputMaybe<Scalars['String']['input']>;
   /** Weight of the order in kg. */
   weight?: InputMaybe<Scalars['WeightScalar']['input']>;
@@ -18340,11 +17996,7 @@ export type OrderBulkCreateOrderLineInput = {
   privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** The name of the product. */
   productName?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * The SKU of the product.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** The SKU of the product. */
   productSku?: InputMaybe<Scalars['String']['input']>;
   /** Number of items in the order line */
   quantity: Scalars['Int']['input'];
@@ -18374,23 +18026,11 @@ export type OrderBulkCreateOrderLineInput = {
   translatedVariantName?: InputMaybe<Scalars['String']['input']>;
   /** Price of the order line excluding applied discount. */
   undiscountedTotalPrice: TaxedMoneyInput;
-  /**
-   * Reason of the discount on order line.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Reason of the discount on order line. */
   unitDiscountReason?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Type of the discount: fixed or percent
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Type of the discount: fixed or percent */
   unitDiscountType?: InputMaybe<DiscountValueTypeEnum>;
-  /**
-   * Value of the discount. Can store fixed value or percent value
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Value of the discount. Can store fixed value or percent value */
   unitDiscountValue?: InputMaybe<Scalars['PositiveDecimal']['input']>;
   /** The external ID of the product variant. */
   variantExternalReference?: InputMaybe<Scalars['String']['input']>;
@@ -18659,11 +18299,7 @@ export type OrderDiscount = Node & {
    * Requires one of the following permissions: MANAGE_ORDERS.
    */
   reason?: Maybe<Scalars['String']['output']>;
-  /**
-   * The amount of discount applied to the order.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The amount of discount applied to the order. */
   total: Money;
   /** Translated name of the applied discount. */
   translatedName?: Maybe<Scalars['String']['output']>;
@@ -19187,16 +18823,10 @@ export type OrderGrantRefundCreateInput = {
   lines?: InputMaybe<Array<OrderGrantRefundCreateLineInput>>;
   /** Reason of the granted refund. */
   reason?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * ID of a `Page` (Model) to reference in reason.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** ID of a `Page` (Model) to reference in reason. */
   reasonReference?: InputMaybe<Scalars['ID']['input']>;
   /**
    * The ID of the transaction item related to the granted refund. If `amount` provided in the input, the transaction.chargedAmount needs to be equal or greater than provided `amount`.If `amount` is not provided in the input and calculated automatically by Saleor, the `min(calculatedAmount, transaction.chargedAmount)` will be used. Field required starting from Saleor 3.21.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -19285,18 +18915,12 @@ export type OrderGrantRefundUpdateInput = {
   grantRefundForShipping?: InputMaybe<Scalars['Boolean']['input']>;
   /** Reason of the granted refund. */
   reason?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * ID of a `Page` (Model) to reference in reason.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** ID of a `Page` (Model) to reference in reason. */
   reasonReference?: InputMaybe<Scalars['ID']['input']>;
   /** Lines to remove from granted refund. */
   removeLines?: InputMaybe<Array<Scalars['ID']['input']>>;
   /**
    * The ID of the transaction item related to the granted refund. If `amount` provided in the input, the transaction.chargedAmount needs to be equal or greater than provided `amount`.If `amount` is not provided in the input and calculated automatically by Saleor, the `min(calculatedAmount, transaction.chargedAmount)` will be used.Field will be required starting from Saleor 3.21.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -19350,37 +18974,17 @@ export type OrderGrantedRefund = {
   id: Scalars['ID']['output'];
   /** Lines assigned to the granted refund. */
   lines?: Maybe<Array<OrderGrantedRefundLine>>;
-  /**
-   * Reason of the refund.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Reason of the refund. */
   reason?: Maybe<Scalars['String']['output']>;
-  /**
-   * Reason Model (Page) reference for refund.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Reason Model (Page) reference for refund. */
   reasonReference?: Maybe<Page>;
   /** If true, the refunded amount includes the shipping price.If false, the refunded amount does not include the shipping price. */
   shippingCostsIncluded: Scalars['Boolean']['output'];
-  /**
-   * Status of the granted refund calculated based on transactionItem assigned to granted refund.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** Status of the granted refund calculated based on transactionItem assigned to granted refund. */
   status: OrderGrantedRefundStatusEnum;
-  /**
-   * The transaction assigned to the granted refund.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** The transaction assigned to the granted refund. */
   transaction?: Maybe<TransactionItem>;
-  /**
-   * List of refund events associated with the granted refund.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** List of refund events associated with the granted refund. */
   transactionEvents?: Maybe<Array<TransactionEvent>>;
   /** Time of last update. */
   updatedAt: Scalars['DateTime']['output'];
@@ -19430,18 +19034,12 @@ export type OrderLine = Node & ObjectWithMetadata & {
    * Requires one of the following permissions: MANAGE_PRODUCTS, MANAGE_ORDERS.
    */
   allocations?: Maybe<Array<Allocation>>;
-  /**
-   * List of applied discounts
-   *
-   * Added in Saleor 3.21.
-   */
+  /** List of applied discounts */
   discounts?: Maybe<Array<OrderLineDiscount>>;
   /** ID of the order line. */
   id: Scalars['ID']['output'];
   /**
    * Determine if the line is a gift.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -19950,8 +19548,6 @@ export type OrderSettings = {
   /**
    * Time in hours after which the draft order line price will be refreshed.
    *
-   * Added in Saleor 3.21.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   draftOrderLinePriceFreezePeriod?: Maybe<Scalars['Hour']['output']>;
@@ -19959,8 +19555,6 @@ export type OrderSettings = {
   expireOrdersAfter?: Maybe<Scalars['Minute']['output']>;
   /**
    * Determine if voucher applied on draft order should be count toward voucher usage.
-   *
-   * Added in Saleor 3.18.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -19976,8 +19570,6 @@ export type OrderSettings = {
    * - When legacy propagation is enabled, discounts from these vouchers are represented as `OrderDiscount` objects, attached to the order and returned in the `Order.discounts` field. Additionally, percentage-based vouchers are converted to fixed-value discounts.
    * - When legacy propagation is disabled, discounts are represented as `OrderLineDiscount` objects, attached to individual lines and returned in the `OrderLine.discounts` field. In this case, percentage-based vouchers retain their original type.
    * In future releases, `OrderLineDiscount` will become the default behavior, and this flag will be deprecated and removed.
-   *
-   * Added in Saleor 3.21.
    */
   useLegacyLineDiscountPropagation: Scalars['Boolean']['output'];
 };
@@ -20008,8 +19600,6 @@ export type OrderSettingsInput = {
   /**
    * Time in hours after which the draft order line price will be refreshed. Default value is 24 hours. Enter 0 or null to disable.
    *
-   * Added in Saleor 3.21.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   draftOrderLinePriceFreezePeriod?: InputMaybe<Scalars['Hour']['input']>;
@@ -20019,8 +19609,6 @@ export type OrderSettingsInput = {
    * Specify whether a coupon applied to draft orders will count toward voucher usage.
    *
    * Warning:  when switching this setting from `false` to `true`, the vouchers will be disconnected from all draft orders.
-   *
-   * Added in Saleor 3.18.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -20036,8 +19624,6 @@ export type OrderSettingsInput = {
    * - When legacy propagation is enabled, discounts from these vouchers are represented as `OrderDiscount` objects, attached to the order and returned in the `Order.discounts` field. Additionally, percentage-based vouchers are converted to fixed-value discounts.
    * - When legacy propagation is disabled, discounts are represented as `OrderLineDiscount` objects, attached to individual lines and returned in the `OrderLine.discounts` field. In this case, percentage-based vouchers retain their original type.
    * In future releases, `OrderLineDiscount` will become the default behavior, and this flag will be deprecated and removed.
-   *
-   * Added in Saleor 3.21.
    */
   useLegacyLineDiscountPropagation?: InputMaybe<Scalars['Boolean']['input']>;
 };
@@ -20089,11 +19675,7 @@ export enum OrderSortField {
   Payment = 'PAYMENT',
   /** Sort orders by rank. Note: This option is available only with the `search` filter. */
   Rank = 'RANK',
-  /**
-   * Sort orders by order status.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Sort orders by order status. */
   Status = 'STATUS'
 }
 
@@ -20152,24 +19734,16 @@ export type OrderUpdateInput = {
   billingAddress?: InputMaybe<AddressInput>;
   /** External ID of this order. */
   externalReference?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Order language code.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Order language code. */
   languageCode?: InputMaybe<LanguageCodeEnum>;
   /**
-   * Order public metadata.
-   *
-   * Added in Saleor 3.21.Can be read by any API client authorized to read the object it's attached to.
+   * Order public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   metadata?: InputMaybe<Array<MetadataInput>>;
   /**
-   * Order private metadata.
-   *
-   * Added in Saleor 3.21.Requires permissions to modify and to read the metadata of the object it's attached to.
+   * Order private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
@@ -20294,11 +19868,7 @@ export type OrderWhereInput = {
   voucherCode?: InputMaybe<StringFilterInput>;
 };
 
-/**
- * Represents a payment method used for a transaction.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a payment method used for a transaction. */
 export type OtherPaymentMethodDetails = PaymentMethodDetails & {
   __typename?: 'OtherPaymentMethodDetails';
   /** Name of the payment method. */
@@ -20313,17 +19883,9 @@ export type OtherPaymentMethodDetailsInput = {
 /** A static page that can be manually added by a shop operator through the dashboard. */
 export type Page = Node & ObjectWithAttributes & ObjectWithMetadata & {
   __typename?: 'Page';
-  /**
-   * Get a single attribute attached to page by attribute slug.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Get a single attribute attached to page by attribute slug. */
   assignedAttribute?: Maybe<AssignedAttribute>;
-  /**
-   * List of attributes assigned to this page.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** List of attributes assigned to this page. */
   assignedAttributes: Array<AssignedAttribute>;
   /**
    * Get a single attribute attached to page by attribute slug.
@@ -20745,11 +20307,7 @@ export type PageTranslatableContent = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** SEO title to translate. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Slug to translate.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Slug to translate. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Page title to translate. */
   title: Scalars['String']['output'];
@@ -20800,11 +20358,7 @@ export type PageTranslation = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** Translated SEO title. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Translated page slug.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Translated page slug. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Translated page title. */
   title?: Maybe<Scalars['String']['output']>;
@@ -21677,11 +21231,7 @@ export type PaymentListGateways = Event & {
   version?: Maybe<Scalars['String']['output']>;
 };
 
-/**
- * Represents a payment method used for a transaction.
- *
- * Added in Saleor 3.22.
- */
+/** Represents a payment method used for a transaction. */
 export type PaymentMethodDetails = {
   /** Name of the payment method. */
   name: Scalars['String']['output'];
@@ -21699,11 +21249,7 @@ export type PaymentMethodDetailsFilterInput = {
   type?: InputMaybe<PaymentMethodTypeEnumFilterInput>;
 };
 
-/**
- * Details of the payment method used for the transaction. One of `card`, `other`, or `giftCard` is required.
- *
- * Added in Saleor 3.22.
- */
+/** Details of the payment method used for the transaction. One of `card`, `other`, or `giftCard` is required. */
 export type PaymentMethodDetailsInput = {
   /** Details of the card payment method used for the transaction. */
   card?: InputMaybe<CardPaymentMethodDetailsInput>;
@@ -21943,48 +21489,24 @@ export type PaymentRefundEvent = Event & {
 /** Represents the channel-specific payment settings. */
 export type PaymentSettings = {
   __typename?: 'PaymentSettings';
-  /**
-   * Specifies the earliest date on which funds for expired checkouts can begin to be released. Expired checkouts dated before this cut-off will not have their funds released. Additionally, no funds will be released for checkouts that are more than one year old, regardless of the cut-off date.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** Specifies the earliest date on which funds for expired checkouts can begin to be released. Expired checkouts dated before this cut-off will not have their funds released. Additionally, no funds will be released for checkouts that are more than one year old, regardless of the cut-off date. */
   checkoutReleaseFundsCutOffDate?: Maybe<Scalars['DateTime']['output']>;
-  /**
-   * The time in hours after which funds for expired checkouts will be released.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** The time in hours after which funds for expired checkouts will be released. */
   checkoutTtlBeforeReleasingFunds?: Maybe<Scalars['Hour']['output']>;
   /** Determine the transaction flow strategy to be used. Include the selected option in the payload sent to the payment app, as a requested action for the transaction. */
   defaultTransactionFlowStrategy: TransactionFlowStrategyEnum;
-  /**
-   * Determine if the funds for expired checkouts should be released automatically.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** Determine if the funds for expired checkouts should be released automatically. */
   releaseFundsForExpiredCheckouts?: Maybe<Scalars['Boolean']['output']>;
 };
 
 export type PaymentSettingsInput = {
-  /**
-   * Specifies the earliest date on which funds for expired checkouts can begin to be released. Expired checkouts dated before this cut-off will not have their funds released. Additionally, no funds will be released for checkouts that are more than one year old, regardless of the cut-off date.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** Specifies the earliest date on which funds for expired checkouts can begin to be released. Expired checkouts dated before this cut-off will not have their funds released. Additionally, no funds will be released for checkouts that are more than one year old, regardless of the cut-off date. */
   checkoutReleaseFundsCutOffDate?: InputMaybe<Scalars['DateTime']['input']>;
-  /**
-   * The time in hours after which funds for expired checkouts will be released.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** The time in hours after which funds for expired checkouts will be released. */
   checkoutTtlBeforeReleasingFunds?: InputMaybe<Scalars['Hour']['input']>;
   /** Determine the transaction flow strategy to be used. Include the selected option in the payload sent to the payment app, as a requested action for the transaction. */
   defaultTransactionFlowStrategy?: InputMaybe<TransactionFlowStrategyEnum>;
-  /**
-   * Determine if the funds for expired checkouts should be released automatically.
-   *
-   * Added in Saleor 3.20.
-   */
+  /** Determine if the funds for expired checkouts should be released automatically. */
   releaseFundsForExpiredCheckouts?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -22458,17 +21980,9 @@ export type PriceRangeInput = {
 /** Represents an individual item for sale in the storefront. */
 export type Product = Node & ObjectWithAttributes & ObjectWithMetadata & {
   __typename?: 'Product';
-  /**
-   * Get a single attribute attached to product by attribute slug.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Get a single attribute attached to product by attribute slug. */
   assignedAttribute?: Maybe<AssignedAttribute>;
-  /**
-   * List of attributes assigned to this product.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** List of attributes assigned to this product. */
   assignedAttributes: Array<AssignedAttribute>;
   /**
    * Get a single attribute attached to product by attribute slug.
@@ -22565,11 +22079,7 @@ export type Product = Node & ObjectWithAttributes & ObjectWithMetadata & {
   privateMetafields?: Maybe<Scalars['Metadata']['output']>;
   /** Type of the product. */
   productType: ProductType;
-  /**
-   * List of variants for the product. Requires the following permissions to include the unpublished items: MANAGE_ORDERS, MANAGE_DISCOUNTS, MANAGE_PRODUCTS.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** List of variants for the product. Requires the following permissions to include the unpublished items: MANAGE_ORDERS, MANAGE_DISCOUNTS, MANAGE_PRODUCTS. */
   productVariants?: Maybe<ProductVariantCountableConnection>;
   /**
    * Rating of the product.
@@ -23434,6 +22944,12 @@ export type ProductMedia = Node & ObjectWithMetadata & {
   __typename?: 'ProductMedia';
   /** The alt text of the media. */
   alt: Scalars['String']['output'];
+  /**
+   * External ID of this product media.
+   *
+   * Added in Saleor 3.23.
+   */
+  externalReference?: Maybe<Scalars['String']['output']>;
   /** The unique ID of the product media. */
   id: Scalars['ID']['output'];
   /** List of public metadata items. Can be accessed without permissions. */
@@ -23543,6 +23059,12 @@ export type ProductMediaCreate = {
 export type ProductMediaCreateInput = {
   /** Alt text for a product media. */
   alt?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * External ID of this product media.
+   *
+   * Added in Saleor 3.23.
+   */
+  externalReference?: InputMaybe<Scalars['String']['input']>;
   /** Represents an image file in a multipart request. */
   image?: InputMaybe<Scalars['Upload']['input']>;
   /** Represents an URL to an external media. */
@@ -23722,6 +23244,12 @@ export type ProductMediaUpdate = {
 export type ProductMediaUpdateInput = {
   /** Alt text for a product media. */
   alt?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * External ID of this product media.
+   *
+   * Added in Saleor 3.23.
+   */
+  externalReference?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Event sent when product media is updated. */
@@ -23854,11 +23382,7 @@ export type ProductPricingInfo = {
    * @deprecated Always returns `null`.
    */
   discountLocalCurrency?: Maybe<TaxedMoney>;
-  /**
-   * The discount amount compared to prior price. Null if product is not on sale or prior price was not provided in VariantChannelListing
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The discount amount compared to prior price. Null if product is not on sale or prior price was not provided in VariantChannelListing */
   discountPrior?: Maybe<TaxedMoney>;
   /** Determines whether displayed prices should include taxes. */
   displayGrossPrices: Scalars['Boolean']['output'];
@@ -23871,11 +23395,7 @@ export type ProductPricingInfo = {
    * @deprecated Always returns `null`.
    */
   priceRangeLocalCurrency?: Maybe<TaxedMoneyRange>;
-  /**
-   * The prior price range of the product variants.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The prior price range of the product variants. */
   priceRangePrior?: Maybe<TaxedMoneyRange>;
   /** The undiscounted price range of the product variants. */
   priceRangeUndiscounted?: Maybe<TaxedMoneyRange>;
@@ -23933,11 +23453,7 @@ export type ProductTranslatableContent = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** SEO title to translate. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Slug to translate.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Slug to translate. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Returns translated product fields for the given language code. */
   translation?: Maybe<ProductTranslation>;
@@ -23995,11 +23511,7 @@ export type ProductTranslation = Node & {
   seoDescription?: Maybe<Scalars['String']['output']>;
   /** Translated SEO title. */
   seoTitle?: Maybe<Scalars['String']['output']>;
-  /**
-   * Translated product slug.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Translated product slug. */
   slug?: Maybe<Scalars['String']['output']>;
   /** Represents the product fields to translate. */
   translatableContent?: Maybe<ProductTranslatableContent>;
@@ -24341,17 +23853,9 @@ export type ProductUpdatedProductArgs = {
 /** Represents a version of a product such as different size or color. */
 export type ProductVariant = Node & ObjectWithAttributes & ObjectWithMetadata & {
   __typename?: 'ProductVariant';
-  /**
-   * Get a single attribute attached to product by attribute slug.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Get a single attribute attached to product by attribute slug. */
   assignedAttribute?: Maybe<AssignedAttribute>;
-  /**
-   * List of attributes assigned to this variant.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** List of attributes assigned to this variant. */
   assignedAttributes: Array<AssignedAttribute>;
   /**
    * List of attributes assigned to this variant.
@@ -24841,8 +24345,6 @@ export type ProductVariantChannelListing = Node & {
    * Previous price of the variant in channel. Useful for providing promotion information required by customer protection laws such as EU Omnibus directive.
    *
    *  Warning: This field is not updated automatically. Use Channel Listings mutation to update it manually.
-   *
-   * Added in Saleor 3.21.
    */
   priorPrice?: Maybe<Money>;
 };
@@ -24865,11 +24367,7 @@ export type ProductVariantChannelListingAddInput = {
   preorderThreshold?: InputMaybe<Scalars['Int']['input']>;
   /** Price of the particular variant in channel. */
   price: Scalars['PositiveDecimal']['input'];
-  /**
-   * Previous price of the variant in channel. Useful for providing promotion information required by customer protection laws such as EU Omnibus directive.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Previous price of the variant in channel. Useful for providing promotion information required by customer protection laws such as EU Omnibus directive. */
   priorPrice?: InputMaybe<Scalars['PositiveDecimal']['input']>;
 };
 
@@ -25062,11 +24560,7 @@ export type ProductVariantDeletedProductVariantArgs = {
   channel?: InputMaybe<Scalars['String']['input']>;
 };
 
-/**
- * Event sent when product variant discounted price is recalculated.
- *
- * Added in Saleor 3.22.
- */
+/** Event sent when product variant discounted price is recalculated. */
 export type ProductVariantDiscountedPriceUpdated = Event & {
   __typename?: 'ProductVariantDiscountedPriceUpdated';
   /** The channel where the price changed. */
@@ -25502,11 +24996,7 @@ export type ProductVariantWhereInput = {
   AND?: InputMaybe<Array<ProductVariantWhereInput>>;
   /** A list of conditions of which at least one must be met. */
   OR?: InputMaybe<Array<ProductVariantWhereInput>>;
-  /**
-   * Filter by attributes associated with the variant.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Filter by attributes associated with the variant. */
   attributes?: InputMaybe<Array<AssignedAttributeWhereInput>>;
   /**
    * Filter by external reference.
@@ -25668,8 +25158,6 @@ export type Promotion = Node & ObjectWithMetadata & {
   /**
    * The type of the promotion. Implicate if the discount is applied on catalogue or order level.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   type?: Maybe<PromotionTypeEnum>;
@@ -25799,17 +25287,29 @@ export type PromotionCreateInput = {
    * Added in Saleor 3.23.
    */
   externalReference?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the promotion metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Promotion name. */
   name: Scalars['String']['input'];
+  /**
+   * Fields required to update the promotion private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** List of promotion rules. */
   rules?: InputMaybe<Array<PromotionRuleInput>>;
   /** The start date of the promotion in ISO 8601 format. */
   startDate?: InputMaybe<Scalars['DateTime']['input']>;
-  /**
-   * Defines the promotion type. Implicate the required promotion rules predicate type and whether the promotion rules will give the catalogue or order discount.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** Defines the promotion type. Implicate the required promotion rules predicate type and whether the promotion rules will give the catalogue or order discount. */
   type: PromotionTypeEnum;
 };
 
@@ -25961,15 +25461,11 @@ export type PromotionRule = Node & {
   /**
    * Product variant IDs available as a gift to choose.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   giftIds?: Maybe<Array<Scalars['ID']['output']>>;
   /**
    * Defines the maximum number of gifts to choose from the gifts list.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -25980,15 +25476,11 @@ export type PromotionRule = Node & {
   /**
    * The checkout/order predicate that must be met to apply the rule reward.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderPredicate?: Maybe<Scalars['JSON']['output']>;
   /**
    * The type of the predicate that must be met to apply the reward.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -25998,15 +25490,11 @@ export type PromotionRule = Node & {
   /**
    * The reward type of the promotion rule.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   rewardType?: Maybe<RewardTypeEnum>;
   /**
    * The reward value of the promotion rule. Defines the discount value applied when the rule conditions are met.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -26078,8 +25566,6 @@ export type PromotionRuleCreateInput = {
   /**
    * Product variant IDs available as a gift to choose.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   gifts?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -26088,17 +25574,19 @@ export type PromotionRuleCreateInput = {
   /**
    * Defines the conditions on the checkout/draft order level that must be met for the reward to be applied.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderPredicate?: InputMaybe<OrderPredicateInput>;
-  /** The ID of the promotion that rule belongs to. */
-  promotion: Scalars['ID']['input'];
+  /** The ID of the promotion that rule belongs to. Required unless `promotionExternalReference` is provided. */
+  promotion?: InputMaybe<Scalars['ID']['input']>;
+  /**
+   * External ID of the promotion that rule belongs to.
+   *
+   * Added in Saleor 3.23.
+   */
+  promotionExternalReference?: InputMaybe<Scalars['String']['input']>;
   /**
    * Defines the reward type of the promotion rule.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -26220,8 +25708,6 @@ export type PromotionRuleInput = {
   /**
    * Product variant IDs available as a gift to choose.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   gifts?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -26230,15 +25716,11 @@ export type PromotionRuleInput = {
   /**
    * Defines the conditions on the checkout/draft order level that must be met for the reward to be applied.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderPredicate?: InputMaybe<OrderPredicateInput>;
   /**
    * Defines the reward type of the promotion rule.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -26363,8 +25845,6 @@ export type PromotionRuleUpdateInput = {
   /**
    * List of variant IDs available as a gift to add.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   addGifts?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -26377,8 +25857,6 @@ export type PromotionRuleUpdateInput = {
   /**
    * Defines the conditions on the checkout/draft order level that must be met for the reward to be applied.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderPredicate?: InputMaybe<OrderPredicateInput>;
@@ -26387,15 +25865,11 @@ export type PromotionRuleUpdateInput = {
   /**
    * List of variant IDs available as a gift to remove.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   removeGifts?: InputMaybe<Array<Scalars['ID']['input']>>;
   /**
    * Defines the reward type of the promotion rule.
-   *
-   * Added in Saleor 3.19.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -26610,8 +26084,24 @@ export type PromotionUpdateInput = {
    * Added in Saleor 3.23.
    */
   externalReference?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the promotion metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Promotion name. */
   name?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the promotion private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** The start date of the promotion in ISO 8601 format. */
   startDate?: InputMaybe<Scalars['DateTime']['input']>;
 };
@@ -27044,8 +26534,6 @@ export type Query = {
   transaction?: Maybe<TransactionItem>;
   /**
    * List of transactions. For apps with `MANAGE_ORDERS` permission, returns all transactions. For apps with just `HANDLE_PAYMENTS` permission, returns only transactions created by that app. For staff users, returns transactions from orders and checkouts in channels they have access to.
-   *
-   * Added in Saleor 3.22.
    *
    * Requires one of the following permissions: HANDLE_PAYMENTS, MANAGE_ORDERS.
    */
@@ -27769,8 +27257,6 @@ export type RefreshToken = {
 /**
  * Updates RefundSettings. The `Page` (Model) Type will be cleared from `reasonReferenceType`. When it's cleared, passing reason reference to refund mutations is no longer accepted and will raise error.
  *
- * Added in Saleor 3.22.
- *
  * Requires one of the following permissions: MANAGE_SETTINGS.
  */
 export type RefundReasonReferenceTypeClear = {
@@ -27792,11 +27278,7 @@ export type RefundReasonReferenceTypeClearError = {
   message?: Maybe<Scalars['String']['output']>;
 };
 
-/**
- * Refund related settings from site settings.
- *
- * Added in Saleor 3.22.
- */
+/** Refund related settings from site settings. */
 export type RefundSettings = {
   __typename?: 'RefundSettings';
   /** Model type used for refund reasons. */
@@ -27811,8 +27293,6 @@ export enum RefundSettingsErrorCode {
 
 /**
  * Update refund settings across all channels.
- *
- * Added in Saleor 3.22.
  *
  * Requires one of the following permissions: MANAGE_SETTINGS.
  */
@@ -27836,11 +27316,7 @@ export type RefundSettingsUpdateError = {
 };
 
 export type RefundSettingsUpdateInput = {
-  /**
-   * The ID of a model type, that will be used to reference refund reasons. All models with of this type will be accepted as refund reasons.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The ID of a model type, that will be used to reference refund reasons. All models with of this type will be accepted as refund reasons. */
   refundReasonReferenceType: Scalars['ID']['input'];
 };
 
@@ -29549,8 +29025,6 @@ export type Shop = ObjectWithMetadata & {
   /**
    * List of tax apps that can be assigned to the channel. The list will be calculated by Saleor based on the apps that are subscribed to webhooks related to tax calculations: CHECKOUT_CALCULATE_TAXES
    *
-   * Added in Saleor 3.19.
-   *
    * Requires one of the following permissions: AUTHENTICATED_STAFF_USER, MANAGE_APPS.
    */
   availableTaxApps: Array<App>;
@@ -29655,8 +29129,6 @@ export type Shop = ObjectWithMetadata & {
   /**
    * When enabled, address fields that are not valid for a given country (according to Google's i18n address data) will be preserved instead of being removed during validation. Validation errors are still returned.
    *
-   * Added in Saleor 3.22.
-   *
    * Requires one of the following permissions: MANAGE_SETTINGS.
    */
   preserveAllAddressFields: Scalars['Boolean']['output'];
@@ -29702,8 +29174,6 @@ export type Shop = ObjectWithMetadata & {
   useLegacyShippingZoneStockAvailability: Scalars['Boolean']['output'];
   /**
    * Use legacy update webhook emission. When enabled, update webhooks (e.g. `customerUpdated`,`productVariantUpdated`) are sent even when only metadata changes. When disabled, update webhooks are not sent for metadata-only changes; only metadata-specific webhooks (e.g., `customerMetadataUpdated`, `productVariantMetadataUpdated`) are sent.
-   *
-   * Added in Saleor 3.22.
    * @deprecated Field no longer supported
    */
   useLegacyUpdateWebhookEmission?: Maybe<Scalars['Boolean']['output']>;
@@ -29908,11 +29378,7 @@ export type ShopSettingsInput = {
    * Added in Saleor 3.23.
    */
   passwordLoginMode?: InputMaybe<PasswordLoginModeEnum>;
-  /**
-   * When enabled, address fields that are not valid for a given country (according to Google's i18n address data) will be preserved instead of being removed during validation. Validation errors are still returned.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** When enabled, address fields that are not valid for a given country (according to Google's i18n address data) will be preserved instead of being removed during validation. Validation errors are still returned. */
   preserveAllAddressFields?: InputMaybe<Scalars['Boolean']['input']>;
   /**
    * Shop private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
@@ -29934,8 +29400,6 @@ export type ShopSettingsInput = {
   useLegacyShippingZoneStockAvailability?: InputMaybe<Scalars['Boolean']['input']>;
   /**
    * Use legacy update webhook emission. When enabled, update webhooks (e.g. `customerUpdated`,`productVariantUpdated`) are sent even when only metadata changes. When disabled, update webhooks are not sent for metadata-only changes; only metadata-specific webhooks (e.g., `customerMetadataUpdated`, `productVariantMetadataUpdated`) are sent.
-   *
-   * Added in Saleor 3.22.
    * @deprecated Field no longer supported
    */
   useLegacyUpdateWebhookEmission?: InputMaybe<Scalars['Boolean']['input']>;
@@ -30331,6 +29795,18 @@ export type StockBulkResult = {
   errors?: Maybe<Array<StockBulkUpdateError>>;
   /** Stock data. */
   stock?: Maybe<Stock>;
+  /**
+   * Variant external reference provided in the corresponding input row. Returned also when the row failed, so the result can be matched with the input.
+   *
+   * Added in Saleor 3.23.
+   */
+  variantExternalReference?: Maybe<Scalars['String']['output']>;
+  /**
+   * Warehouse external reference provided in the corresponding input row. Returned also when the row failed, so the result can be matched with the input.
+   *
+   * Added in Saleor 3.23.
+   */
+  warehouseExternalReference?: Maybe<Scalars['String']['output']>;
 };
 
 /**
@@ -30569,15 +30045,11 @@ export type Subscription = {
   /**
    * Event sent when new checkout is created.
    *
-   * Added in Saleor 3.21.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   checkoutCreated?: Maybe<CheckoutCreated>;
   /**
    * Event sent when checkout is fully authorized.
-   *
-   * Added in Saleor 3.21.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30585,15 +30057,11 @@ export type Subscription = {
   /**
    * Event sent when checkout is fully-paid.
    *
-   * Added in Saleor 3.21.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   checkoutFullyPaid?: Maybe<CheckoutFullyPaid>;
   /**
    * Event sent when checkout metadata is updated.
-   *
-   * Added in Saleor 3.21.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30601,15 +30069,11 @@ export type Subscription = {
   /**
    * Event sent when checkout is updated.
    *
-   * Added in Saleor 3.21.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   checkoutUpdated?: Maybe<CheckoutUpdated>;
   /**
    * Event sent when new draft order is created.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30617,15 +30081,11 @@ export type Subscription = {
   /**
    * Event sent when draft order is deleted.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   draftOrderDeleted?: Maybe<DraftOrderDeleted>;
   /**
    * Event sent when draft order is updated.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30635,15 +30095,11 @@ export type Subscription = {
   /**
    * Event sent when orders are imported.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderBulkCreated?: Maybe<OrderBulkCreated>;
   /**
    * Event sent when order is cancelled.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30651,15 +30107,11 @@ export type Subscription = {
   /**
    * Event sent when order is confirmed.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderConfirmed?: Maybe<OrderConfirmed>;
   /**
    * Event sent when new order is created.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30667,15 +30119,11 @@ export type Subscription = {
   /**
    * Event sent when order becomes expired.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderExpired?: Maybe<OrderExpired>;
   /**
    * Event sent when order is fulfilled.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30683,15 +30131,11 @@ export type Subscription = {
   /**
    * Event sent when order is fully paid.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderFullyPaid?: Maybe<OrderFullyPaid>;
   /**
    * The order is fully refunded.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30699,15 +30143,11 @@ export type Subscription = {
   /**
    * Event sent when order metadata is updated.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderMetadataUpdated?: Maybe<OrderMetadataUpdated>;
   /**
    * Payment has been made. The order may be partially or fully paid.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30715,15 +30155,11 @@ export type Subscription = {
   /**
    * The order received a refund. The order may be partially or fully refunded.
    *
-   * Added in Saleor 3.20.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   orderRefunded?: Maybe<OrderRefunded>;
   /**
    * Event sent when order is updated.
-   *
-   * Added in Saleor 3.20.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -30750,8 +30186,6 @@ export type Subscription = {
   productVariantBackInStockInChannel?: Maybe<ProductVariantBackInStockInChannel>;
   /**
    * Event sent when product variant discounted price is recalculated.
-   *
-   * Added in Saleor 3.22.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -31153,19 +30587,11 @@ export type TaxConfiguration = Node & ObjectWithMetadata & {
   privateMetafield?: Maybe<Scalars['String']['output']>;
   /** Private metadata. Requires staff permissions to access. Use `keys` to control which fields you want to include. The default is to include everything. */
   privateMetafields?: Maybe<Scalars['Metadata']['output']>;
-  /**
-   * The tax app `App.identifier` that will be used to calculate the taxes for the given channel. Empty value for `TAX_APP` set as `taxCalculationStrategy` means that Saleor will iterate over all installed tax apps. If multiple tax apps exist with provided tax app id use the `App` with newest `created` date. Will become mandatory in 4.0 for `TAX_APP` `taxCalculationStrategy`.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** The tax app `App.identifier` that will be used to calculate the taxes for the given channel. Empty value for `TAX_APP` set as `taxCalculationStrategy` means that Saleor will iterate over all installed tax apps. If multiple tax apps exist with provided tax app id use the `App` with newest `created` date. Will become mandatory in 4.0 for `TAX_APP` `taxCalculationStrategy`. */
   taxAppId?: Maybe<Scalars['String']['output']>;
   /** The default strategy to use for tax calculation in the given channel. Taxes can be calculated either using user-defined flat rates or with a tax app. Empty value means that no method is selected and taxes are not calculated. */
   taxCalculationStrategy?: Maybe<TaxCalculationStrategy>;
-  /**
-   * Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines. */
   useWeightedTaxForShipping?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -31224,19 +30650,11 @@ export type TaxConfigurationPerCountry = {
   country: CountryDisplay;
   /** Determines whether displayed prices should include taxes for this country. */
   displayGrossPrices: Scalars['Boolean']['output'];
-  /**
-   * The tax app `App.identifier` that will be used to calculate the taxes for the given channel and country. If not provided, use the value from the channel's tax configuration.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** The tax app `App.identifier` that will be used to calculate the taxes for the given channel and country. If not provided, use the value from the channel's tax configuration. */
   taxAppId?: Maybe<Scalars['String']['output']>;
   /** A country-specific strategy to use for tax calculation. Taxes can be calculated either using user-defined flat rates or with a tax app. If not provided, use the value from the channel's tax configuration. */
   taxCalculationStrategy?: Maybe<TaxCalculationStrategy>;
-  /**
-   * Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines. */
   useWeightedTaxForShipping?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -31247,19 +30665,11 @@ export type TaxConfigurationPerCountryInput = {
   countryCode: CountryCode;
   /** Determines whether displayed prices should include taxes for this country. */
   displayGrossPrices: Scalars['Boolean']['input'];
-  /**
-   * The tax app `App.identifier` that will be used to calculate the taxes for the given channel and country. If not provided, use the value from the channel's tax configuration.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** The tax app `App.identifier` that will be used to calculate the taxes for the given channel and country. If not provided, use the value from the channel's tax configuration. */
   taxAppId?: InputMaybe<Scalars['String']['input']>;
   /** A country-specific strategy to use for tax calculation. Taxes can be calculated either using user-defined flat rates or with a tax app. If not provided, use the value from the channel's tax configuration. */
   taxCalculationStrategy?: InputMaybe<TaxCalculationStrategy>;
-  /**
-   * Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines. Default value is `False`.Can be used only with `taxCalculationStrategy` set to `FLAT_RATES`.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines. Default value is `False`.Can be used only with `taxCalculationStrategy` set to `FLAT_RATES`. */
   useWeightedTaxForShipping?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -31302,21 +30712,13 @@ export type TaxConfigurationUpdateInput = {
   pricesEnteredWithTax?: InputMaybe<Scalars['Boolean']['input']>;
   /** List of country codes for which to remove the tax configuration. */
   removeCountriesConfiguration?: InputMaybe<Array<CountryCode>>;
-  /**
-   * The tax app `App.identifier` that will be used to calculate the taxes for the given channel. Empty value for `TAX_APP` set as `taxCalculationStrategy` means that Saleor will iterate over all installed tax apps. If multiple tax apps exist with provided tax app id use the `App` with newest `created` date. It's possible to set plugin by using prefix `plugin:` with `PLUGIN_ID` e.g. with Avalara `plugin:mirumee.taxes.avalara`.Will become mandatory in 4.0 for `TAX_APP` `taxCalculationStrategy`.
-   *
-   * Added in Saleor 3.19.
-   */
+  /** The tax app `App.identifier` that will be used to calculate the taxes for the given channel. Empty value for `TAX_APP` set as `taxCalculationStrategy` means that Saleor will iterate over all installed tax apps. If multiple tax apps exist with provided tax app id use the `App` with newest `created` date. It's possible to set plugin by using prefix `plugin:` with `PLUGIN_ID` e.g. with Avalara `plugin:mirumee.taxes.avalara`.Will become mandatory in 4.0 for `TAX_APP` `taxCalculationStrategy`. */
   taxAppId?: InputMaybe<Scalars['String']['input']>;
   /** The default strategy to use for tax calculation in the given channel. Taxes can be calculated either using user-defined flat rates or with a tax app. Empty value means that no method is selected and taxes are not calculated. */
   taxCalculationStrategy?: InputMaybe<TaxCalculationStrategy>;
   /** List of tax country configurations to create or update (identified by a country code). */
   updateCountriesConfiguration?: InputMaybe<Array<TaxConfigurationPerCountryInput>>;
-  /**
-   * Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines. Default value is `False`.Can be used only with `taxCalculationStrategy` set to `FLAT_RATES`.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Determines whether to use weighted tax for shipping. When set to true, the tax rate for shipping will be calculated based on the weighted average of tax rates from the order or checkout lines. Default value is `False`.Can be used only with `taxCalculationStrategy` set to `FLAT_RATES`. */
   useWeightedTaxForShipping?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -31635,7 +31037,7 @@ export type TransactionAction = {
  *     The following actions are possible:
  *     CHARGE - Represents the charge action.
  *     REFUND - Represents a refund action.
- *     CANCEL - Represents a cancel action. Added in Saleor 3.12.
+ *     CANCEL - Represents a cancel action.
  */
 export enum TransactionActionEnum {
   Cancel = 'CANCEL',
@@ -31759,11 +31161,7 @@ export type TransactionCreateInput = {
   metadata?: InputMaybe<Array<MetadataInput>>;
   /** Payment name of the transaction. */
   name?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Details of the payment method used for the transaction.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Details of the payment method used for the transaction. */
   paymentMethodDetails?: InputMaybe<PaymentMethodDetailsInput>;
   /**
    * Payment private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
@@ -31794,11 +31192,7 @@ export type TransactionEvent = Node & {
   message: Scalars['String']['output'];
   /** PSP reference of transaction. */
   pspReference: Scalars['String']['output'];
-  /**
-   * Reason model of the transaction refund.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Reason model of the transaction refund. */
   reasonReference?: Maybe<Page>;
   /** The type of action related to this event. */
   type?: Maybe<TransactionEventTypeEnum>;
@@ -31874,8 +31268,6 @@ export enum TransactionEventReportErrorCode {
 /**
  * Represents possible event types.
  *
- *     Added in Saleor 3.12.
- *
  *     The following types are possible:
  *     AUTHORIZATION_SUCCESS - represents success authorization.
  *     AUTHORIZATION_FAILURE - represents failure authorization.
@@ -31932,11 +31324,7 @@ export type TransactionFilterInput = {
   metadata?: InputMaybe<MetadataFilterInput>;
   /** Filter by payment method details used to pay for the order. */
   paymentMethodDetails?: InputMaybe<PaymentMethodDetailsFilterInput>;
-  /**
-   * Filter by PSP reference of transactions.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Filter by PSP reference of transactions. */
   pspReference?: InputMaybe<StringFilterInput>;
 };
 
@@ -32055,11 +31443,7 @@ export type TransactionItem = Node & ObjectWithMetadata & {
   name: Scalars['String']['output'];
   /** The related order. */
   order?: Maybe<Order>;
-  /**
-   * The payment method used for this transaction.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** The payment method used for this transaction. */
   paymentMethodDetails?: Maybe<PaymentMethodDetails>;
   /** List of private metadata items. Requires staff permissions to access. */
   privateMetadata: Array<MetadataItem>;
@@ -32073,17 +31457,9 @@ export type TransactionItem = Node & ObjectWithMetadata & {
   privateMetafields?: Maybe<Scalars['Metadata']['output']>;
   /** PSP reference of transaction. */
   pspReference: Scalars['String']['output'];
-  /**
-   * Reason of the refund.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Reason of the refund. */
   reason?: Maybe<Scalars['String']['output']>;
-  /**
-   * Reason `Page` (Model) for refund.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Reason `Page` (Model) for refund. */
   reasonReference?: Maybe<Page>;
   /** Total amount of ongoing refund requests for the transaction. */
   refundPendingAmount: Money;
@@ -32410,11 +31786,7 @@ export type TransactionUpdateInput = {
   metadata?: InputMaybe<Array<MetadataInput>>;
   /** Payment name of the transaction. */
   name?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Details of the payment method used for the transaction.
-   *
-   * Added in Saleor 3.22.
-   */
+  /** Details of the payment method used for the transaction. */
   paymentMethodDetails?: InputMaybe<PaymentMethodDetailsInput>;
   /**
    * Payment private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
@@ -33062,11 +32434,7 @@ export type VariantPricingInfo = {
    * @deprecated Always returns `null`.
    */
   discountLocalCurrency?: Maybe<TaxedMoney>;
-  /**
-   * The discount amount compared to prior price. Null if product is not on sale or prior price was not provided in VariantChannelListing
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The discount amount compared to prior price. Null if product is not on sale or prior price was not provided in VariantChannelListing */
   discountPrior?: Maybe<TaxedMoney>;
   /** Whether it is in sale or not. */
   onSale?: Maybe<Scalars['Boolean']['output']>;
@@ -33077,11 +32445,7 @@ export type VariantPricingInfo = {
    * @deprecated Always returns `null`.
    */
   priceLocalCurrency?: Maybe<TaxedMoney>;
-  /**
-   * The price prior to discount.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** The price prior to discount. */
   pricePrior?: Maybe<TaxedMoney>;
   /** The price without any discount. */
   priceUndiscounted?: Maybe<TaxedMoney>;
@@ -33134,11 +32498,7 @@ export type Voucher = Node & ObjectWithMetadata & {
   channelListings?: Maybe<Array<VoucherChannelListing>>;
   /** The code of the voucher. */
   code?: Maybe<Scalars['String']['output']>;
-  /**
-   * List of codes available for this voucher.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** List of codes available for this voucher. */
   codes?: Maybe<VoucherCodeCountableConnection>;
   /**
    * List of collections this voucher applies to.
@@ -33200,8 +32560,6 @@ export type Voucher = Node & ObjectWithMetadata & {
   products?: Maybe<ProductCountableConnection>;
   /**
    * Determine if the voucher codes can be used once or multiple times.
-   *
-   * Added in Saleor 3.18.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -33384,8 +32742,6 @@ export type VoucherChannelListingUpdate = {
 /**
  * Represents voucher code.
  *
- * Added in Saleor 3.18.
- *
  * Note: this API is currently in Feature Preview and can be subject to changes at later point.
  */
 export type VoucherCode = {
@@ -33404,8 +32760,6 @@ export type VoucherCode = {
 
 /**
  * Deletes voucher codes.
- *
- * Added in Saleor 3.18.
  *
  * Requires one of the following permissions: MANAGE_DISCOUNTS.
  *
@@ -33457,8 +32811,6 @@ export type VoucherCodeCountableEdge = {
 /**
  * Event sent when voucher code export is completed.
  *
- * Added in Saleor 3.18.
- *
  * Export functionality is deprecated and will be removed. All data can be fetched via the GraphQL API and parsed into the desired format by apps or external tools.
  */
 export type VoucherCodeExportCompleted = Event & {
@@ -33478,11 +32830,7 @@ export type VoucherCodeExportCompleted = Event & {
   version?: Maybe<Scalars['String']['output']>;
 };
 
-/**
- * Event sent when new voucher codes were created.
- *
- * Added in Saleor 3.19.
- */
+/** Event sent when new voucher codes were created. */
 export type VoucherCodesCreated = Event & {
   __typename?: 'VoucherCodesCreated';
   /** Time of the event. */
@@ -33497,11 +32845,7 @@ export type VoucherCodesCreated = Event & {
   voucherCodes?: Maybe<Array<VoucherCode>>;
 };
 
-/**
- * Event sent when voucher codes were deleted.
- *
- * Added in Saleor 3.19.
- */
+/** Event sent when voucher codes were deleted. */
 export type VoucherCodesDeleted = Event & {
   __typename?: 'VoucherCodesDeleted';
   /** Time of the event. */
@@ -33628,8 +32972,6 @@ export type VoucherInput = {
   /**
    * List of codes to add.
    *
-   * Added in Saleor 3.18.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   addCodes?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -33658,20 +33000,34 @@ export type VoucherInput = {
    * Added in Saleor 3.23.
    */
   externalReference?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the voucher metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Minimal quantity of checkout items required to apply the voucher. */
   minCheckoutItemsQuantity?: InputMaybe<Scalars['Int']['input']>;
   /** Voucher name. */
   name?: InputMaybe<Scalars['String']['input']>;
   /** Voucher can be used only by staff user. */
   onlyForStaff?: InputMaybe<Scalars['Boolean']['input']>;
+  /**
+   * Fields required to update the voucher private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** Products discounted by the voucher. */
   products?: InputMaybe<Array<Scalars['ID']['input']>>;
   /**
    * When set to 'True', each voucher code can be used only once; otherwise, codes can be used multiple times depending on `usageLimit`.
    *
    * The option can only be changed if none of the voucher codes have been used.
-   *
-   * Added in Saleor 3.18.
    *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
@@ -33738,11 +33094,7 @@ export enum VoucherSortField {
    * This option requires a channel filter to work as the values can vary between channels.
    */
   MinimumSpentAmount = 'MINIMUM_SPENT_AMOUNT',
-  /**
-   * Sort vouchers by name.
-   *
-   * Added in Saleor 3.18.
-   */
+  /** Sort vouchers by name. */
   Name = 'NAME',
   /** Sort vouchers by start date. */
   StartDate = 'START_DATE',
@@ -33915,8 +33267,6 @@ export type Warehouse = Node & ObjectWithMetadata & {
   /**
    * Stocks that belong to this warehouse.
    *
-   * Added in Saleor 3.20.
-   *
    * Requires one of the following permissions: MANAGE_PRODUCTS, MANAGE_ORDERS.
    */
   stocks?: Maybe<StockCountableConnection>;
@@ -34007,8 +33357,24 @@ export type WarehouseCreateInput = {
   email?: InputMaybe<Scalars['String']['input']>;
   /** External ID of the warehouse. */
   externalReference?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the warehouse metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Warehouse name. */
   name: Scalars['String']['input'];
+  /**
+   * Fields required to update the warehouse private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /**
    * Shipping zones supported by the warehouse.
    * @deprecated Providing the zone ids will raise a ValidationError.
@@ -34179,8 +33545,24 @@ export type WarehouseUpdateInput = {
   externalReference?: InputMaybe<Scalars['String']['input']>;
   /** Visibility of warehouse stocks. */
   isPrivate?: InputMaybe<Scalars['Boolean']['input']>;
+  /**
+   * Fields required to update the warehouse metadata. Can be read by any API client authorized to read the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  metadata?: InputMaybe<Array<MetadataInput>>;
   /** Warehouse name. */
   name?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Fields required to update the warehouse private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
+   *
+   * Warning: never store sensitive information, including financial data such as credit card details.
+   *
+   * Added in Saleor 3.23.
+   */
+  privateMetadata?: InputMaybe<Array<MetadataInput>>;
   /** Warehouse slug. */
   slug?: InputMaybe<Scalars['String']['input']>;
 };
@@ -34746,8 +34128,6 @@ export enum WebhookEventTypeAsyncEnum {
   VoucherCodesDeleted = 'VOUCHER_CODES_DELETED',
   /**
    * A voucher code export is completed.
-   *
-   * Added in Saleor 3.18.
    * @deprecated Export functionality is deprecated and will be removed. All data can be fetched via the GraphQL API and parsed into the desired format by apps or external tools.
    */
   VoucherCodeExportCompleted = 'VOUCHER_CODE_EXPORT_COMPLETED',
@@ -35163,8 +34543,6 @@ export enum WebhookEventTypeEnum {
   VoucherCodesDeleted = 'VOUCHER_CODES_DELETED',
   /**
    * A voucher code export is completed.
-   *
-   * Added in Saleor 3.18.
    * @deprecated Export functionality is deprecated and will be removed. All data can be fetched via the GraphQL API and parsed into the desired format by apps or external tools.
    */
   VoucherCodeExportCompleted = 'VOUCHER_CODE_EXPORT_COMPLETED',

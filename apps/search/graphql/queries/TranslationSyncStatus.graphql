@@ -1,0 +1,12 @@
+query TranslationSyncStatus {
+  app {
+    permissions {
+      code
+    }
+    webhooks {
+      name
+      isActive
+      targetUrl
+    }
+  }
+}

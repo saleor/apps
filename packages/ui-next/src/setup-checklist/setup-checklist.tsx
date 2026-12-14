@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Check, ChevronDown, Circle, Lock } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useState } from "react";
 
+import { ElevatedBox, elevatedBoxStyles } from "../elevated-box/elevated-box";
 import styles from "./setup-checklist.module.css";
 import { SetupChecklistReviewList } from "./setup-checklist-review-list";
 import {
@@ -247,14 +248,17 @@ export const SetupChecklist = ({
   reviewSection,
   nextUp,
   footerActions,
+  elevated = false,
   className,
   "data-test-id": dataTestId = "setup-checklist",
 }: SetupChecklistProps) => {
   const resolvedProgress = progress ?? getDefaultProgress(tasks);
   const defaultExpandedId = getDefaultExpandedId(tasks);
+  // Only the elevated variant reads the theme, so a flat checklist needs no `ThemeProvider`.
+  const Root = elevated ? ElevatedBox : Box;
 
   return (
-    <Box className={clsx(styles.card, className)} data-test-id={dataTestId}>
+    <Root className={clsx(styles.card, className)} data-test-id={dataTestId}>
       <Box className={styles.header}>
         <Box className={styles.titleRow}>
           <Text size={6} fontWeight="bold" as="h2">
@@ -313,12 +317,9 @@ export const SetupChecklist = ({
           {footerActions && <Box className={styles.footerActions}>{footerActions}</Box>}
         </Box>
       )}
-    </Box>
+    </Root>
   );
 };
 
-/** CSS module class names for elevated checklist surfaces. */
-export const setupChecklistStyles = {
-  elevated: styles.elevated,
-  elevatedDark: styles.elevatedDark,
-};
+/** Elevation class names, for apps not yet on `<SetupChecklist elevated>` or `ElevatedBox`. */
+export const setupChecklistStyles = elevatedBoxStyles;

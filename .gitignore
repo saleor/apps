@@ -53,3 +53,4 @@ yarn-error.log*
 .oss-export/
 .oss-mirror/
 !.github/
+storybook-static

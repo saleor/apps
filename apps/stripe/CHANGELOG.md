@@ -1,5 +1,25 @@
 # saleor-app-payment-stripe
 
+## 2.16.9
+
+### Patch Changes
+
+- 1e01962: Fixed amounts for ISK, UGX and MGA payments. Before, the app used ISO 4217 decimal places, which differ from Stripe's for these currencies. A 500 ISK or 500 UGX order was charged as 5, and Saleor still recorded it as fully paid. ISK and UGX totals not divisible by 100 (for example 4,990 ISK) were rejected by Stripe. A 500 MGA order would have been charged as 50,000 MGA. Now the app sends Stripe the amounts it expects and records the amounts Stripe processed. Other currencies are not affected.
+
+## 2.16.8
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 2.16.7
+
+### Patch Changes
+
+- 4f5fa1d: Only Saleor installing this app can now set up or replace its installation in your store. Before, another app installed in the same store could send its own token to the app's install endpoint and take over the installation, so the app stopped working in that store until you reinstalled it. Installing and reinstalling the app works as before.
+- Updated dependencies [4921b95]
+  - @saleor/apps-ui-next@0.4.0
+
 ## 2.16.6
 
 ### Patch Changes

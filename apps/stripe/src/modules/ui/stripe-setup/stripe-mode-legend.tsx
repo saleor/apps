@@ -1,8 +1,8 @@
 import { TextLink } from "@saleor/apps-ui";
-import { AsideInfoCard } from "@saleor/apps-ui-next";
+import { AsideInfoCard, Code, FlowSteps } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
+import { type ReactNode } from "react";
 
-import { KeyPrefix } from "../key-prefix";
 import styles from "./stripe-mode-legend.module.css";
 
 const STRIPE_API_KEYS_URL = "https://dashboard.stripe.com/apikeys";
@@ -10,6 +10,13 @@ const STRIPE_KEYS_DOCS_URL = "https://docs.stripe.com/keys";
 const STRIPE_SANDBOXES_DOCS_URL = "https://docs.stripe.com/sandboxes/dashboard/manage";
 const SALEOR_SCOPES_DOCS_URL =
   "https://docs.saleor.io/developer/app-store/apps/stripe/configuration";
+
+/** A term to find in Stripe Dashboard, inside a `FlowSteps` step. */
+const Strong = ({ children }: { children: ReactNode }) => (
+  <Text as="span" size={2} fontWeight="medium" color="default1">
+    {children}
+  </Text>
+);
 
 /**
  * Left-rail legend for infrequent Stripe setup: which mode to use, how keys look,
@@ -23,41 +30,37 @@ export const StripeModeLegend = () => (
       title: "Get keys in Stripe Dashboard",
       children: (
         <Box className={styles.foldContent}>
-          <Box as="ol" className={styles.steps}>
-            <Box as="li" className={styles.step}>
-              <Text size={1} color="default2">
-                In Stripe, open the account picker (top left) →{" "}
-                <Text as="span" size={1} fontWeight="medium" color="default1">
-                  Switch to sandbox
-                </Text>{" "}
-                → create a sandbox or open an existing one. Stay in your live account for live keys.
-                A banner at the top of the Dashboard confirms you are in a sandbox.
-              </Text>
-            </Box>
-            <Box as="li" className={styles.step}>
-              <Text size={1} color="default2">
-                Go to{" "}
-                <Text as="span" size={1} fontWeight="medium" color="default1">
-                  Developers → API keys
-                </Text>
-                . Copy the{" "}
-                <Text as="span" size={1} fontWeight="medium" color="default1">
-                  Publishable key
-                </Text>
-                .
-              </Text>
-            </Box>
-            <Box as="li" className={styles.step}>
-              <Text size={1} color="default2">
-                Create a{" "}
-                <Text as="span" size={1} fontWeight="medium" color="default1">
-                  Restricted key
-                </Text>{" "}
-                (not the secret key) with Write access for the scopes below. Paste it here — the app
-                creates the Stripe webhook when you save.
-              </Text>
-            </Box>
-          </Box>
+          <FlowSteps
+            steps={[
+              {
+                text: (
+                  <>
+                    In Stripe, open the account picker (top left) →{" "}
+                    <Strong>Switch to sandbox</Strong> → create a sandbox or open an existing one.
+                    Stay in your live account for live keys. A banner at the top of the Dashboard
+                    confirms you are in a sandbox.
+                  </>
+                ),
+              },
+              {
+                text: (
+                  <>
+                    Go to <Strong>Developers → API keys</Strong>. Copy the{" "}
+                    <Strong>Publishable key</Strong>.
+                  </>
+                ),
+              },
+              {
+                text: (
+                  <>
+                    Create a <Strong>Restricted key</Strong> (not the secret key) with Write access
+                    for the scopes below. Paste it here — the app creates the Stripe webhook when
+                    you save.
+                  </>
+                ),
+              },
+            ]}
+          />
 
           <Box className={styles.scopesCallout} role="status">
             <Text size={2} fontWeight="medium">
@@ -125,8 +128,8 @@ export const StripeModeLegend = () => (
             </Text>
           </Box>
           <Text size={1} color="default2" className={styles.modeDescription}>
-            Keys start with <KeyPrefix>pk_test</KeyPrefix> / <KeyPrefix>rk_test</KeyPrefix>. Use for
-            development and staging — no real charges.
+            Keys start with <Code>pk_test</Code> / <Code>rk_test</Code>. Use for development and
+            staging — no real charges.
           </Text>
         </Box>
         <Box as="li" className={styles.mode}>
@@ -137,8 +140,8 @@ export const StripeModeLegend = () => (
             </Text>
           </Box>
           <Text size={1} color="default2" className={styles.modeDescription}>
-            Keys start with <KeyPrefix>pk_live</KeyPrefix> / <KeyPrefix>rk_live</KeyPrefix>. Real
-            money — production only.
+            Keys start with <Code>pk_live</Code> / <Code>rk_live</Code>. Real money — production
+            only.
           </Text>
         </Box>
       </Box>

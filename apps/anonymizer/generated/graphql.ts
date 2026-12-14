@@ -113,8 +113,6 @@ export type AddressInput = {
   /**
    * Determine if the address should be validated. By default, Saleor accepts only address inputs matching ruleset from [Google Address Data]{https://chromium-i18n.appspot.com/ssl-address), using [i18naddress](https://github.com/mirumee/google-i18n-address) library. Some mutations may require additional permissions to use the the field. More info about permissions can be found in relevant mutation.
    *
-   * Added in Saleor 3.19.
-   *
    * Note: this API is currently in Feature Preview and can be subject to changes at later point.
    */
   readonly skipValidation?: InputMaybe<Scalars['Boolean']['input']>;
@@ -2259,24 +2257,16 @@ export type OrderUpdateInput = {
   readonly billingAddress?: InputMaybe<AddressInput>;
   /** External ID of this order. */
   readonly externalReference?: InputMaybe<Scalars['String']['input']>;
-  /**
-   * Order language code.
-   *
-   * Added in Saleor 3.21.
-   */
+  /** Order language code. */
   readonly languageCode?: InputMaybe<LanguageCodeEnum>;
   /**
-   * Order public metadata.
-   *
-   * Added in Saleor 3.21.Can be read by any API client authorized to read the object it's attached to.
+   * Order public metadata. Can be read by any API client authorized to read the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */
   readonly metadata?: InputMaybe<ReadonlyArray<MetadataInput>>;
   /**
-   * Order private metadata.
-   *
-   * Added in Saleor 3.21.Requires permissions to modify and to read the metadata of the object it's attached to.
+   * Order private metadata. Requires permissions to modify and to read the metadata of the object it's attached to.
    *
    * Warning: never store sensitive information, including financial data such as credit card details.
    */

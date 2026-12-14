@@ -1,0 +1,10 @@
+subscription TranslationCreated {
+  event {
+    __typename
+    ... on TranslationCreated {
+      translation {
+        ...TranslationWebhookPayload
+      }
+    }
+  }
+}

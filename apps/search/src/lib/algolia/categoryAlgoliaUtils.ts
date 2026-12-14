@@ -1,9 +1,17 @@
-import { type CategoryDataFragment } from "../../../generated/graphql";
+import { type CategoryDataFragment, type LanguageCodeEnum } from "../../../generated/graphql";
+import { languageIndexSegment } from "./language-indexes";
 import { metadataToAlgoliaAttribute } from "./metadata-to-algolia-attribute";
 
-export function categoryToAlgoliaIndexId(indexNamePrefix: string | undefined) {
+export function categoryToAlgoliaIndexId(
+  indexNamePrefix: string | undefined,
+  languageCode: LanguageCodeEnum | null = null,
+) {
   const normalizedPrefix = indexNamePrefix === "" ? undefined : indexNamePrefix;
-  const nameSegments = [normalizedPrefix, "categories"];
+  const nameSegments = [
+    normalizedPrefix,
+    "categories",
+    languageCode && languageIndexSegment(languageCode),
+  ];
 
   return nameSegments.filter((s) => s != null).join(".");
 }

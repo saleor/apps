@@ -2,11 +2,18 @@ fragment ProductAttributesData on SelectedAttribute {
   attribute {
     name
     inputType
+    translation(languageCode: $languageCode) @include(if: $withTranslation) {
+      name
+    }
   }
   values {
     name
     boolean
     value
     inputType
+    reference
+    translation(languageCode: $languageCode) @include(if: $withTranslation) {
+      name
+    }
   }
 }

@@ -5,6 +5,7 @@ import { withSpanAttributes } from "@saleor/apps-otel/src/with-span-attributes";
 import { env } from "@/env";
 import { createLogger } from "@/logger";
 
+import { APP_IDENTIFIER } from "../../lib/app-identifier";
 import { loggerContext } from "../../logger-context";
 import { saleorApp } from "../../saleor-app";
 
@@ -20,6 +21,7 @@ export default wrapWithLoggerContext(
   withSpanAttributes(
     createAppRegisterHandler({
       apl: saleorApp.apl,
+      appIdentifier: APP_IDENTIFIER,
       /**
        * Prohibit installation from Saleor other than specified by the regex.
        * Regex source is ENV so if ENV is not set, all installations will be allowed.

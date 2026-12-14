@@ -18,6 +18,64 @@ export type DirtyEntity =
 
 export type BulkSyncType = DirtyEntity["type"];
 
+/**
+ * A change that affects entities the webhook doesn't name, like a category translation that
+ * changes every product in it. The worker lists them from Saleor and marks them dirty.
+ */
+export type FanOutSource =
+  /** Products in the category and its subcategories. */
+  | { type: "CATEGORY"; id: string }
+  /** Subcategories at any depth: their records carry the category's name in `ancestors`. */
+  | { type: "CATEGORY_DESCENDANTS"; id: string }
+  /** Products in the collection. */
+  | { type: "COLLECTION"; id: string }
+  /** The variant's product. */
+  | { type: "VARIANT"; id: string }
+  /** Products of product types, or pages of page types, that use the attribute. */
+  | { type: "ATTRIBUTE"; id: string }
+  /** Products or pages with this value of the attribute. */
+  | { type: "ATTRIBUTE_VALUE"; id: string; attributeId: string };
+
+export type FanOutRow = {
+  source: FanOutSource;
+  /** Saleor cursor of the next page; absent before the first page. */
+  cursor?: string;
+  version: number;
+  key: { PK: string; SK: string };
+};
+
+const FAN_OUT_PREFIX = "FANOUT#";
+const FAN_OUT_TYPES = [
+  "CATEGORY",
+  "CATEGORY_DESCENDANTS",
+  "COLLECTION",
+  "VARIANT",
+  "ATTRIBUTE",
+  "ATTRIBUTE_VALUE",
+];
+
+const getFanOutSortKey = (source: FanOutSource) => `${FAN_OUT_PREFIX}${source.type}#${source.id}`;
+
+const parseFanOutRow = (item: Record<string, unknown>): FanOutRow | null => {
+  const [, type, ...idParts] = String(item.SK).split("#");
+  const id = idParts.join("#");
+
+  if (!FAN_OUT_TYPES.includes(type)) {
+    return null;
+  }
+
+  const source = (
+    type === "ATTRIBUTE_VALUE" ? { type, id, attributeId: String(item.attributeId) } : { type, id }
+  ) as FanOutSource;
+
+  return {
+    source,
+    cursor: item.cursor as string | undefined,
+    version: Number(item.version),
+    key: { PK: String(item.PK), SK: String(item.SK) },
+  };
+};
+
 export const BULK_SYNC_TYPES = ["PRODUCT", "CATEGORY", "PAGE"] as const satisfies BulkSyncType[];
 
 /**
@@ -149,10 +207,24 @@ export class SyncQueueRepository {
     entity: DirtyEntity;
     now?: Date;
   }): Promise<Result<void, InstanceType<typeof SyncQueueWriteError>>> {
+    return this.markManyDirty({ saleorApiUrl, appId, entities: [entity], now });
+  }
+
+  /** `markDirty` for several entities, with one marker bump. Used by fan-outs. */
+  async markManyDirty({
+    saleorApiUrl,
+    appId,
+    entities,
+    now = new Date(),
+  }: {
+    saleorApiUrl: string;
+    appId: string;
+    entities: DirtyEntity[];
+    now?: Date;
+  }): Promise<Result<void, InstanceType<typeof SyncQueueWriteError>>> {
     const PK = DynamoMainTable.getPrimaryKeyScopedToInstallation({ saleorApiUrl, appId });
     const nowIso = now.toISOString();
     const expiresAt = Math.floor(now.getTime() / 1000) + ROW_TTL_SECONDS;
-    const deletedVariantIds = entity.type === "PRODUCT" ? entity.deletedVariantIds ?? [] : [];
     const client = this.client;
     const TableName = this.tableName;
 
@@ -162,20 +234,69 @@ export class SyncQueueRepository {
        * claim the tenant between the two writes, find no rows, see an unchanged markerVersion and
        * take the tenant off the queue, leaving this row unprocessed.
        */
-      await client.send(
-        new UpdateCommand({
-          TableName,
-          Key: { PK, SK: getDirtyRowSortKey(entity) },
-          UpdateExpression: `SET firstDirtyAt = if_not_exists(firstDirtyAt, :now), expiresAt = :expiresAt ADD version :one${
-            deletedVariantIds.length > 0 ? ", deletedVariantIds :deletedVariantIds" : ""
-          }`,
-          ExpressionAttributeValues: {
-            ":now": nowIso,
-            ":expiresAt": expiresAt,
-            ":one": 1,
-            ...(deletedVariantIds.length > 0 && {
-              ":deletedVariantIds": new Set(deletedVariantIds),
+      await Promise.all(
+        entities.map((entity) => {
+          const deletedVariantIds = entity.type === "PRODUCT" ? entity.deletedVariantIds ?? [] : [];
+
+          return client.send(
+            new UpdateCommand({
+              TableName,
+              Key: { PK, SK: getDirtyRowSortKey(entity) },
+              UpdateExpression: `SET firstDirtyAt = if_not_exists(firstDirtyAt, :now), expiresAt = :expiresAt ADD version :one${
+                deletedVariantIds.length > 0 ? ", deletedVariantIds :deletedVariantIds" : ""
+              }`,
+              ExpressionAttributeValues: {
+                ":now": nowIso,
+                ":expiresAt": expiresAt,
+                ":one": 1,
+                ...(deletedVariantIds.length > 0 && {
+                  ":deletedVariantIds": new Set(deletedVariantIds),
+                }),
+              },
             }),
+          );
+        }),
+      );
+
+      if (entities.length > 0) await this.bumpMarker(PK, now);
+
+      return ok(undefined);
+    } catch (error) {
+      return err(new SyncQueueWriteError("Failed to mark entity dirty", { cause: error }));
+    }
+  }
+
+  /**
+   * Records that every entity reached from `source` must be marked dirty; the worker expands the
+   * row page by page. A repeated event restarts the expansion from the first page: entities of
+   * pages already expanded may have synced before the new change.
+   */
+  async markFanOut({
+    saleorApiUrl,
+    appId,
+    source,
+    now = new Date(),
+  }: {
+    saleorApiUrl: string;
+    appId: string;
+    source: FanOutSource;
+    now?: Date;
+  }): Promise<Result<void, InstanceType<typeof SyncQueueWriteError>>> {
+    const PK = DynamoMainTable.getPrimaryKeyScopedToInstallation({ saleorApiUrl, appId });
+
+    try {
+      await this.client.send(
+        new UpdateCommand({
+          TableName: this.tableName,
+          Key: { PK, SK: getFanOutSortKey(source) },
+          UpdateExpression: `SET expiresAt = :expiresAt${
+            source.type === "ATTRIBUTE_VALUE" ? ", attributeId = :attributeId" : ""
+          } REMOVE #cursor ADD version :one`,
+          ExpressionAttributeNames: { "#cursor": "cursor" },
+          ExpressionAttributeValues: {
+            ":expiresAt": Math.floor(now.getTime() / 1000) + ROW_TTL_SECONDS,
+            ":one": 1,
+            ...(source.type === "ATTRIBUTE_VALUE" && { ":attributeId": source.attributeId }),
           },
         }),
       );
@@ -184,7 +305,63 @@ export class SyncQueueRepository {
 
       return ok(undefined);
     } catch (error) {
-      return err(new SyncQueueWriteError("Failed to mark entity dirty", { cause: error }));
+      return err(new SyncQueueWriteError("Failed to record the fan-out", { cause: error }));
+    }
+  }
+
+  async listFanOuts(tenant: Tenant, limit: number): Promise<FanOutRow[]> {
+    const response = await this.client.send(
+      new QueryCommand({
+        TableName: this.tableName,
+        KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+        ExpressionAttributeValues: {
+          ":pk": DynamoMainTable.getPrimaryKeyScopedToInstallation(tenant),
+          ":prefix": FAN_OUT_PREFIX,
+        },
+        Limit: limit,
+      }),
+    );
+
+    return (response.Items ?? []).flatMap((item) => parseFanOutRow(item) ?? []);
+  }
+
+  /**
+   * Saves how far the expansion got. Returns false when the row changed since it was read (a new
+   * event restarted it) or is gone, so the caller stops expanding it.
+   */
+  async saveFanOutCursor(row: FanOutRow, cursor: string): Promise<boolean> {
+    try {
+      await this.client.send(
+        new UpdateCommand({
+          TableName: this.tableName,
+          Key: row.key,
+          UpdateExpression: "SET #cursor = :cursor",
+          ConditionExpression: "version = :version",
+          ExpressionAttributeNames: { "#cursor": "cursor" },
+          ExpressionAttributeValues: { ":cursor": cursor, ":version": row.version },
+        }),
+      );
+
+      return true;
+    } catch (error) {
+      if (isConditionalCheckFailed(error)) return false;
+      throw error;
+    }
+  }
+
+  /** Keeps a row restarted by a new event since it was read: the next run expands it again. */
+  async deleteFanOutIfUnchanged(row: FanOutRow): Promise<void> {
+    try {
+      await this.client.send(
+        new DeleteCommand({
+          TableName: this.tableName,
+          Key: row.key,
+          ConditionExpression: "version = :version",
+          ExpressionAttributeValues: { ":version": row.version },
+        }),
+      );
+    } catch (error) {
+      if (!isConditionalCheckFailed(error)) throw error;
     }
   }
 
@@ -209,14 +386,20 @@ export class SyncQueueRepository {
   /**
    * Queues a bulk sync. A second request while one of the same type is queued or running is a
    * no-op: the button is disabled then, and restarting would only lose progress.
+   *
+   * `restart` replaces a queued or running one instead, for when the pages it already synced are
+   * incomplete (a language added since). The running one stops at its next progress save, which
+   * checks `runId`.
    */
   async requestBulkSync({
     tenant,
     type,
+    restart = false,
     now = new Date(),
   }: {
     tenant: Tenant;
     type: BulkSyncType;
+    restart?: boolean;
     now?: Date;
   }): Promise<"requested" | "already-requested"> {
     const PK = DynamoMainTable.getPrimaryKeyScopedToInstallation(tenant);
@@ -232,7 +415,7 @@ export class SyncQueueRepository {
             failCount: 0,
             expiresAt: Math.floor(now.getTime() / 1000) + ROW_TTL_SECONDS,
           },
-          ConditionExpression: "attribute_not_exists(PK)",
+          ConditionExpression: restart ? undefined : "attribute_not_exists(PK)",
         }),
       );
     } catch (error) {
@@ -659,6 +842,18 @@ export class SyncQueueRepository {
       }
       after = page.next;
     } while (after);
+
+    let fanOuts: FanOutRow[];
+
+    while ((fanOuts = await this.listFanOuts(tenant, 25)).length > 0) {
+      await this.client.send(
+        new BatchWriteCommand({
+          RequestItems: {
+            [this.tableName]: fanOuts.map((row) => ({ DeleteRequest: { Key: row.key } })),
+          },
+        }),
+      );
+    }
 
     for (const bulkSync of await this.listBulkSyncs(tenant)) {
       await this.client.send(

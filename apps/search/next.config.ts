@@ -1,8 +1,19 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { type NextConfig } from "next";
 
+/*
+ * Dashboard loads the iframe from APP_IFRAME_BASE_URL (a tunnel in local development). Next 16 blocks
+ * dev resources like /_next/hmr from other origins, and after repeated HMR reconnect failures it
+ * reloads the iframe at its current path. That URL no longer carries Dashboard's ?saleorApiUrl, so
+ * App Bridge comes back without it and every tRPC call fails with "Token and Saleor API URL unknown".
+ */
+const iframeHost = process.env.APP_IFRAME_BASE_URL
+  ? new URL(process.env.APP_IFRAME_BASE_URL).hostname
+  : undefined;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: iframeHost ? [iframeHost] : undefined,
   transpilePackages: [
     "@saleor/apps-shared",
     "@saleor/apps-otel",

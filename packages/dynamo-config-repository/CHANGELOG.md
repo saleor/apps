@@ -1,5 +1,11 @@
 # @saleor/dynamo-config-repository
 
+## 1.0.11
+
+### Patch Changes
+
+- d102566: Reading a channel's configuration now returns "no configuration" when the channel was set to "None", and returns an error instead of throwing when a stored configuration cannot be read (failed validation or decryption, or a DynamoDB failure). Before, an unassigned channel was reported as an invalid lookup, and one unreadable configuration crashed the caller.
+
 ## 1.0.10
 
 ### Patch Changes

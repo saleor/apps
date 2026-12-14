@@ -1,10 +1,5 @@
-import {
-  SetupChecklist,
-  setupChecklistStyles,
-  type SetupChecklistTask,
-} from "@saleor/apps-ui-next";
-import { Button, useTheme } from "@saleor/macaw-ui";
-import clsx from "clsx";
+import { SetupChecklist, type SetupChecklistTask } from "@saleor/apps-ui-next";
+import { Button } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 
 import { NEW_CONFIGURATION_PATH } from "../provider-connections/ui/providers-section";
@@ -12,7 +7,6 @@ import { trpcClient } from "../trpc/trpc-client";
 
 /** Shown until some channel uses a configuration — the point where Saleor asks AvaTax for taxes. */
 export const AvataxSetupCard = () => {
-  const { theme } = useTheme();
   const router = useRouter();
   const { data: configurations } = trpcClient.providersConfiguration.getAll.useQuery();
   const { data: channels } = trpcClient.channelsConfiguration.getAll.useQuery();
@@ -63,10 +57,7 @@ export const AvataxSetupCard = () => {
 
   return (
     <SetupChecklist
-      className={clsx(
-        setupChecklistStyles.elevated,
-        theme === "defaultDark" && setupChecklistStyles.elevatedDark,
-      )}
+      elevated
       title="Finish AvaTax setup"
       progress={{ done, total: tasks.length }}
       tasksSection={{ title: "Required for tax calculation" }}

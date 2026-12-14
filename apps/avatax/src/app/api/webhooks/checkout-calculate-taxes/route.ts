@@ -211,22 +211,6 @@ const handler = checkoutCalculateTaxesSyncWebhook.createHandler(async (_req, ctx
               span.recordException(error);
 
               switch (error.constructor) {
-                case CalculateTaxesUseCase.TimeoutError: {
-                  logger.warn("AvaTax API request timed out", { error });
-
-                  span.setStatus({
-                    code: SpanStatusCode.ERROR,
-                    message: "AvaTax API request timed out",
-                  });
-
-                  return Response.json(
-                    {
-                      message: "AvaTax API request timed out",
-                    },
-                    { status: 504 },
-                  );
-                }
-
                 case CalculateTaxesUseCase.InvalidAppAddressError: {
                   logger.warn(
                     "InvalidAppAddressError: App returns status 400 due to broken address configuration",
@@ -284,6 +268,30 @@ const handler = checkoutCalculateTaxesSyncWebhook.createHandler(async (_req, ctx
                       message: `Failed to calculate taxes for checkout: ${payload.taxBase.sourceObject.id}`,
                     },
                     { status: 500 },
+                  );
+                }
+
+                case CalculateTaxesUseCase.TimeoutError:
+                case CalculateTaxesUseCase.AvataxUnavailableError: {
+                  const isTimeout = error instanceof CalculateTaxesUseCase.TimeoutError;
+
+                  // AvaTax outage - Saleor retries, nothing for the merchant or us to fix
+                  logger.warn("AvaTax connection problem - taxes not calculated", { error });
+
+                  span.setStatus({
+                    code: SpanStatusCode.ERROR,
+                    message: "Failed to calculate taxes: AvaTax connection problem",
+                  });
+
+                  return Response.json(
+                    {
+                      message: `AvaTax connection problem (${
+                        isTimeout ? "request timed out" : "AvaTax unavailable"
+                      }), failed to calculate taxes for checkout: ${
+                        payload.taxBase.sourceObject.id
+                      }`,
+                    },
+                    { status: isTimeout ? 504 : 502 },
                   );
                 }
 

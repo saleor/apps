@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createMocks } from "node-mocks-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SaleorInstanceNotFoundError } from "@/lib/metadata-manager";
 import { getCursors } from "@/modules/google-feed/fetch-product-data";
 import { fetchShopData } from "@/modules/google-feed/fetch-shop-data";
 import { GoogleFeedSettingsFetcher } from "@/modules/google-feed/get-google-feed-settings";
@@ -154,6 +155,83 @@ describe("Google Feed Handler - Error Handling", () => {
     // Restore original fetch
     global.fetch = originalFetch;
     vi.clearAllMocks();
+  });
+
+  it("Given the instance has no auth data in APL, When feed is requested, Then returns 410 Gone and logs info, not warn", async () => {
+    vi.mocked(apl.get).mockResolvedValue(undefined);
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: {
+        url: "https://removed.saleor.cloud/graphql/",
+        channel: "default-channel",
+      },
+    });
+
+    await generateFeedHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(410);
+    expect(res._getData()).toBe("This feed is no longer available");
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      "The app has not been configured with the https://removed.saleor.cloud/graphql/",
+    );
+    expect(mockLoggerWarn).not.toHaveBeenCalled();
+    expect(mockLoggerError).not.toHaveBeenCalled();
+    expect(GoogleFeedSettingsFetcher.createFromAuthData).not.toHaveBeenCalled();
+  });
+
+  it("Given Saleor responds 404 for the instance, When feed is requested, Then returns 410 Gone and logs info, not warn", async () => {
+    vi.mocked(GoogleFeedSettingsFetcher.createFromAuthData).mockReturnValue({
+      fetch: vi.fn().mockRejectedValue(new SaleorInstanceNotFoundError("Not Found")),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: {
+        url: "https://example.saleor.cloud/graphql/",
+        channel: "default-channel",
+      },
+    });
+
+    await generateFeedHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(410);
+    expect(res._getData()).toBe("This feed is no longer available");
+    expect(mockLoggerInfo).toHaveBeenCalledWith("Saleor instance no longer exists");
+    expect(mockLoggerWarn).not.toHaveBeenCalled();
+    expect(mockLoggerError).not.toHaveBeenCalled();
+  });
+
+  it("Given the app is not configured, When feed is requested, Then still returns 400", async () => {
+    vi.mocked(GoogleFeedSettingsFetcher.createFromAuthData).mockReturnValue({
+      fetch: vi.fn().mockRejectedValue(new Error("App is not configured")),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: {
+        url: "https://example.saleor.cloud/graphql/",
+        channel: "default-channel",
+      },
+    });
+
+    await generateFeedHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+  });
+
+  it("Given invalid params, When feed is requested, Then still returns 400", async () => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: { url: "not-a-url", channel: "default-channel" },
+    });
+
+    await generateFeedHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(apl.get).not.toHaveBeenCalled();
   });
 
   describe("Should properly catch error from execution and return 500 status", () => {

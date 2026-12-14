@@ -1,8 +1,15 @@
 import { TextLink } from "@saleor/apps-ui";
 import {
+  AppPageShell,
   AsideInfoCard,
+  Code,
+  CodeBlock,
   DetailGroupBox,
+  FlowSteps,
   Pill,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
   SettingsSection,
   StatusLabel,
 } from "@saleor/apps-ui-next";
@@ -10,9 +17,6 @@ import { Button, Text } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 
 import { GATEWAY_ID } from "@/lib/gateway-id";
-import { FlowSteps } from "@/modules/ui/flow-steps";
-import { PageShell } from "@/modules/ui/page-shell";
-import { Code, CodeBlock, Row, RowList, SectionBody } from "@/modules/ui/rows";
 import { transactionEventTone } from "@/modules/ui/transaction-event-pill";
 import { type TransactionEventType } from "@/modules/validation/common";
 
@@ -113,7 +117,7 @@ const TestToolsSection = () => {
       description="Run a payment end to end without writing a storefront."
     >
       <RowList>
-        <Row
+        <RowListItem
           title="Quick checkout"
           description="Create a checkout, start a transaction and place the order, one step at a time."
           end={
@@ -122,7 +126,7 @@ const TestToolsSection = () => {
             </Button>
           }
         />
-        <Row
+        <RowListItem
           title="Event reporter"
           description="Find a transaction and report charge, refund or cancel events to Saleor."
           end={
@@ -135,7 +139,7 @@ const TestToolsSection = () => {
             </Button>
           }
         />
-        <Row
+        <RowListItem
           title="Manage transactions"
           description="Create transactions and report events from the order page."
           end={<Pill>On order page</Pill>}
@@ -152,14 +156,14 @@ const GatewaySection = () => (
     description="Available in every channel while the app is installed. There is nothing to configure."
   >
     <RowList>
-      <Row title="Gateway ID" end={<Code>{GATEWAY_ID}</Code>} />
+      <RowListItem title="Gateway ID" end={<Code>{GATEWAY_ID}</Code>} />
     </RowList>
-    <SectionBody>
+    <SettingsFieldStack>
       <Text size={2} color="default2">
         Example <Code>paymentGateway</Code> input for <Code>transactionInitialize</Code>
       </Text>
       <CodeBlock>{EXAMPLE_PAYMENT_GATEWAY}</CodeBlock>
-    </SectionBody>
+    </SettingsFieldStack>
   </SettingsSection>
 );
 
@@ -175,7 +179,7 @@ const OutcomesSection = () => (
   >
     <RowList>
       {Object.entries(OUTCOMES).map(([eventType, description]) => (
-        <Row
+        <RowListItem
           key={eventType}
           title={<Code>{eventType}</Code>}
           description={description}
@@ -198,7 +202,7 @@ const WebhooksSection = () => (
   >
     <RowList>
       {WEBHOOKS.map((webhook) => (
-        <Row
+        <RowListItem
           key={webhook.name}
           title={<Code>{webhook.name}</Code>}
           description={webhook.description}
@@ -213,7 +217,11 @@ const WebhooksSection = () => (
     >
       <RowList>
         {RESPONSE_FIELDS.map((item) => (
-          <Row key={item.field} title={<Code>{item.field}</Code>} description={item.description} />
+          <RowListItem
+            key={item.field}
+            title={<Code>{item.field}</Code>}
+            description={item.description}
+          />
         ))}
       </RowList>
     </DetailGroupBox>
@@ -221,7 +229,7 @@ const WebhooksSection = () => (
 );
 
 const OverviewPage = () => (
-  <PageShell
+  <AppPageShell
     title="Dummy Payment"
     actions={
       <TextLink href={README_URL} newTab size={2}>
@@ -235,7 +243,7 @@ const OverviewPage = () => (
     <GatewaySection />
     <OutcomesSection />
     <WebhooksSection />
-  </PageShell>
+  </AppPageShell>
 );
 
 export default OverviewPage;

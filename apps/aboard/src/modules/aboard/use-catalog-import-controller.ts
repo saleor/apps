@@ -1,23 +1,26 @@
 import { useAppBridge } from "@saleor/app-sdk/app-bridge";
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
+import {
+  type CatalogSizeError,
+  type DraftCatalogValidationError,
+  getDraftCatalogFromGoogleMerchantFeedUrl,
+  getDraftCatalogFromGoogleMerchantFeedXml,
+  GoogleMerchantFeedInputError,
+  importCatalog,
+  parseProductCsvCatalog,
+  parseWoocommerceCsvCatalog,
+  parseWoocommerceCsvOptions,
+  previewDraftCatalog,
+  ProductCsvValidationError,
+  SaleorAuthError,
+  type SaleorDraftCatalog,
+  validateDraftCatalog,
+  WoocommerceCsvValidationError,
+} from "@saleor/migrate-to-saleor";
 import { type Result } from "neverthrow";
 import { useEffect, useRef, useState } from "react";
 
 import { PRODUCT_CSV_MAX_BYTES, PRODUCT_FEED_MAX_BYTES } from "./catalog-sources";
-import {
-  getDraftCatalogFromGoogleMerchantFeedUrl,
-  getDraftCatalogFromGoogleMerchantFeedXml,
-  type GoogleMerchantFeedInputError,
-} from "./connectors/google-merchant-feed";
-import { parseProductCsvCatalog, ProductCsvValidationError } from "./connectors/product-csv";
-import {
-  parseWoocommerceCsvCatalog,
-  parseWoocommerceCsvOptions,
-  WoocommerceCsvValidationError,
-} from "./connectors/woocommerce-csv";
-import { importDraftCatalogToSaleor } from "./import-catalog";
-import { createSaleorImportClient } from "./saleor-import-client";
-import { type SaleorDraftCatalog } from "./types";
 import {
   type AvailableSourceId,
   type BusyState,
@@ -27,13 +30,25 @@ import {
   type ImportSourceSelectValue,
   type WooCsvOptions,
 } from "./ui-types";
-import { type DraftCatalogValidationError, validateDraftCatalog } from "./validate-draft-catalog";
 
 type DraftCatalogError =
   | GoogleMerchantFeedInputError
   | ProductCsvValidationError
   | WoocommerceCsvValidationError
-  | DraftCatalogValidationError;
+  | DraftCatalogValidationError
+  | CatalogSizeError;
+
+const formatPreviewError = (error: DraftCatalogError) => {
+  if (error instanceof GoogleMerchantFeedInputError && error.reason === "fetch_failed") {
+    return "The browser could not download this feed. Download it yourself and choose the XML file instead.";
+  }
+
+  if (error instanceof GoogleMerchantFeedInputError && error.reason === "empty") {
+    return "Upload a Google Merchant RSS XML feed file.";
+  }
+
+  return error.message;
+};
 
 export const useCatalogImportController = () => {
   const { appBridgeState, appBridge } = useAppBridge();
@@ -131,16 +146,15 @@ export const useCatalogImportController = () => {
               /^[A-Za-z]{3}$/.test(wooCsvOptions.currencyCode.trim())),
     );
 
-  const readSelectedDraft = async (): Promise<Result<
-    SaleorDraftCatalog,
-    DraftCatalogError
-  > | null> => {
+  const readSelectedDraft = async (
+    signal: AbortSignal,
+  ): Promise<Result<SaleorDraftCatalog, DraftCatalogError> | null> => {
     if (selectedImportSource === "google-merchant-feed") {
       const draft: Result<SaleorDraftCatalog, DraftCatalogError> = feedFile
         ? getDraftCatalogFromGoogleMerchantFeedXml(await feedFile.text())
-        : await getDraftCatalogFromGoogleMerchantFeedUrl(feedUrl.trim());
+        : await getDraftCatalogFromGoogleMerchantFeedUrl(feedUrl.trim(), { signal });
 
-      return draft.andThen(validateDraftCatalog);
+      return draft.andThen((parsed) => validateDraftCatalog(parsed));
     }
 
     if (!csvFile) return null;
@@ -152,7 +166,7 @@ export const useCatalogImportController = () => {
           )
         : parseProductCsvCatalog(content, { fileName: csvFile.name });
 
-    return draft.andThen(validateDraftCatalog);
+    return draft.andThen((parsed) => validateDraftCatalog(parsed));
   };
 
   const previewSelectedImport = async () => {
@@ -163,7 +177,7 @@ export const useCatalogImportController = () => {
     resetPreview();
     setBusy("preview");
     try {
-      const draftResult = await readSelectedDraft();
+      const draftResult = await readSelectedDraft(controller.signal);
 
       if (controller.signal.aborted || !draftResult) return;
       if (draftResult.isErr()) {
@@ -174,28 +188,14 @@ export const useCatalogImportController = () => {
           error instanceof WoocommerceCsvValidationError
         )
           setCsvValidationErrors(error.issues);
-        notifyError("Preview failed", error.message);
+        notifyError("Preview failed", formatPreviewError(error));
 
         return;
       }
       const draft = draftResult.value;
 
       setCatalog(draft);
-      setImportPreview({
-        source: { name: draft.source.name, version: draft.source.version },
-        channel: draft.channel,
-        productCount: draft.products.length,
-        variantCount: draft.products.reduce(
-          (count, product) => count + (product.variants?.length ?? 0),
-          0,
-        ),
-        exampleProducts: draft.products.slice(0, 5).map((product) => ({
-          id: product.id,
-          name: product.name,
-          productType: product.productType,
-          variantCount: product.variants?.length ?? 0,
-        })),
-      });
+      setImportPreview(previewDraftCatalog(draft));
     } catch (error) {
       if (controller.signal.aborted) return;
       notifyError("Preview failed", error instanceof Error ? error.message : String(error));
@@ -219,20 +219,24 @@ export const useCatalogImportController = () => {
     setBusy("import");
     setCompletedImport(null);
     try {
-      const client = createSaleorImportClient({
+      const imported = await importCatalog(catalog, {
         saleorApiUrl,
-        getToken: () => {
+        auth: () => {
           const latest = appBridge?.getState() ?? currentBridgeState.current;
 
           return latest?.saleorApiUrl === saleorApiUrl ? latest.token : undefined;
         },
         signal: controller.signal,
       });
-      const imported = await importDraftCatalogToSaleor(client, catalog);
 
       if (controller.signal.aborted) return;
       if (imported.isErr()) {
-        notifyError("Import failed", imported.error.message);
+        const message =
+          imported.error instanceof SaleorAuthError
+            ? "Saleor session changed. Reopen Aboard and preview the catalog again."
+            : imported.error.message;
+
+        notifyError("Import failed", message);
 
         return;
       }

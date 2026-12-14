@@ -1,6 +1,7 @@
 export type TerminalState = {
-  terminalCheckoutId: string;
-  saleorTransactionId?: string;
+  saleorTransactionId: string;
+  // Unknown until Square confirms the device payment was created.
+  terminalCheckoutId?: string;
   checkoutId: string;
   status:
     | "PENDING"
@@ -12,6 +13,7 @@ export type TerminalState = {
   message?: string;
   pollUseful?: boolean;
   operatorActionRequired?: boolean;
+  code?: string;
 };
 
 const terminalStatuses = new Set<TerminalState["status"]>([
@@ -31,13 +33,13 @@ export function parseTerminalState(value: unknown): TerminalState {
   const candidate = value as Partial<TerminalState>;
 
   if (
-    typeof candidate.terminalCheckoutId !== "string" ||
-    !candidate.terminalCheckoutId ||
+    typeof candidate.saleorTransactionId !== "string" ||
+    !candidate.saleorTransactionId ||
     typeof candidate.checkoutId !== "string" ||
     !candidate.checkoutId ||
     typeof candidate.status !== "string" ||
     !terminalStatuses.has(candidate.status as TerminalState["status"]) ||
-    [candidate.message, candidate.saleorTransactionId].some(
+    [candidate.message, candidate.terminalCheckoutId, candidate.code].some(
       (field) => field !== undefined && typeof field !== "string",
     ) ||
     [candidate.pollUseful, candidate.operatorActionRequired].some(
@@ -48,6 +50,19 @@ export function parseTerminalState(value: unknown): TerminalState {
   }
 
   return candidate as TerminalState;
+}
+
+/*
+ * Saleor answers a transaction with a final result itself, without the Terminal app's data, so
+ * keep what an earlier response said about the same transaction.
+ */
+export function mergeTerminalState(
+  previous: TerminalState | null | undefined,
+  next: TerminalState,
+): TerminalState {
+  if (!previous || previous.saleorTransactionId !== next.saleorTransactionId) return next;
+
+  return { ...next, terminalCheckoutId: next.terminalCheckoutId ?? previous.terminalCheckoutId };
 }
 
 const pollableTerminalStates = new Set<TerminalState["status"]>([

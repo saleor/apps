@@ -1,9 +1,8 @@
+import { Code } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
 import { Input } from "@saleor/react-hook-form-macaw";
 import { type ReactNode } from "react";
 import { type Control, type FieldErrors } from "react-hook-form";
-
-import { KeyPrefix } from "../key-prefix";
 
 export type StripeConfigFormShape = {
   name: string;
@@ -75,8 +74,8 @@ export const StripeConfigFields = ({
       helperText={
         errors.publishableKey?.message ?? (
           <FieldHint term="Publishable key">
-            generated in Stripe Dashboard (starting with <KeyPrefix size={2}>pk_live</KeyPrefix> or{" "}
-            <KeyPrefix size={2}>pk_test</KeyPrefix>).
+            generated in Stripe Dashboard (starting with <Code>pk_live</Code> or{" "}
+            <Code>pk_test</Code>).
           </FieldHint>
         )
       }
@@ -92,8 +91,8 @@ export const StripeConfigFields = ({
         errors.restrictedKey?.message ??
         restrictedKey.helperText ?? (
           <FieldHint term="Restricted key">
-            generated in Stripe Dashboard (starting with <KeyPrefix size={2}>rk_live</KeyPrefix> or{" "}
-            <KeyPrefix size={2}>rk_test</KeyPrefix>). Not the secret key.
+            generated in Stripe Dashboard (starting with <Code>rk_live</Code> or{" "}
+            <Code>rk_test</Code>). Not the secret key.
           </FieldHint>
         )
       }

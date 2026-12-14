@@ -1,5 +1,19 @@
 # saleor-app-klaviyo
 
+## 1.21.8
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 1.21.7
+
+### Patch Changes
+
+- 4f5fa1d: Only Saleor installing this app can now set up or replace its installation in your store. Before, another app installed in the same store could send its own token to the app's install endpoint and take over the installation, so the app stopped working in that store until you reinstalled it. Installing and reinstalling the app works as before.
+- Updated dependencies [4921b95]
+  - @saleor/apps-ui-next@0.4.0
+
 ## 1.21.6
 
 ### Patch Changes

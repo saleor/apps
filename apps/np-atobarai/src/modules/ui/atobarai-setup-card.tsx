@@ -1,10 +1,5 @@
-import {
-  SetupChecklist,
-  setupChecklistStyles,
-  type SetupChecklistTask,
-} from "@saleor/apps-ui-next";
-import { Button, useTheme } from "@saleor/macaw-ui";
-import clsx from "clsx";
+import { SetupChecklist, type SetupChecklistTask } from "@saleor/apps-ui-next";
+import { Button } from "@saleor/macaw-ui";
 
 type Props = {
   hasConfig: boolean;
@@ -14,8 +9,6 @@ type Props = {
 
 /** Shown until a channel uses a configuration — the point where checkout can offer NP Atobarai. */
 export const AtobaraiSetupCard = ({ hasConfig, hasMapping, onAddConfig }: Props) => {
-  const { theme } = useTheme();
-
   const tasks: SetupChecklistTask[] = [
     {
       id: "add-config",
@@ -45,10 +38,7 @@ export const AtobaraiSetupCard = ({ hasConfig, hasMapping, onAddConfig }: Props)
 
   return (
     <SetupChecklist
-      className={clsx(
-        setupChecklistStyles.elevated,
-        theme === "defaultDark" && setupChecklistStyles.elevatedDark,
-      )}
+      elevated
       title="Finish NP Atobarai setup"
       progress={{ done, total: tasks.length }}
       tasksSection={{ title: "Required for payments" }}

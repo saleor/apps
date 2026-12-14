@@ -1,9 +1,4 @@
-import {
-  AppPageHeader,
-  Callout,
-  DetailPageLayout,
-  SettingsPageContent,
-} from "@saleor/apps-ui-next";
+import { AppPageShell, Callout } from "@saleor/apps-ui-next";
 import { Box } from "@saleor/macaw-ui";
 import { type NextPage } from "next";
 
@@ -22,68 +17,63 @@ const IndexPage: NextPage = () => {
   );
 
   return (
-    <DetailPageLayout>
-      <AppPageHeader
-        title={selectedSource ? "New import" : "Product import"}
-        hrefTitle={selectedSource ? "Product import" : undefined}
-        onBack={selectedSource && controller.busy === null ? controller.returnToIndex : undefined}
-      />
-      <DetailPageLayout.Content>
-        <SettingsPageContent
-          description={
-            selectedSource
-              ? undefined
-              : "Preview and import a catalog. Files and results stay in this tab and are cleared when you leave."
-          }
-          aside={selectedSource ? <ImportSourceSummary source={selectedSource} /> : undefined}
-        >
-          <Box display="flex" flexDirection="column" gap={6}>
-            {!controller.canUseDashboardApi ? (
-              <Callout type="warning" title="Open Aboard from Saleor Dashboard">
-                Aboard imports into the store it is opened from.
-              </Callout>
-            ) : null}
-            {selectedSource ? (
-              <ImportFlow
-                preview={controller.importPreview}
-                completedImport={controller.completedImport}
-                busy={controller.busy}
-                canPreview={controller.canPreviewSelectedImport}
-                canImport={controller.canStartSelectedImport}
-                onPreview={controller.previewSelectedImport}
-                onImport={controller.startSelectedImport}
-                sourceControls={
-                  <Box display="flex" flexDirection="column" gap={4}>
-                    <ImportSourceSelect
-                      selectedSourceId={selectedSource.id}
-                      onChange={controller.handleImportSourceChange}
-                    />
-                    <SourceDetails
-                      sourceId={selectedSource.id}
-                      feedUrl={controller.feedUrl}
-                      feedFile={controller.feedFile}
-                      feedFileInputRef={controller.feedFileInputRef}
-                      onFeedUrlChange={controller.handleProductFeedUrlChange}
-                      onFeedFileChange={controller.handleProductFeedFileChange}
-                      csvFile={controller.csvFile}
-                      csvFileInputRef={controller.csvFileInputRef}
-                      onCsvFileChange={controller.handleProductCsvFileChange}
-                      csvSchemaOpen={controller.csvSchemaOpen}
-                      onCsvSchemaOpenChange={controller.setCsvSchemaOpen}
-                      csvValidationErrors={controller.csvValidationErrors}
-                      wooCsvOptions={controller.wooCsvOptions}
-                      onWooCsvOptionsChange={controller.updateWooCsvOptions}
-                    />
-                  </Box>
-                }
+    <AppPageShell
+      title={selectedSource ? "New import" : "Product import"}
+      back={
+        selectedSource && controller.busy === null
+          ? { onClick: controller.returnToIndex, title: "Product import" }
+          : undefined
+      }
+      description={
+        selectedSource
+          ? undefined
+          : "Preview and import a catalog. Files and results stay in this tab and are cleared when you leave."
+      }
+      aside={selectedSource ? <ImportSourceSummary source={selectedSource} /> : undefined}
+    >
+      {!controller.canUseDashboardApi ? (
+        <Callout type="warning" title="Open Aboard from Saleor Dashboard">
+          Aboard imports into the store it is opened from.
+        </Callout>
+      ) : null}
+      {selectedSource ? (
+        <ImportFlow
+          preview={controller.importPreview}
+          completedImport={controller.completedImport}
+          busy={controller.busy}
+          canPreview={controller.canPreviewSelectedImport}
+          canImport={controller.canStartSelectedImport}
+          onPreview={controller.previewSelectedImport}
+          onImport={controller.startSelectedImport}
+          sourceControls={
+            <Box display="flex" flexDirection="column" gap={4}>
+              <ImportSourceSelect
+                selectedSourceId={selectedSource.id}
+                onChange={controller.handleImportSourceChange}
               />
-            ) : (
-              <SourcePicker onSelect={controller.selectSource} sources={sourceOptions} />
-            )}
-          </Box>
-        </SettingsPageContent>
-      </DetailPageLayout.Content>
-    </DetailPageLayout>
+              <SourceDetails
+                sourceId={selectedSource.id}
+                feedUrl={controller.feedUrl}
+                feedFile={controller.feedFile}
+                feedFileInputRef={controller.feedFileInputRef}
+                onFeedUrlChange={controller.handleProductFeedUrlChange}
+                onFeedFileChange={controller.handleProductFeedFileChange}
+                csvFile={controller.csvFile}
+                csvFileInputRef={controller.csvFileInputRef}
+                onCsvFileChange={controller.handleProductCsvFileChange}
+                csvSchemaOpen={controller.csvSchemaOpen}
+                onCsvSchemaOpenChange={controller.setCsvSchemaOpen}
+                csvValidationErrors={controller.csvValidationErrors}
+                wooCsvOptions={controller.wooCsvOptions}
+                onWooCsvOptionsChange={controller.updateWooCsvOptions}
+              />
+            </Box>
+          }
+        />
+      ) : (
+        <SourcePicker onSelect={controller.selectSource} sources={sourceOptions} />
+      )}
+    </AppPageShell>
   );
 };
 

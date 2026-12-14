@@ -1,8 +1,13 @@
 import Algoliasearch, { type SearchClient, type SearchIndex } from "algoliasearch";
 import { z } from "zod";
 
-import { type CategoryDataFragment, type PageDataFragment } from "../../../generated/graphql";
+import {
+  type CategoryDataFragment,
+  type LanguageCodeEnum,
+  type PageDataFragment,
+} from "../../../generated/graphql";
 import { env } from "../../env";
+import type { LanguagesConfig } from "../../modules/configuration/configuration";
 import { createLogger } from "../logger";
 import { createTraceEffect } from "../trace-effect";
 import { ALGOLIA_SLOW_THRESHOLD_MS } from "../trace-effect-thresholds";
@@ -14,6 +19,7 @@ import {
   type SyncProductVariant,
 } from "./algoliaUtils";
 import { categoryToAlgolia, categoryToAlgoliaIndexId } from "./categoryAlgoliaUtils";
+import { type IndexTarget, languageSettingsOf, toIndexTargets } from "./language-indexes";
 import { pageToAlgolia, pageToAlgoliaIndexId } from "./pageAlgoliaUtils";
 import { type VariantsPurchasability } from "./variants-availability";
 
@@ -58,6 +64,8 @@ interface AlgoliaSearchProviderOptions {
   hostUrl?: string;
   /** Per-request timeout. Defaults to the short one the Dashboard uses for single-product writes. */
   timeoutMs?: number;
+  /** Languages with their own indexes, written next to the default ones. None by default. */
+  languages?: LanguagesConfig;
   /**
    * Bulk sync run. Every saved record carries it, so the run's final sweep can delete records it
    * didn't write (see `deleteNotWrittenInRun`).
@@ -79,9 +87,10 @@ const logger = createLogger("AlgoliaSearchProvider");
 export class AlgoliaSearchProvider {
   #algolia: SearchClient;
   #indexNamePrefix?: string | undefined;
-  #indexNames: Array<string>;
-  #categoryIndexName: string;
-  #pageIndexName: string;
+  /** Every channel's default product index and its language indexes. */
+  #productTargets: IndexTarget[];
+  #categoryTargets: IndexTarget[];
+  #pageTargets: IndexTarget[];
   #pageEnabledKeys: string[];
   #timeoutMs: number;
   #syncRunId: number | undefined;
@@ -116,6 +125,7 @@ export class AlgoliaSearchProvider {
     pageEnabledKeys,
     hostUrl,
     timeoutMs = env.NEXT_PUBLIC_ALGOLIA_TIMEOUT_MS,
+    languages = { productLanguages: {}, contentLanguages: [] },
     syncRunId,
     deletions,
   }: AlgoliaSearchProviderOptions) {
@@ -128,11 +138,17 @@ export class AlgoliaSearchProvider {
       host && { hosts: [{ url: host.host, protocol: host.protocol.replace(":", "") }] },
     );
     this.#indexNamePrefix = indexNamePrefix;
-    this.#indexNames =
-      channels?.map((c) => channelListingToAlgoliaIndexId({ channel: c }, this.#indexNamePrefix)) ||
-      [];
-    this.#categoryIndexName = categoryToAlgoliaIndexId(this.#indexNamePrefix);
-    this.#pageIndexName = pageToAlgoliaIndexId(this.#indexNamePrefix);
+    this.#productTargets = (channels ?? []).flatMap((channel) =>
+      toIndexTargets(languages.productLanguages[channel.slug] ?? [], (languageCode) =>
+        channelListingToAlgoliaIndexId({ channel }, indexNamePrefix, languageCode),
+      ),
+    );
+    this.#categoryTargets = toIndexTargets(languages.contentLanguages, (languageCode) =>
+      categoryToAlgoliaIndexId(indexNamePrefix, languageCode),
+    );
+    this.#pageTargets = toIndexTargets(languages.contentLanguages, (languageCode) =>
+      pageToAlgoliaIndexId(indexNamePrefix, languageCode),
+    );
     this.#pageEnabledKeys = pageEnabledKeys;
     this.#timeoutMs = timeoutMs;
     this.#syncRunId = syncRunId;
@@ -170,12 +186,13 @@ export class AlgoliaSearchProvider {
       throw new Error("deleteNotWrittenInRun needs a syncRunId");
     }
 
-    const indexNames =
+    const indexNames = namesOf(
       type === "PRODUCT"
-        ? this.#indexNames
+        ? this.#productTargets
         : type === "CATEGORY"
-        ? [this.#categoryIndexName]
-        : [this.#pageIndexName];
+        ? this.#categoryTargets
+        : this.#pageTargets,
+    );
 
     await Promise.all(
       indexNames.map(async (indexName) => {
@@ -258,73 +275,45 @@ export class AlgoliaSearchProvider {
     );
   }
 
-  async updateIndicesSettings() {
+  /**
+   * Language indexes get their default index's settings, plus the language where Algolia has it.
+   * `languageIndexesOnly` leaves the default indexes alone, for indexes a language save just added.
+   */
+  async updateIndicesSettings({ languageIndexesOnly = false } = {}) {
     logger.debug(`updateIndicesSettings called`);
+    const included = (target: IndexTarget) => !languageIndexesOnly || target.languageCode !== null;
+
     await Promise.all([
-      ...this.#indexNames.map((indexName) => this.#updateProductIndexSettings(indexName)),
-      this.#updateCategoryIndexSettings(),
-      this.#updatePageIndexSettings(),
+      ...this.#productTargets
+        .filter(included)
+        .map((target) => this.#setSettings(target, PRODUCT_INDEX_SETTINGS)),
+      ...this.#categoryTargets
+        .filter(included)
+        .map((target) => this.#setSettings(target, CATEGORY_INDEX_SETTINGS)),
+      ...this.#pageTargets
+        .filter(included)
+        .map((target) => this.#setSettings(target, PAGE_INDEX_SETTINGS)),
     ]);
   }
 
-  async #updateProductIndexSettings(indexName: string) {
-    const index = this.#algolia.initIndex(indexName);
-
+  async #setSettings({ indexName, languageCode }: IndexTarget, settings: Settings) {
     return this.#traceSetSettings(
       () =>
-        index.setSettings({
-          attributesForFaceting: [
-            "productId",
-            "inStock",
-            "isAvailableForPurchase",
-            "categories",
-            "categoryId",
-            "categorySlug",
-            "productTypeId",
-            "attributes",
-            "collections",
-            "pricing.price.net",
-            "pricing.price.gross",
-            "pricing.discount.net",
-            "pricing.discount.gross",
-            "pricing.priceUndiscounted.net",
-            "pricing.priceUndiscounted.gross",
-            "pricing.onSale",
-          ],
-          attributeForDistinct: "productId",
-          numericAttributesForFiltering: ["grossPrice"],
-          distinct: true,
-          searchableAttributes: [
-            "name",
-            "productName",
-            "variantName",
-            "productType",
-            "productTypeId",
-            "category",
-            "descriptionPlaintext",
-            "collections",
-          ],
-        }),
+        this.#algolia
+          .initIndex(indexName)
+          .setSettings({ ...settings, ...languageSettingsOf(languageCode) })
+          // Algolia queues settings; waiting lets "applied" mean the index has them
+          .wait(),
       { indexName },
     ).catch(rethrowKnownErrors);
   }
 
-  async #updateCategoryIndexSettings() {
-    return this.#traceSetSettings(
-      () =>
-        this.#algolia.initIndex(this.#categoryIndexName).setSettings({
-          attributesForFaceting: ["level", "ancestors", "metadata"],
-          searchableAttributes: ["name", "slug", "ancestors"],
-        }),
-      { indexName: this.#categoryIndexName },
-    ).catch(rethrowKnownErrors);
-  }
-
+  /** Removes the product from every product index, language indexes included. */
   async deleteProduct(product: { id: string }) {
     logger.debug(`deleteProduct`);
 
     await Promise.all(
-      this.#indexNames.map((indexName) => {
+      namesOf(this.#productTargets).map((indexName) => {
         const index = this.#algolia.initIndex(indexName);
 
         return this.#traceDeleteBy(
@@ -341,50 +330,100 @@ export class AlgoliaSearchProvider {
   async deleteCategories(categoryIds: string[]) {
     logger.debug(`deleteCategories called`);
 
-    await this.deleteGroupedByIndex({ [this.#categoryIndexName]: categoryIds });
+    await this.deleteGroupedByIndex(
+      Object.fromEntries(namesOf(this.#categoryTargets).map((name) => [name, categoryIds])),
+    );
   }
 
-  async updatedBatchCategories(categoriesBatch: CategoryDataFragment[]) {
+  /** Saves to the default category index, or to the index of `languageCode`. */
+  async updatedBatchCategories(
+    categoriesBatch: CategoryDataFragment[],
+    languageCode: LanguageCodeEnum | null = null,
+  ) {
     logger.debug(`updatedBatchCategories called`);
 
-    const algoliaObjects = categoriesBatch.map(categoryToAlgolia);
-    const index = this.#algolia.initIndex(this.#categoryIndexName);
-
-    await this.#traceSaveObjects(() => this.#save(index, algoliaObjects), {
-      indexName: this.#categoryIndexName,
-      objectsCount: algoliaObjects.length,
-    }).catch(rethrowKnownErrors);
+    await this.#saveTo(
+      categoryToAlgoliaIndexId(this.#indexNamePrefix, languageCode),
+      categoriesBatch.map(categoryToAlgolia),
+    );
   }
 
   async deletePages(pageIds: string[]) {
     logger.debug(`deletePages called`);
 
-    await this.deleteGroupedByIndex({ [this.#pageIndexName]: pageIds });
+    await this.deleteGroupedByIndex(
+      Object.fromEntries(namesOf(this.#pageTargets).map((name) => [name, pageIds])),
+    );
   }
 
-  async updatedBatchPages(pagesBatch: PageDataFragment[]) {
+  /** Saves to the default page index, or to the index of `languageCode`. */
+  async updatedBatchPages(
+    pagesBatch: PageDataFragment[],
+    languageCode: LanguageCodeEnum | null = null,
+  ) {
     logger.debug(`updatedBatchPages called`);
 
-    const algoliaObjects = pagesBatch.map((page) => pageToAlgolia(page, this.#pageEnabledKeys));
-    const index = this.#algolia.initIndex(this.#pageIndexName);
+    await this.#saveTo(
+      pageToAlgoliaIndexId(this.#indexNamePrefix, languageCode),
+      pagesBatch.map((page) => pageToAlgolia(page, this.#pageEnabledKeys)),
+    );
+  }
 
-    await this.#traceSaveObjects(() => this.#save(index, algoliaObjects), {
-      indexName: this.#pageIndexName,
-      objectsCount: algoliaObjects.length,
+  async #saveTo<T extends object>(indexName: string, objects: T[]) {
+    await this.#traceSaveObjects(() => this.#save(this.#algolia.initIndex(indexName), objects), {
+      indexName,
+      objectsCount: objects.length,
     }).catch(rethrowKnownErrors);
   }
-
-  async #updatePageIndexSettings() {
-    return this.#traceSetSettings(
-      () =>
-        this.#algolia.initIndex(this.#pageIndexName).setSettings({
-          attributesForFaceting: ["pageTypeId", "metadata", "attributes"],
-          searchableAttributes: ["title", "slug", "seoTitle", "contentPlaintext"],
-        }),
-      { indexName: this.#pageIndexName },
-    ).catch(rethrowKnownErrors);
-  }
 }
+
+type Settings = Parameters<SearchIndex["setSettings"]>[0];
+
+const PRODUCT_INDEX_SETTINGS: Settings = {
+  attributesForFaceting: [
+    "productId",
+    "inStock",
+    "isAvailableForPurchase",
+    "categories",
+    "categoryId",
+    "categorySlug",
+    "productTypeId",
+    "attributes",
+    "collections",
+    "pricing.price.net",
+    "pricing.price.gross",
+    "pricing.discount.net",
+    "pricing.discount.gross",
+    "pricing.priceUndiscounted.net",
+    "pricing.priceUndiscounted.gross",
+    "pricing.onSale",
+  ],
+  attributeForDistinct: "productId",
+  numericAttributesForFiltering: ["grossPrice"],
+  distinct: true,
+  searchableAttributes: [
+    "name",
+    "productName",
+    "variantName",
+    "productType",
+    "productTypeId",
+    "category",
+    "descriptionPlaintext",
+    "collections",
+  ],
+};
+
+const CATEGORY_INDEX_SETTINGS: Settings = {
+  attributesForFaceting: ["level", "ancestors", "metadata"],
+  searchableAttributes: ["name", "slug", "ancestors"],
+};
+
+const PAGE_INDEX_SETTINGS: Settings = {
+  attributesForFaceting: ["pageTypeId", "metadata", "attributes"],
+  searchableAttributes: ["title", "slug", "seoTitle", "contentPlaintext"],
+};
+
+const namesOf = (targets: IndexTarget[]) => targets.map((target) => target.indexName);
 
 type GroupedByIndex = Record<string, AlgoliaObject[]>;
 type IdsGroupedByIndex = Record<string, Array<string>>;

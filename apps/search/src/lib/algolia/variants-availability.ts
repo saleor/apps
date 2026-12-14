@@ -37,7 +37,7 @@ export type VariantsPurchasability = Record<string, Record<string, boolean>>;
 
 type FetchVariantsPurchasability = (variantIds: string[]) => Promise<VariantsPurchasability>;
 
-const chunk = <T>(items: T[], size: number): T[][] => {
+export const chunk = <T>(items: T[], size: number): T[][] => {
   const chunks: T[][] = [];
 
   for (let i = 0; i < items.length; i += size) {

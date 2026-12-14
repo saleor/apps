@@ -35,8 +35,8 @@ export const env = createEnv({
  * the public Adyen, Stripe, or Square Online client from starting.
  */
 export const readTerminalEnvironment = () => ({
-  appUrl: process.env.TERMINAL_APP_URL,
-  appId: process.env.SALEOR_APP_ID,
-  issuer: process.env.INTEGRATION_JWT_ISSUER,
-  secret: process.env.INTEGRATION_JWT_SHARED_SECRET,
+  // App token of the Saleor app that plays the POS backend. It must be allowed in Square Terminal.
+  posAppToken: process.env.TERMINAL_POS_APP_TOKEN,
+  // Square Terminal's app identifier, used as the payment gateway ID.
+  appIdentifier: process.env.TERMINAL_APP_IDENTIFIER || "saleor.app.square.terminal",
 });

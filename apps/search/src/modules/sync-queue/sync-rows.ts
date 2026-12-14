@@ -1,11 +1,21 @@
 import {
   CategoriesForSyncDocument,
   CategoryIdsForBulkSyncDocument,
+  type LanguageCodeEnum,
   PageIdsForBulkSyncDocument,
   PagesForSyncDocument,
   ProductIdsForBulkSyncDocument,
   ProductsForSyncDocument,
 } from "../../../generated/graphql";
+import {
+  applyCategoryTranslation,
+  applyPageTranslation,
+  applyProductTranslation,
+} from "../../lib/algolia/apply-translation";
+import {
+  fetchReferenceTranslations,
+  referenceIdsOf,
+} from "../../lib/algolia/referenced-translations";
 import { throwOnQueryError } from "../../lib/algolia/variants-availability";
 import { planProductSync } from "./plan-product-sync";
 import { type SyncContext } from "./sync-context";
@@ -19,24 +29,56 @@ type Entity<T extends DirtyEntity["type"]> = Extract<DirtyEntity, { type: T }>;
 const ofType = <T extends DirtyEntity["type"]>(entities: DirtyEntity[], type: T) =>
   entities.filter((entity): entity is Entity<T> => entity.type === type);
 
+/** Variables that make a sync query return translations, for a language index. */
+/** The default index sends a placeholder language and skips the translation fields. */
+const translationVariables = (languageCode: LanguageCodeEnum | null) => ({
+  languageCode: languageCode ?? "EN",
+  withTranslation: languageCode !== null,
+});
+
 const syncProducts = async (ctx: SyncContext, products: Entity<"PRODUCT">[], now: Date) => {
   const ids = products.map((product) => product.id);
   const fetched = [];
 
-  // ponytail: one channel at a time keeps Saleor's rate limiter calm; parallelize if runs get slow
+  // ponytail: one query at a time keeps Saleor's rate limiter calm; parallelize if runs get slow
   for (const channel of ctx.channels) {
-    const response = await ctx.apiClient
-      .query(ProductsForSyncDocument, { ids, channel: channel.slug, first: ids.length })
-      .toPromise();
+    for (const languageCode of [null, ...(ctx.languages.productLanguages[channel.slug] ?? [])]) {
+      const response = await ctx.apiClient
+        .query(ProductsForSyncDocument, {
+          ids,
+          channel: channel.slug,
+          first: ids.length,
+          ...translationVariables(languageCode),
+        })
+        .toPromise();
 
-    throwOnQueryError(response, `products in channel "${channel.slug}"`);
-    fetched.push({
-      channel,
-      products: (response.data?.products?.edges ?? []).map(({ node }) => ({
-        id: node.id,
-        variants: node.variants?.map((variant) => ({ ...variant, product: node })) ?? null,
-      })),
-    });
+      throwOnQueryError(response, `products in channel "${channel.slug}"`);
+
+      const nodes = response.data?.products?.edges.map(({ node }) => node) ?? [];
+      const references = languageCode
+        ? await fetchReferenceTranslations(
+            ctx.apiClient,
+            nodes.flatMap((node) => [
+              ...referenceIdsOf(node.attributes),
+              ...(node.variants ?? []).flatMap((variant) => referenceIdsOf(variant.attributes)),
+            ]),
+            languageCode,
+          )
+        : undefined;
+
+      fetched.push({
+        channel,
+        languageCode,
+        products: nodes.map((node) => {
+          const product = languageCode ? applyProductTranslation(node, references) : node;
+
+          return {
+            id: product.id,
+            variants: product.variants?.map((variant) => ({ ...variant, product })) ?? null,
+          };
+        }),
+      });
+    }
   }
 
   const variantIds = fetched.flatMap(({ products: list }) =>
@@ -71,18 +113,32 @@ const syncProducts = async (ctx: SyncContext, products: Entity<"PRODUCT">[], now
 
 const syncCategories = async (ctx: SyncContext, categories: Entity<"CATEGORY">[]) => {
   const ids = categories.map((category) => category.id);
-  const response = await ctx.apiClient
-    .query(CategoriesForSyncDocument, { ids, first: ids.length })
-    .toPromise();
+  let missing: string[] = [];
 
-  throwOnQueryError(response, "categories");
+  for (const languageCode of [null, ...ctx.languages.contentLanguages]) {
+    const response = await ctx.apiClient
+      .query(CategoriesForSyncDocument, {
+        ids,
+        first: ids.length,
+        ...translationVariables(languageCode),
+      })
+      .toPromise();
 
-  const found = response.data?.categories?.edges.map(({ node }) => node) ?? [];
-  const missing = ids.filter((id) => !found.some((category) => category.id === id));
+    throwOnQueryError(response, "categories");
 
-  if (found.length > 0) {
-    await ctx.algolia.updatedBatchCategories(found);
+    const found = response.data?.categories?.edges.map(({ node }) => node) ?? [];
+
+    if (languageCode === null) {
+      missing = ids.filter((id) => !found.some((category) => category.id === id));
+    }
+    if (found.length > 0) {
+      await ctx.algolia.updatedBatchCategories(
+        languageCode ? found.map(applyCategoryTranslation) : found,
+        languageCode,
+      );
+    }
   }
+
   if (missing.length > 0) {
     await ctx.algolia.deleteCategories(missing);
   }
@@ -97,20 +153,42 @@ const syncPages = async (ctx: SyncContext, pages: Entity<"PAGE">[]) => {
   }
 
   const ids = pages.map((page) => page.id);
-  const response = await ctx.apiClient
-    .query(PagesForSyncDocument, { ids, first: ids.length })
-    .toPromise();
+  let toDelete: string[] = [];
 
-  throwOnQueryError(response, "pages");
+  for (const languageCode of [null, ...ctx.languages.contentLanguages]) {
+    const response = await ctx.apiClient
+      .query(PagesForSyncDocument, {
+        ids,
+        first: ids.length,
+        ...translationVariables(languageCode),
+      })
+      .toPromise();
 
-  const toSave = (response.data?.pages?.edges.map(({ node }) => node) ?? []).filter((page) =>
-    allowedPageTypeIds.includes(page.pageType.id),
-  );
-  const toDelete = ids.filter((id) => !toSave.some((page) => page.id === id));
+    throwOnQueryError(response, "pages");
 
-  if (toSave.length > 0) {
-    await ctx.algolia.updatedBatchPages(toSave);
+    const toSave = (response.data?.pages?.edges.map(({ node }) => node) ?? []).filter((page) =>
+      allowedPageTypeIds.includes(page.pageType.id),
+    );
+
+    if (languageCode === null) {
+      toDelete = ids.filter((id) => !toSave.some((page) => page.id === id));
+    }
+    if (toSave.length > 0 && languageCode) {
+      const references = await fetchReferenceTranslations(
+        ctx.apiClient,
+        toSave.flatMap((page) => referenceIdsOf(page.attributes)),
+        languageCode,
+      );
+
+      await ctx.algolia.updatedBatchPages(
+        toSave.map((page) => applyPageTranslation(page, references)),
+        languageCode,
+      );
+    } else if (toSave.length > 0) {
+      await ctx.algolia.updatedBatchPages(toSave, languageCode);
+    }
   }
+
   if (toDelete.length > 0) {
     await ctx.algolia.deletePages(toDelete);
   }

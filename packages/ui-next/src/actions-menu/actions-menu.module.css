@@ -1,0 +1,15 @@
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mu-spacing-2);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.itemDisabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
+}

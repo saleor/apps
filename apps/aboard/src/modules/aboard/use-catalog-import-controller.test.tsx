@@ -1,11 +1,10 @@
+import type * as migrateToSaleorModule from "@saleor/migrate-to-saleor";
+import { CatalogImportError, importCatalog } from "@saleor/migrate-to-saleor";
 import { err, ok } from "neverthrow";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as importCatalogModule from "./import-catalog";
-import { CatalogImportError, importDraftCatalogToSaleor } from "./import-catalog";
-import { createSaleorImportClient, type SaleorImportClient } from "./saleor-import-client";
 import { useCatalogImportController } from "./use-catalog-import-controller";
 
 const { state, notifySuccess, notifyError, notifyWarning } = vi.hoisted(() => ({
@@ -22,12 +21,9 @@ vi.mock("@saleor/app-sdk/app-bridge", () => ({
 vi.mock("@saleor/apps-shared/use-dashboard-notification", () => ({
   useDashboardNotification: () => ({ notifySuccess, notifyError, notifyWarning }),
 }));
-vi.mock("./import-catalog", async (importOriginal) => ({
-  ...(await importOriginal<typeof importCatalogModule>()),
-  importDraftCatalogToSaleor: vi.fn(),
-}));
-vi.mock("./saleor-import-client", () => ({
-  createSaleorImportClient: vi.fn(() => ({}) as SaleorImportClient),
+vi.mock("@saleor/migrate-to-saleor", async (importOriginal) => ({
+  ...(await importOriginal<typeof migrateToSaleorModule>()),
+  importCatalog: vi.fn(),
 }));
 
 const csv = "product_id,product_name,sku,price\nshirt,Shirt,SHIRT,10\n";
@@ -68,7 +64,7 @@ const preview = async () => {
 describe("browser catalog import", () => {
   it("reports rejected imports through a Dashboard error toast", async () => {
     await preview();
-    vi.mocked(importDraftCatalogToSaleor).mockResolvedValueOnce(
+    vi.mocked(importCatalog).mockResolvedValueOnce(
       err(new CatalogImportError.MutationError("Permission denied")),
     );
     await act(async () => controller.startSelectedImport());
@@ -88,9 +84,9 @@ describe("browser catalog import", () => {
 
   it("imports the reviewed catalog once, reads renewed Dashboard tokens, and keeps only the current result", async () => {
     await preview();
-    let finish!: (value: Awaited<ReturnType<typeof importDraftCatalogToSaleor>>) => void;
+    let finish!: (value: Awaited<ReturnType<typeof importCatalog>>) => void;
 
-    vi.mocked(importDraftCatalogToSaleor).mockImplementation(
+    vi.mocked(importCatalog).mockImplementation(
       () =>
         new Promise((resolve) => {
           finish = resolve;
@@ -102,16 +98,15 @@ describe("browser catalog import", () => {
       pending = controller.startSelectedImport();
       void controller.startSelectedImport();
     });
-    expect(importDraftCatalogToSaleor).toHaveBeenCalledTimes(1);
-    const [, draft] = vi.mocked(importDraftCatalogToSaleor).mock.calls[0];
-    const [clientArgs] = vi.mocked(createSaleorImportClient).mock.calls[0];
+    expect(importCatalog).toHaveBeenCalledTimes(1);
+    const [draft, options] = vi.mocked(importCatalog).mock.calls[0];
 
     expect(draft.products[0].name).toBe("Shirt");
-    expect(clientArgs.saleorApiUrl).toBe(state.saleorApiUrl);
+    expect(options.saleorApiUrl).toBe(state.saleorApiUrl);
     state.token = "renewed-token";
-    expect(clientArgs.getToken()).toBe("renewed-token");
+    expect(await options.auth()).toBe("renewed-token");
     state.saleorApiUrl = "https://another.example/graphql/";
-    expect(clientArgs.getToken()).toBeUndefined();
+    expect(await options.auth()).toBeUndefined();
     state.saleorApiUrl = "https://store.example/graphql/";
     await act(async () => {
       finish(

@@ -2,8 +2,14 @@ import { fetchAllPages } from "@saleor/apps-shared/fetch-all-pages";
 import { TRPCError } from "@trpc/server";
 import { err, ok } from "neverthrow";
 import { after } from "next/server";
+import { z } from "zod";
 
-import { ChannelsDocument, PageTypesDataDocument } from "../../../generated/graphql";
+import {
+  ChannelNamesDocument,
+  ChannelsDocument,
+  PageTypesDataDocument,
+  ShopLanguagesDocument,
+} from "../../../generated/graphql";
 import { WebhookActivityTogglerService } from "../../domain/WebhookActivityToggler.service";
 import { algoliaCredentialsVerifier } from "../../lib/algolia/algolia-credentials-verifier";
 import { AlgoliaErrorParser } from "../../lib/algolia/algolia-error-parser";
@@ -13,13 +19,19 @@ import { createLogger } from "../../lib/logger";
 import { createSettingsManager } from "../../lib/metadata";
 import { createTraceEffect } from "../../lib/trace-effect";
 import { SearchProblemReporter } from "../app-problems";
+import { syncQueueRepository } from "../sync-queue/sync-queue";
 import { protectedClientProcedure } from "../trpc/protected-client-procedure";
 import { router } from "../trpc/trpc-server";
 import { AppConfigMetadataManager } from "./app-config-metadata-manager";
 import {
+  addedLanguages,
+  bulkSyncsForAddedLanguages,
   ConnectionInputSchema,
   FieldsConfigSchema,
+  type LanguagesConfig,
+  LanguagesConfigSchema,
   PageTypesFilterSchema,
+  savedSubset,
   toClientAppConfig,
 } from "./configuration";
 import { fetchLegacyConfiguration } from "./legacy-configuration";
@@ -192,6 +204,84 @@ export const configurationRouter = router({
         saleorApiUrl: ctx.saleorApiUrl,
       });
     }),
+  getChannels: protectedClientProcedure.query(async ({ ctx }) => {
+    const { data, error } = await traceFetchChannels(
+      () => ctx.apiClient.query(ChannelNamesDocument, {}).toPromise(),
+      { saleorApiUrl: ctx.saleorApiUrl },
+    );
+
+    if (error || !data?.channels) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to fetch channels" });
+    }
+
+    return data.channels.map(({ slug, name }) => ({ slug, name }));
+  }),
+  /** Every language Saleor knows: Saleor has no per-shop or per-channel language list. */
+  getShopLanguages: protectedClientProcedure.query(async ({ ctx }) => {
+    const { data, error } = await ctx.apiClient.query(ShopLanguagesDocument, {}).toPromise();
+
+    if (error || !data) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to fetch languages" });
+    }
+
+    return data.shop.languages;
+  }),
+  /**
+   * Saves which languages get their own indexes, and starts the bulk syncs that fill the indexes of
+   * added languages. A removed language's indexes are left in Algolia, no longer updated.
+   */
+  setLanguages: protectedClientProcedure
+    .input(LanguagesConfigSchema)
+    .mutation(async ({ ctx, input }) => {
+      const configManager = new AppConfigMetadataManager(
+        createSettingsManager(ctx.apiClient, ctx.appId),
+      );
+      const config = await traceGetMetadata(() => configManager.get(ctx.saleorApiUrl), {
+        saleorApiUrl: ctx.saleorApiUrl,
+      });
+      const previous = config.getLanguages();
+      const added = addedLanguages(previous, input);
+      const syncs = bulkSyncsForAddedLanguages(previous, input);
+      const saveLanguages = (languages: LanguagesConfig) =>
+        traceSetMetadata(
+          () => configManager.set(config.setLanguages(languages), ctx.saleorApiUrl),
+          {
+            saleorApiUrl: ctx.saleorApiUrl,
+          },
+        );
+
+      // Saved first, so every page of the syncs below writes the new languages
+      await saveLanguages(input);
+
+      try {
+        for (const type of syncs) {
+          // A sync already running synced its earlier pages without the added languages
+          await syncQueueRepository.requestBulkSync({
+            tenant: { saleorApiUrl: ctx.saleorApiUrl, appId: ctx.appId },
+            type,
+            restart: true,
+          });
+        }
+      } catch (error) {
+        /*
+         * Without the sync the added languages would stay saved and empty, and saving them again
+         * adds nothing: put the previous ones back so the merchant can retry
+         */
+        logger.warn("Failed to start the language syncs, restoring the previous languages", {
+          error,
+        });
+        await saveLanguages(previous);
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to start the sync of the new languages",
+        });
+      }
+
+      logger.info("Languages saved", { startedSyncs: syncs });
+
+      return { startedSyncs: syncs, addedLanguages: added };
+    }),
   /** Checks the saved credentials against Algolia. */
   testConnection: protectedClientProcedure.mutation(async ({ ctx }) => {
     const configManager = new AppConfigMetadataManager(
@@ -226,53 +316,65 @@ export const configurationRouter = router({
     logger.info("Webhooks enabled by the merchant");
   }),
   /** Applies the recommended settings to every index. Only on the merchant's explicit request. */
-  setupIndices: protectedClientProcedure.mutation(async ({ ctx }) => {
-    const configManager = new AppConfigMetadataManager(
-      createSettingsManager(ctx.apiClient, ctx.appId),
-    );
-    const [config, channelsResponse] = await Promise.all([
-      traceGetMetadata(() => configManager.get(ctx.saleorApiUrl), {
-        saleorApiUrl: ctx.saleorApiUrl,
-      }),
-      traceFetchChannels(() => ctx.apiClient.query(ChannelsDocument, {}).toPromise(), {
-        saleorApiUrl: ctx.saleorApiUrl,
-      }),
-    ]);
-    const configData = config.getConfig();
-
-    if (!configData.appConfig) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Algolia first" });
-    }
-
-    const algolia = new AlgoliaSearchProvider({
-      appId: configData.appConfig.appId,
-      apiKey: configData.appConfig.secretKey,
-      indexNamePrefix: configData.appConfig.indexNamePrefix,
-      channels: channelsResponse.data?.channels ?? [],
-      pageEnabledKeys: configData.pageFieldsMapping?.enabledAlgoliaFields ?? [
-        ...AlgoliaPageFieldsKeys,
-      ],
-    });
-
-    const problemReporter = new SearchProblemReporter(ctx.apiClient);
-
-    try {
-      await algolia.updateIndicesSettings();
-      logger.info("Indices updated");
-      // Settings were written, so the credentials work and index setup succeeded
-      after(() => problemReporter.clearAuthProblems());
-    } catch (error) {
-      logger.warn("Failed to update Algolia indices", { error });
-      after(() =>
-        AlgoliaErrorParser.isAuthError(error)
-          ? problemReporter.reportAuthErrorAndDisableWebhooks(ctx.appId)
-          : problemReporter.reportIndexSetupFailed(),
+  /**
+   * Applies the recommended settings. With `addedLanguages`, only to those languages' indexes, so
+   * the default indexes keep any settings the merchant changed in Algolia.
+   */
+  setupIndices: protectedClientProcedure
+    .input(z.object({ addedLanguages: LanguagesConfigSchema.optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const configManager = new AppConfigMetadataManager(
+        createSettingsManager(ctx.apiClient, ctx.appId),
       );
+      const [config, channelsResponse] = await Promise.all([
+        traceGetMetadata(() => configManager.get(ctx.saleorApiUrl), {
+          saleorApiUrl: ctx.saleorApiUrl,
+        }),
+        traceFetchChannels(() => ctx.apiClient.query(ChannelsDocument, {}).toPromise(), {
+          saleorApiUrl: ctx.saleorApiUrl,
+        }),
+      ]);
+      const configData = config.getConfig();
 
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to update Algolia indices",
+      if (!configData.appConfig) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Algolia first" });
+      }
+
+      const algolia = new AlgoliaSearchProvider({
+        appId: configData.appConfig.appId,
+        apiKey: configData.appConfig.secretKey,
+        indexNamePrefix: configData.appConfig.indexNamePrefix,
+        channels: channelsResponse.data?.channels ?? [],
+        pageEnabledKeys: configData.pageFieldsMapping?.enabledAlgoliaFields ?? [
+          ...AlgoliaPageFieldsKeys,
+        ],
+        // Never wider than what is saved, whatever the browser sends
+        languages: input?.addedLanguages
+          ? savedSubset(input.addedLanguages, config.getLanguages())
+          : config.getLanguages(),
       });
-    }
-  }),
+
+      const problemReporter = new SearchProblemReporter(ctx.apiClient);
+
+      try {
+        await algolia.updateIndicesSettings({
+          languageIndexesOnly: Boolean(input?.addedLanguages),
+        });
+        logger.info("Indices updated");
+        // Settings were written, so the credentials work and index setup succeeded
+        after(() => problemReporter.clearAuthProblems());
+      } catch (error) {
+        logger.warn("Failed to update Algolia indices", { error });
+        after(() =>
+          AlgoliaErrorParser.isAuthError(error)
+            ? problemReporter.reportAuthErrorAndDisableWebhooks(ctx.appId)
+            : problemReporter.reportIndexSetupFailed(),
+        );
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to update Algolia indices",
+        });
+      }
+    }),
 });

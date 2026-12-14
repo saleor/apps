@@ -5,6 +5,7 @@ import {
   AvataxGetTaxWrongUserInputError,
   AvataxInvalidAddressError,
   AvataxTaxCalculationError,
+  AvataxUnavailableError,
 } from "../taxes/tax-error";
 import { AvataxErrorsParser } from "./avatax-errors-parser";
 
@@ -92,5 +93,35 @@ describe("AvataxErrorsParser", () => {
       [UnhandledErrorShapeError: {"code":"UnknownError","details":[]}
       AvaTax returned error with unknown shape]
     `);
+  });
+
+  it.each([
+    [
+      "AvaTax error without details (upstream 502 page)",
+      {
+        code: "AuthenticationException",
+        message: "<html><head><title>502 Bad Gateway</title></head></html>",
+      },
+    ],
+    [
+      "AvaTax internal error without details",
+      {
+        code: "UnhandledException",
+        message:
+          "Unexpected error during authentication: The request was canceled due to the configured HttpClient.Timeout of 5 seconds elapsing.",
+      },
+    ],
+    [
+      "non-JSON response",
+      Object.assign(new Error("unexpected format"), { code: "FormatException" }),
+    ],
+    ["network failure", new TypeError("fetch failed")],
+  ])("should return AvataxUnavailableError without error tracking for %s", (_, error) => {
+    const parser = new AvataxErrorsParser();
+
+    const result = parser.parse(error, mockErrorCapture);
+
+    expect(result).toBeInstanceOf(AvataxUnavailableError);
+    expect(mockErrorCapture).not.toHaveBeenCalled();
   });
 });

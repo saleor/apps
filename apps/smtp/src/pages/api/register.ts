@@ -33,6 +33,7 @@ export default wrapWithLoggerContext(
   withSpanAttributes(
     createAppRegisterHandler({
       apl: saleorApp.apl,
+      appIdentifier: env.MANIFEST_APP_ID,
       allowedSaleorUrls: [
         (url) => {
           if (allowedUrlsPattern) {

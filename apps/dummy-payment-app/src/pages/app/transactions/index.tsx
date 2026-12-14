@@ -1,11 +1,16 @@
-import { AsideInfoCard, Callout, SettingsSection } from "@saleor/apps-ui-next";
+import {
+  AppPageShell,
+  AsideInfoCard,
+  Callout,
+  Code,
+  SettingsFieldStack,
+  SettingsSection,
+} from "@saleor/apps-ui-next";
 import { Box, Button, Input, Text } from "@saleor/macaw-ui";
 import { useRouter } from "next/router";
 import React, { useEffect } from "react";
 
 import { useTransactionDetailsViaPspQuery } from "@/generated/graphql";
-import { PageShell } from "@/modules/ui/page-shell";
-import { Code, SectionBody } from "@/modules/ui/rows";
 
 const TransactionsPage = () => {
   const router = useRouter();
@@ -48,7 +53,7 @@ const TransactionsPage = () => {
   };
 
   return (
-    <PageShell
+    <AppPageShell
       title="Event reporter"
       back={{ href: "/app", title: "Dummy Payment" }}
       description="Find a transaction, then report events to Saleor as if the payment provider sent them."
@@ -66,7 +71,7 @@ const TransactionsPage = () => {
         title="Find transaction"
         description="Use the PSP reference the gateway returned, or the Saleor transaction ID."
       >
-        <SectionBody>
+        <SettingsFieldStack>
           <Box as="form" display="flex" flexDirection="column" gap={4} onSubmit={goToTransaction}>
             <Input
               label="PSP reference"
@@ -113,9 +118,9 @@ const TransactionsPage = () => {
               </Button>
             </Box>
           </Box>
-        </SectionBody>
+        </SettingsFieldStack>
       </SettingsSection>
-    </PageShell>
+    </AppPageShell>
   );
 };
 

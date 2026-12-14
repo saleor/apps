@@ -455,6 +455,27 @@ describe("SyncQueueRepository bulk syncs", () => {
     expect(await repository.listBulkSyncs(tenant)).toHaveLength(1);
   });
 
+  it("restarts a running bulk sync from the first page, and the old run loses it", async () => {
+    const tenant = createTenant();
+    const later = new Date(now.getTime() + 1000);
+
+    await repository.requestBulkSync({ tenant, type: "PRODUCT", now });
+
+    const [old] = await repository.listBulkSyncs(tenant);
+
+    await repository.saveBulkSyncProgress({ tenant, bulkSync: { ...old, cursor: "c" }, now });
+
+    expect(
+      await repository.requestBulkSync({ tenant, type: "PRODUCT", restart: true, now: later }),
+    ).toBe("requested");
+    expect(await repository.listBulkSyncs(tenant)).toStrictEqual([
+      expect.objectContaining({ runId: later.getTime(), cursor: undefined }),
+    ]);
+    expect(
+      await repository.saveBulkSyncProgress({ tenant, bulkSync: { ...old, cursor: "d" }, now }),
+    ).toBe(false);
+  });
+
   it("deletes bulk syncs with the rest of the tenant's queue", async () => {
     const tenant = createTenant();
 

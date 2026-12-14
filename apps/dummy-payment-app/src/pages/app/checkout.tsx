@@ -1,11 +1,17 @@
 import { actions, useAppBridge } from "@saleor/app-sdk/app-bridge";
 import {
+  AppPageShell,
   AsideInfoCard,
+  Code,
   DetailSettingToggleRow,
   EmptyAssignCallout,
+  FlowSteps,
   IconButton,
   iconSize,
   iconStrokeWidthBySize,
+  RowList,
+  RowListItem,
+  SettingsFieldStack,
   SettingsSection,
   StatusLabel,
 } from "@saleor/apps-ui-next";
@@ -22,9 +28,6 @@ import {
   useProductListQuery,
   useUpdateDeliveryMutation,
 } from "@/generated/graphql";
-import { FlowSteps } from "@/modules/ui/flow-steps";
-import { PageShell } from "@/modules/ui/page-shell";
-import { Code, Row, RowList, SectionBody } from "@/modules/ui/rows";
 import { TransactionEventPill } from "@/modules/ui/transaction-event-pill";
 import { type TransactionEventType, transactionEventTypeSchema } from "@/modules/validation/common";
 import { type SyncWebhookRequestData } from "@/modules/validation/sync-transaction";
@@ -74,7 +77,7 @@ const StepRow = ({
   extra?: ReactNode;
   action: ReactNode;
 }) => (
-  <Row
+  <RowListItem
     title={`${number}. ${title}`}
     description={description}
     end={
@@ -314,7 +317,7 @@ const CheckoutPage = () => {
   const totalLines = createdCheckout?.lines ?? [];
 
   return (
-    <PageShell
+    <AppPageShell
       title="Quick checkout"
       back={{ href: "/app", title: "Dummy Payment" }}
       description="Place a test order through the Dummy Payment gateway, one step at a time. Each step calls Saleor's GraphQL API like a storefront would."
@@ -337,7 +340,7 @@ const CheckoutPage = () => {
         ownership="channel"
         description="Pick the channel to buy in and the result the gateway should return."
       >
-        <SectionBody>
+        <SettingsFieldStack>
           <Box display="grid" gridTemplateColumns={{ mobile: 1, desktop: 2 }} gap={4}>
             <Combobox
               label="Channel"
@@ -366,7 +369,7 @@ const CheckoutPage = () => {
               onChange={(value) => setResponse(value as Option<TransactionEventType>)}
             />
           </Box>
-        </SectionBody>
+        </SettingsFieldStack>
         <DetailSettingToggleRow
           title="Return a PSP reference"
           description="Without it the transaction has no pspReference, and Event reporter has to generate one for later events."
@@ -396,7 +399,7 @@ const CheckoutPage = () => {
         ) : (
           <RowList>
             {lines.map((line, index) => (
-              <Row
+              <RowListItem
                 key={`${line.variantId}-${index}`}
                 title={`${line.productName} × ${line.quantity}`}
                 description={
@@ -418,7 +421,7 @@ const CheckoutPage = () => {
             ))}
           </RowList>
         )}
-        <SectionBody>
+        <SettingsFieldStack>
           <Box display="grid" gridTemplateColumns={{ mobile: 1, desktop: 2 }} gap={4}>
             <Combobox
               // Remount after each added line: macaw keeps the typed text when value goes null.
@@ -474,7 +477,7 @@ const CheckoutPage = () => {
               Add line
             </Button>
           </Box>
-        </SectionBody>
+        </SettingsFieldStack>
       </SettingsSection>
 
       <SettingsSection
@@ -610,7 +613,7 @@ const CheckoutPage = () => {
         >
           <RowList>
             {totalLines.map((line) => (
-              <Row
+              <RowListItem
                 key={line.id}
                 title={`${line.variant.name || "Variant"} × ${line.quantity}`}
                 description={line.priceOverrideReason ?? undefined}
@@ -627,7 +630,7 @@ const CheckoutPage = () => {
           </RowList>
         </SettingsSection>
       )}
-    </PageShell>
+    </AppPageShell>
   );
 };
 

@@ -5,6 +5,7 @@ import { createLogger } from "src/logger";
 
 import { saleorApp } from "../../../saleor-app";
 import { env } from "../../env";
+import { APP_IDENTIFIER } from "../../lib/app-identifier";
 import { loggerContext } from "../../logger-context";
 
 const allowedUrlsPattern = env.ALLOWED_DOMAIN_PATTERN;
@@ -13,6 +14,7 @@ const logger = createLogger("createAppRegisterHandler");
 
 const handler = createAppRegisterHandler({
   apl: saleorApp.apl,
+  appIdentifier: APP_IDENTIFIER,
   /**
    * Prohibit installation from Saleor other than specified by the regex.
    * Regex source is ENV so if ENV is not set, all installations will be allowed.

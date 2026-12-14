@@ -11,6 +11,7 @@ import { env } from "@/env";
 import { appRootTracer } from "@/lib/app-root-tracer";
 import { ChunkCaller } from "@/lib/chunk-caller";
 import { createInstrumentedGraphqlClient } from "@/lib/create-instrumented-graphql-client";
+import { SaleorInstanceNotFoundError } from "@/lib/metadata-manager";
 import { createLogger } from "@/logger";
 import { loggerContext } from "@/logger-context";
 import { type RootConfig } from "@/modules/app-configuration/app-config";
@@ -98,6 +99,13 @@ const generateDistributedChunk = (params: {
     });
 };
 
+/**
+ * The Saleor instance was removed (or its installation cleaned up), while feed fetchers
+ * (Meta, Google Merchant Center, ads platforms) keep polling the old URL. Expected, not alerting.
+ */
+const respondFeedGone = (res: NextApiResponse) =>
+  res.status(410).send("This feed is no longer available");
+
 export const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const url = req.query.url as string;
   const channel = req.query.channel as string;
@@ -123,9 +131,9 @@ export const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const authData = await apl.get(url as string);
 
   if (!authData) {
-    logger.warn(`The app has not been configured with the ${url}`);
+    logger.info(`The app has not been configured with the ${url}`);
 
-    return res.status(400).send("The given instance has not been registered");
+    return respondFeedGone(res);
   }
 
   const problemReporter = createProductsFeedProblemReporter(authData);
@@ -185,6 +193,12 @@ export const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     storefrontUrl = settings.storefrontUrl;
     bucketConfiguration = settings.s3BucketConfiguration;
   } catch (error) {
+    if (error instanceof SaleorInstanceNotFoundError) {
+      logger.info("Saleor instance no longer exists");
+
+      return respondFeedGone(res);
+    }
+
     logger.warn("The application has not been configured", { error: error });
 
     return res.status(400).send("Please configure the Google Feed settings at the dashboard");

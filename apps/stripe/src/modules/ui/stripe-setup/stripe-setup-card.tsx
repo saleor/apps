@@ -1,9 +1,5 @@
-import {
-  SetupChecklist,
-  type SetupChecklistReviewItem,
-  setupChecklistStyles,
-} from "@saleor/apps-ui-next";
-import { Button, useTheme } from "@saleor/macaw-ui";
+import { SetupChecklist, type SetupChecklistReviewItem } from "@saleor/apps-ui-next";
+import { Button } from "@saleor/macaw-ui";
 import { BookOpen, CreditCard } from "lucide-react";
 import { useRouter } from "next/router";
 
@@ -19,7 +15,6 @@ type Props = {
 
 export const StripeSetupCard = ({ configs, mapping, onDismiss }: Props) => {
   const router = useRouter();
-  const { theme } = useTheme();
   const tasks = buildStripeSetupTasks({
     configs,
     mapping,
@@ -64,12 +59,7 @@ export const StripeSetupCard = ({ configs, mapping, onDismiss }: Props) => {
 
   return (
     <SetupChecklist
-      className={[
-        setupChecklistStyles.elevated,
-        theme === "defaultDark" && setupChecklistStyles.elevatedDark,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      elevated
       data-test-id="stripe-setup-card"
       title="Finish Stripe setup"
       subtitle="Connect Stripe and assign channels on a configuration card before taking payments."

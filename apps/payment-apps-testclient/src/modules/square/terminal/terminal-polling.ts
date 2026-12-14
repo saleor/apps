@@ -1,27 +1,26 @@
 /*
- * One request at a time, with a capped backoff after failures. Cleanup prevents
- * a request that finishes after unmount from scheduling another timer.
+ * Square Terminal's documented status backoff: 2, 4 and 8 seconds, then every 10 seconds. Each
+ * pending answer adds an event to the Saleor transaction, so polling must not be faster.
+ * One request runs at a time; cleanup stops a late response from scheduling another one.
  */
+const STATUS_DELAYS_MS = [2_000, 4_000, 8_000];
+const STEADY_DELAY_MS = 10_000;
+
 export function scheduleTerminalPolling(poll: () => Promise<boolean>) {
   let stopped = false;
-  let failures = 0;
+  let polls = 0;
   let timer: ReturnType<typeof setTimeout>;
 
   function schedule() {
-    timer = setTimeout(
-      async () => {
-        let succeeded = false;
-
-        try {
-          succeeded = await poll();
-        } catch {
-          // A transient request failure must not stop status recovery.
-        }
-        failures = succeeded ? 0 : Math.min(failures + 1, 4);
-        if (!stopped) schedule();
-      },
-      Math.min(2500 * 2 ** failures, 30000),
-    );
+    timer = setTimeout(async () => {
+      try {
+        await poll();
+      } catch {
+        // A transient request failure must not stop status recovery.
+      }
+      polls++;
+      if (!stopped) schedule();
+    }, STATUS_DELAYS_MS[polls] ?? STEADY_DELAY_MS);
   }
 
   schedule();

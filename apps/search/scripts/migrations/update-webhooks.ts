@@ -2,7 +2,8 @@ import { type AuthData } from "@saleor/app-sdk/APL";
 import { WebhookMigrationRunner } from "@saleor/webhook-utils";
 
 import { createInstrumentedGraphqlClient } from "../../src/lib/create-instrumented-graphql-client";
-import { appWebhooks } from "../../webhooks";
+import { getTranslationSyncStatus } from "../../src/modules/translation-sync/translation-sync";
+import { appWebhooks, translationWebhooks } from "../../webhooks";
 import { createMigrationScriptLogger } from "./migration-logger";
 
 const logger = createMigrationScriptLogger("updateWebhooksScript");
@@ -45,8 +46,11 @@ export const updateWebhooksScript = async ({
       }
 
       const baseUrl = new URL(targetUrl).origin;
+      // Installations from before language indexes get these only after staff grants the permission
+      const { hasPermission } = await getTranslationSyncStatus(client);
+      const definitions = hasPermission ? [...appWebhooks, ...translationWebhooks] : appWebhooks;
 
-      return appWebhooks.map((w) => ({ ...w.getWebhookManifest(baseUrl), isActive }));
+      return definitions.map((w) => ({ ...w.getWebhookManifest(baseUrl), isActive }));
     },
   });
 

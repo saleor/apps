@@ -19,6 +19,7 @@ export default wrapWithLoggerContext(
   withSpanAttributes(
     createAppRegisterHandler({
       apl: saleorApp.apl,
+      appIdentifier: env.MANIFEST_APP_ID,
       /**
        * Prohibit installation from Saleor other than specified by the regex.
        * Regex source is ENV so if ENV is not set, all installations will be allowed.

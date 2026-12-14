@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# verify-saleor-app <app> <command> [args…]: run from anywhere inside the checkout under test.
+set -euo pipefail
+exec node --disable-warning=ExperimentalWarning "${BASH_SOURCE[0]%/*}/../lib/cli.mts" "$@"

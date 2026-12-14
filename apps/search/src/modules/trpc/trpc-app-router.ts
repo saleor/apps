@@ -17,11 +17,13 @@ if (typeof window !== "undefined") {
 /* eslint-disable import/first */
 import { configurationRouter } from "../configuration/configuration.router";
 import { bulkSyncRouter } from "../sync-queue/bulk-sync.router";
+import { translationSyncRouter } from "../translation-sync/translation-sync.router";
 import { router } from "./trpc-server";
 
 export const appRouter = router({
   configuration: configurationRouter,
   bulkSync: bulkSyncRouter,
+  translationSync: translationSyncRouter,
 });
 
 export type AppRouter = typeof appRouter;

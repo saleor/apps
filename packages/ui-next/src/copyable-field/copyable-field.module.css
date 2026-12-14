@@ -1,0 +1,34 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-spacing-1);
+  min-width: 0;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: var(--mu-spacing-1);
+  min-width: 0;
+  padding: var(--mu-spacing-0-5) var(--mu-spacing-0-5) var(--mu-spacing-0-5) var(--mu-spacing-3);
+  border: 1px solid var(--mu-colors-border-default1);
+  border-radius: var(--mu-border-radius-3);
+  background: var(--mu-colors-background-default2);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mu-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  color: var(--mu-colors-text-default1);
+}
+
+.wrap {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

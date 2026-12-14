@@ -11,6 +11,11 @@ fragment ProductData on Product {
   name
   description
   slug
+  translation(languageCode: $languageCode) @include(if: $withTranslation) {
+    name
+    description
+    slug
+  }
   productType {
     id
     name
@@ -19,14 +24,18 @@ fragment ProductData on Product {
     id
     slug
     name
-    parent {
+    translation(languageCode: $languageCode) @include(if: $withTranslation) {
       name
+      slug
+    }
+    parent {
+      ...CategoryNameTranslated
       parent {
-        name
+        ...CategoryNameTranslated
         parent {
-          name
+          ...CategoryNameTranslated
           parent {
-            name
+            ...CategoryNameTranslated
           }
         }
       }
@@ -91,6 +100,9 @@ fragment ProductData on Product {
   }
   collections {
     name
+    translation(languageCode: $languageCode) @include(if: $withTranslation) {
+      name
+    }
   }
   metadata {
     ...MetadataItem

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@saleor/migrate-to-saleor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Headless engine that migrates product catalogs into Saleor, shared by Aboard and the Saleor CLI",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "main": "./src/index.ts",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "generate": "graphql-codegen",
+    "test": "vitest",
+    "test:ci": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "csv-parse": "7.0.3",
+    "neverthrow": "catalog:",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "catalog:",
+    "@graphql-codegen/typed-document-node": "catalog:",
+    "@graphql-codegen/typescript-operations": "catalog:",
+    "@graphql-typed-document-node/core": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "graphql": "catalog:",
+    "graphql-codegen-typescript-operation-types": "catalog:",
+    "graphql-config": "5.0.3",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

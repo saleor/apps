@@ -2,14 +2,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useDashboardNotification } from "@saleor/apps-shared/use-dashboard-notification";
 import { useUnsavedChangesGuard } from "@saleor/apps-shared/use-unsaved-changes-guard";
 import {
-  AppPageHeader,
+  AppPageShell,
   Callout,
-  DetailPageLayout,
   DetailSettingToggleRow,
   ExitFormDialog,
   Savebar,
   SettingsFieldStack,
-  SettingsPageContent,
   SettingsSection,
 } from "@saleor/apps-ui-next";
 import { Box, Text } from "@saleor/macaw-ui";
@@ -91,140 +89,139 @@ const NewConfiguration: NextPage = () => {
   }
 
   return (
-    <DetailPageLayout withSavebar data-test-id="atobarai-config-new-page">
-      <AppPageHeader title="New configuration" href={CONFIG_LIST_PATH} hrefTitle="NP Atobarai" />
-      <DetailPageLayout.Content>
-        <SettingsPageContent
-          description="Add your Net Protections credentials. After saving, choose which JPY channels use this configuration."
-          aside={<AtobaraiLegend />}
-        >
-          <Box
-            as="form"
-            id={FORM_ID}
-            display="flex"
-            flexDirection="column"
-            gap={6}
-            onSubmit={handleSubmit((values) => saveConfig(values))}
+    <AppPageShell
+      title="New configuration"
+      back={{ href: CONFIG_LIST_PATH, title: "NP Atobarai" }}
+      description="Add your Net Protections credentials. After saving, choose which JPY channels use this configuration."
+      aside={<AtobaraiLegend />}
+      data-test-id="atobarai-config-new-page"
+      savebar={
+        <Savebar>
+          <Savebar.Spacer />
+          <Savebar.CancelButton
+            disabled={isSaving}
+            onClick={() => guard.navigateWithoutGuard(CONFIG_LIST_PATH)}
           >
-            <SettingsSection
-              title="Net Protections credentials"
-              ownership="channel"
-              description="Used by every channel you assign to this configuration."
-              headerEnd={<AtobaraiEnvPill useSandbox={useSandbox} />}
-            >
-              <SettingsFieldStack>
-                <Input
-                  control={control}
-                  name="name"
-                  label="Configuration name"
-                  disabled={isSaving}
-                  error={!!errors.name}
-                  helperText={
-                    errors.name?.message ?? "Only shown in Saleor, e.g. “JP live” or “JP test”."
-                  }
-                />
-                <Input
-                  control={control}
-                  name="merchantCode"
-                  label="Merchant code"
-                  disabled={isSaving}
-                  error={!!errors.merchantCode}
-                  helperText={errors.merchantCode?.message}
-                />
-                <Input
-                  control={control}
-                  name="secretSpCode"
-                  label="SP code"
-                  type="password"
-                  disabled={isSaving}
-                  error={!!errors.secretSpCode}
-                  helperText={errors.secretSpCode?.message}
-                />
-                <Input
-                  control={control}
-                  name="terminalId"
-                  label="Terminal ID"
-                  disabled={isSaving}
-                  error={!!errors.terminalId}
-                  helperText={errors.terminalId?.message}
-                />
-              </SettingsFieldStack>
-              <Controller
-                control={control}
-                name="useSandbox"
-                render={({ field }) => (
-                  <DetailSettingToggleRow
-                    title="Use sandbox"
-                    description="Send transactions to the Net Protections test environment. Turn off only with production credentials."
-                    pressed={field.value}
-                    onPressedChange={field.onChange}
-                    disabled={isSaving}
-                    testId="atobarai-use-sandbox-toggle"
-                  />
-                )}
+            Cancel
+          </Savebar.CancelButton>
+          <Savebar.ConfirmButton
+            form={FORM_ID}
+            disabled={!isDirty || isSaving}
+            transitionState={isSaving ? "loading" : isSaveError ? "error" : "default"}
+          >
+            Save
+          </Savebar.ConfirmButton>
+        </Savebar>
+      }
+    >
+      <Box
+        as="form"
+        id={FORM_ID}
+        /* `display: contents` lets the shell space the sections; the form only groups the fields. */
+        display="contents"
+        onSubmit={handleSubmit((values) => saveConfig(values))}
+      >
+        <SettingsSection
+          title="Net Protections credentials"
+          ownership="channel"
+          description="Used by every channel you assign to this configuration."
+          headerEnd={<AtobaraiEnvPill useSandbox={useSandbox} />}
+        >
+          <SettingsFieldStack>
+            <Input
+              control={control}
+              name="name"
+              label="Configuration name"
+              disabled={isSaving}
+              error={!!errors.name}
+              helperText={
+                errors.name?.message ?? "Only shown in Saleor, e.g. “JP live” or “JP test”."
+              }
+            />
+            <Input
+              control={control}
+              name="merchantCode"
+              label="Merchant code"
+              disabled={isSaving}
+              error={!!errors.merchantCode}
+              helperText={errors.merchantCode?.message}
+            />
+            <Input
+              control={control}
+              name="secretSpCode"
+              label="SP code"
+              type="password"
+              disabled={isSaving}
+              error={!!errors.secretSpCode}
+              helperText={errors.secretSpCode?.message}
+            />
+            <Input
+              control={control}
+              name="terminalId"
+              label="Terminal ID"
+              disabled={isSaving}
+              error={!!errors.terminalId}
+              helperText={errors.terminalId?.message}
+            />
+          </SettingsFieldStack>
+          <Controller
+            control={control}
+            name="useSandbox"
+            render={({ field }) => (
+              <DetailSettingToggleRow
+                title="Use sandbox"
+                description="Send transactions to the Net Protections test environment. Turn off only with production credentials."
+                pressed={field.value}
+                onPressedChange={field.onChange}
+                disabled={isSaving}
+                testId="atobarai-use-sandbox-toggle"
               />
-            </SettingsSection>
+            )}
+          />
+        </SettingsSection>
 
-            <SettingsSection
-              title="Orders and fulfillment"
-              ownership="channel"
-              description="What Net Protections receives about each order and shipment."
-            >
-              <SettingsFieldStack>
-                <Combobox
-                  control={control}
-                  name="shippingCompanyCode"
-                  label="Shipping company"
-                  options={shippingCompanyOptions}
-                  disabled={isSaving}
-                  helperText={
-                    errors.shippingCompanyCode
-                      ? "Choose a shipping company."
-                      : "The carrier shown on fulfillment reports sent to Net Protections."
-                  }
-                />
-              </SettingsFieldStack>
-              <Controller
-                control={control}
-                name="skuAsName"
-                render={({ field }) => (
-                  <DetailSettingToggleRow
-                    title="Use SKU as line item name"
-                    description="Line items are described by product name by default. Turn on to send the SKU instead."
-                    pressed={field.value}
-                    onPressedChange={field.onChange}
-                    disabled={isSaving}
-                    testId="atobarai-sku-as-name-toggle"
-                  />
-                )}
+        <SettingsSection
+          title="Orders and fulfillment"
+          ownership="channel"
+          description="What Net Protections receives about each order and shipment."
+        >
+          <SettingsFieldStack>
+            <Combobox
+              control={control}
+              name="shippingCompanyCode"
+              label="Shipping company"
+              options={shippingCompanyOptions}
+              disabled={isSaving}
+              helperText={
+                errors.shippingCompanyCode
+                  ? "Choose a shipping company."
+                  : "The carrier shown on fulfillment reports sent to Net Protections."
+              }
+            />
+          </SettingsFieldStack>
+          <Controller
+            control={control}
+            name="skuAsName"
+            render={({ field }) => (
+              <DetailSettingToggleRow
+                title="Use SKU as line item name"
+                description="Line items are described by product name by default. Turn on to send the SKU instead."
+                pressed={field.value}
+                onPressedChange={field.onChange}
+                disabled={isSaving}
+                testId="atobarai-sku-as-name-toggle"
               />
-            </SettingsSection>
-          </Box>
-        </SettingsPageContent>
-      </DetailPageLayout.Content>
-      <Savebar>
-        <Savebar.Spacer />
-        <Savebar.CancelButton
-          disabled={isSaving}
-          onClick={() => guard.navigateWithoutGuard(CONFIG_LIST_PATH)}
-        >
-          Cancel
-        </Savebar.CancelButton>
-        <Savebar.ConfirmButton
-          form={FORM_ID}
-          disabled={!isDirty || isSaving}
-          transitionState={isSaving ? "loading" : isSaveError ? "error" : "default"}
-        >
-          Save
-        </Savebar.ConfirmButton>
-      </Savebar>
+            )}
+          />
+        </SettingsSection>
+      </Box>
       <ExitFormDialog
         isOpen={guard.isBlocked}
         onClose={guard.keepEditing}
         onLeave={guard.leave}
         description="The configuration has not been saved yet. Leaving now discards the credentials you entered."
       />
-    </DetailPageLayout>
+    </AppPageShell>
   );
 };
 

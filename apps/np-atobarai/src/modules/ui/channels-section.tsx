@@ -4,6 +4,7 @@ import {
   EmptyAssignCallout,
   iconSize,
   iconStrokeWidthBySize,
+  SettingsFieldStack,
   SettingsSection,
 } from "@saleor/apps-ui-next";
 import { Box, Select } from "@saleor/macaw-ui";
@@ -41,19 +42,19 @@ export const ChannelsSection = ({ channels, configs, mapping, isSaving, onChange
       description="Choose the configuration each JPY channel uses at checkout. Several channels can share one."
     >
       {channels.length === 0 ? (
-        <Box className={styles.padded}>
+        <SettingsFieldStack>
           <EmptyAssignCallout
             icon={<Globe size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
             title="No JPY channels"
             description="NP Atobarai only works with channels in Japanese yen. Create one in Configuration → Channels."
           />
-        </Box>
+        </SettingsFieldStack>
       ) : configs.length === 0 ? (
-        <Box className={styles.padded}>
+        <SettingsFieldStack>
           <Callout type="info" title="Add a configuration first">
             Channels can be assigned once there is a configuration to choose.
           </Callout>
-        </Box>
+        </SettingsFieldStack>
       ) : (
         <Box className={styles.list}>
           {channels.map((channel, index) => {

@@ -1,0 +1,22 @@
+.code {
+  font-family: var(--mu-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--mu-colors-background-default2);
+  color: var(--mu-colors-text-default1);
+  overflow-wrap: anywhere;
+}
+
+.codeBlock {
+  margin: 0;
+  padding: var(--mu-spacing-3) var(--mu-spacing-4);
+  border-radius: var(--mu-border-radius-3, 8px);
+  background: var(--mu-colors-background-default2);
+  color: var(--mu-colors-text-default1);
+  font-family: var(--mu-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,21 @@
+# Every category with its ancestors: Saleor can't filter categories by parent.
+query CategoriesForFanOut($first: Int!, $after: String) {
+  categories(first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+        ancestors(first: 100) {
+          edges {
+            node {
+              id
+            }
+          }
+        }
+      }
+    }
+  }
+}

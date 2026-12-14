@@ -1,5 +1,5 @@
 {
   "extends": "@saleor/typescript-config-apps/base.json",
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", ".storybook/*.ts", ".storybook/*.tsx"],
   "exclude": ["node_modules"]
 }

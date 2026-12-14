@@ -105,7 +105,7 @@ export const ChannelSection = () => {
           <Skeleton display="block" __height="3rem" __width="100%" borderRadius={2} />
         </SettingsFieldStack>
       ) : channels.length === 0 ? (
-        <Box className={styles.padded}>
+        <SettingsFieldStack>
           <EmptyAssignCallout
             icon={<Globe size={iconSize.small} strokeWidth={iconStrokeWidthBySize.small} />}
             title="No channels use AvaTax"
@@ -121,13 +121,13 @@ export const ChannelSection = () => {
               </Button>
             }
           />
-        </Box>
+        </SettingsFieldStack>
       ) : configurations.length === 0 ? (
-        <Box className={styles.padded}>
+        <SettingsFieldStack>
           <Callout type="info" title="Add a configuration first">
             Channels can be assigned once there is an AvaTax configuration to choose.
           </Callout>
-        </Box>
+        </SettingsFieldStack>
       ) : (
         <Box className={styles.list}>
           {channels.map((channel, index) => (

@@ -10,8 +10,8 @@
 - Progress counter renders `{done} of {total}` as plain text (no `react-intl`).
 - Success status icon uses the same hardcoded green as Dashboard’s `getDotColor("success")`
   (`hsla(173, 100%, 26%, 1)`) instead of importing `@dashboard/misc`.
-- Includes `.elevated` / `.elevatedDark` helpers (from ChannelSetupCard smooth-shadow-ring)
-  so callers can lift the checklist without a second CSS fork.
+- `elevated` lifts the checklist through `ElevatedBox` (ChannelSetupCard smooth shadow ring).
+  `setupChecklistStyles` still exports its class names for apps that build them by hand.
 - Apps-only `ParkedSetupChecklist`: compact restore affordance for dismissed checklists
   (no Dashboard upstream). Lives in the main column; replaces page-header “Show checklist”
   buttons.

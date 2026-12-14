@@ -1,3 +1,4 @@
+import { type LanguageCodeEnum } from "../../../generated/graphql";
 import { isVariantVisibleInChannel } from "../../lib/algolia/algoliaSearchProvider";
 import {
   type AlgoliaObject,
@@ -18,8 +19,9 @@ type ProductSyncPlan = {
 };
 
 /**
- * Turns products fetched once per channel into Algolia writes. Each channel's index gets only data
- * fetched in that channel's context, so pricing and stock are right for every index.
+ * Turns products fetched once per channel and language into Algolia writes. Each index gets only
+ * data fetched in its channel's context, so pricing and stock are right for every index. A language
+ * index gets the same records as its channel's default index, translated.
  *
  * Every variant the run knows about (fetched in any channel, or reported deleted by a webhook) that
  * isn't visible in a channel is deleted from that channel's index. Deleting a missing objectID is a
@@ -34,7 +36,12 @@ export const planProductSync = ({
   now,
 }: {
   requested: Array<{ id: string; deletedVariantIds: string[] }>;
-  fetched: Array<{ channel: SyncChannel; products: SyncProduct[] }>;
+  /** Per channel: the default index's fetch, and one per language index (`languageCode`). */
+  fetched: Array<{
+    channel: SyncChannel;
+    languageCode?: LanguageCodeEnum | null;
+    products: SyncProduct[];
+  }>;
   indexNamePrefix: string | undefined;
   enabledKeys: string[];
   purchasability: VariantsPurchasability | undefined;
@@ -43,8 +50,9 @@ export const planProductSync = ({
   const plan: ProductSyncPlan = { save: {}, delete: {}, deleteByProductId: [] };
 
   for (const { id: productId, deletedVariantIds } of requested) {
-    const fetchedPerChannel = fetched.map(({ channel, products }) => ({
+    const fetchedPerChannel = fetched.map(({ channel, languageCode, products }) => ({
       channel,
+      languageCode,
       product: products.find((product) => product.id === productId),
     }));
     const knownVariantIds = new Set([
@@ -59,8 +67,8 @@ export const planProductSync = ({
       continue;
     }
 
-    for (const { channel, product } of fetchedPerChannel) {
-      const indexName = channelListingToAlgoliaIndexId({ channel }, indexNamePrefix);
+    for (const { channel, languageCode, product } of fetchedPerChannel) {
+      const indexName = channelListingToAlgoliaIndexId({ channel }, indexNamePrefix, languageCode);
       const visibleVariants = (product?.variants ?? []).filter((variant) =>
         isVariantVisibleInChannel({
           productVariant: variant,

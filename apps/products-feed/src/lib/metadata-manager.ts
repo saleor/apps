@@ -4,6 +4,7 @@ import {
   resolveDecryptFallbacks,
   resolveEncryptKey,
 } from "@saleor/apps-shared/secret-key-resolution";
+import { BaseError } from "@saleor/errors";
 import { type Client } from "urql";
 
 import { env } from "@/env";
@@ -18,10 +19,23 @@ import {
 
 const logger = createLogger("MetadataManager");
 
+/**
+ * Saleor answered 404 on its GraphQL endpoint: the instance no longer exists.
+ */
+export const SaleorInstanceNotFoundError = BaseError.subclass("SaleorInstanceNotFoundError", {
+  props: { _brand: "MetadataManager.SaleorInstanceNotFoundError" as const },
+});
+
 export async function fetchAllMetadata(client: Client): Promise<MetadataEntry[]> {
   const { error, data } = await client
     .query<FetchAppDetailsQuery>(FetchAppDetailsDocument, {})
     .toPromise();
+
+  if (error?.response?.status === 404) {
+    throw new SaleorInstanceNotFoundError("Saleor API responded with 404 Not Found", {
+      cause: error,
+    });
+  }
 
   if (error) {
     const cause =

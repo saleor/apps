@@ -1,5 +1,42 @@
 # saleor-app-search
 
+## 1.38.1
+
+### Patch Changes
+
+- 02fb13e: Reference attribute values are now translated in language indexes. Before, a "Related products" or "Brand" value showed the referenced product's or page's English name in every language index. Now it shows that product's or page's translation, falling back to the English name when there is none.
+
+## 1.38.0
+
+### Minor Changes
+
+- f271fce: Search can now keep translated copies of your catalog in Algolia. Pick languages per channel for products, and one list for categories and pages; each language gets its own indexes (for example `shop.default-channel.fr.EUR.products`, `shop.categories.fr`) with every translatable field translated and the original text where a translation is missing. Before, all indexes held only the untranslated content. Adding a language fills its indexes with a full sync and offers to apply the recommended index settings to the new indexes only, leaving the default ones untouched. Translation edits in Saleor update them automatically. Existing installations need to grant the Manage translations permission from the app for translation edits to sync; until then, language indexes update with full syncs and product, category and page changes. Each language adds a full copy of the records to Algolia, and removing a language stops updating its indexes without deleting them.
+
+### Patch Changes
+
+- f271fce: Fixed the configuration page not updating after a save. Before, after saving the Algolia connection the rest of the page stayed disabled until you reloaded it. Now the page shows the saved settings right away.
+- 8c45aa7: Translating a category now updates its subcategories in the language indexes too. Before, subcategory records kept the old translated parent name in their category path until the next full sync. Now they are re-indexed together with the category.
+
+## 1.37.6
+
+### Patch Changes
+
+- c905153: Stock changes made with bulk stock updates (`stockBulkUpdate`, for example from an ERP or inventory sync) now reach Algolia. Before, the app only listened to "out of stock" and "back in stock" events, which Saleor does not send for bulk stock updates, so stock in the search index stayed stale until the product changed for another reason. The app now also subscribes to `PRODUCT_VARIANT_STOCK_UPDATED`.
+
+## 1.37.5
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
+## 1.37.4
+
+### Patch Changes
+
+- 4f5fa1d: Only Saleor installing this app can now set up or replace its installation in your store. Before, another app installed in the same store could send its own token to the app's install endpoint and take over the installation, so the app stopped working in that store until you reinstalled it. Installing and reinstalling the app works as before.
+- Updated dependencies [4921b95]
+  - @saleor/apps-ui-next@0.4.0
+
 ## 1.37.3
 
 ### Patch Changes

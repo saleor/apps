@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { SaleorMoney } from "./saleor-money";
 
+// Amounts from https://docs.stripe.com/currencies (issue saleor/apps#2450). USD and JPY are controls.
+const stripeAmountCases = [
+  { currency: "ISK", saleorAmount: 5, stripeAmount: 500 },
+  { currency: "ISK", saleorAmount: 4990, stripeAmount: 499000 },
+  { currency: "UGX", saleorAmount: 5, stripeAmount: 500 },
+  { currency: "MGA", saleorAmount: 500, stripeAmount: 500 },
+  { currency: "USD", saleorAmount: 5.25, stripeAmount: 525 },
+  { currency: "JPY", saleorAmount: 500, stripeAmount: 500 },
+];
+
 describe("SaleorMoney", () => {
   describe("createFromStripe", () => {
     it("creates a valid money object for valid input", () => {
@@ -77,5 +87,20 @@ describe("SaleorMoney", () => {
 
       expect(result._unsafeUnwrap().currency).toBe("USD");
     });
+  });
+
+  describe("currencies where Stripe decimals differ from ISO 4217", () => {
+    it.each(stripeAmountCases)(
+      "converts Stripe amount $stripeAmount $currency to $saleorAmount",
+      ({ currency, saleorAmount, stripeAmount }) => {
+        const money = SaleorMoney.createFromStripe({
+          amount: stripeAmount,
+          currency: currency.toLowerCase(),
+        })._unsafeUnwrap();
+
+        expect(money.amount).toBe(saleorAmount);
+        expect(money.currency).toBe(currency);
+      },
+    );
   });
 });

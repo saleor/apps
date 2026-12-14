@@ -9,6 +9,8 @@ const waitForTask = vi.fn().mockResolvedValue(undefined);
 const deleteObjects = vi.fn().mockResolvedValue(undefined);
 const browsed: Record<string, Array<{ objectID: string; syncRunId?: number }>> = {};
 const browseObjects = vi.fn();
+const deleteBy = vi.fn().mockResolvedValue(undefined);
+const setSettings = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("algoliasearch", () => ({
   default: () => ({
@@ -17,7 +19,8 @@ vi.mock("algoliasearch", () => ({
       saveObjects: (...args: unknown[]) =>
         Object.assign(Promise.resolve(saveObjects(...args)), { wait: waitForTask }),
       deleteObjects: (ids: string[], options: unknown) => deleteObjects(ids, options, indexName),
-      deleteBy: vi.fn().mockResolvedValue(undefined),
+      deleteBy: (...args: unknown[]) => deleteBy(indexName, ...args),
+      setSettings: (settings: unknown) => ({ wait: () => setSettings(indexName, settings) }),
       browseObjects: async (options: { batch: (hits: unknown[]) => void }) => {
         browseObjects(indexName, options);
         if (!browsed[indexName]) {
@@ -186,5 +189,97 @@ describe("AlgoliaSearchProvider bulk sync", () => {
     await provider.deleteProduct({ id: "product-1" });
 
     expect(deletions).toStrictEqual({ records: 3, products: 1 });
+  });
+});
+
+describe("AlgoliaSearchProvider language indexes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    saveObjects.mockResolvedValue(undefined);
+  });
+
+  const createLanguageProvider = (syncRunId?: number) =>
+    new AlgoliaSearchProvider({
+      appId: "app-id",
+      apiKey: "api-key",
+      indexNamePrefix: "shop",
+      channels: [
+        { slug: "belgium", currencyCode: "EUR" },
+        { slug: "usa", currencyCode: "USD" },
+      ],
+      pageEnabledKeys: [],
+      languages: { productLanguages: { belgium: ["FR", "NL"] }, contentLanguages: ["FR"] },
+      syncRunId,
+    });
+
+  it("removes a deleted product from the default and language indexes of every channel", async () => {
+    await createLanguageProvider().deleteProduct({ id: "p1" });
+
+    expect(deleteBy.mock.calls.map(([indexName]) => indexName)).toStrictEqual([
+      "shop.belgium.EUR.products",
+      "shop.belgium.fr.EUR.products",
+      "shop.belgium.nl.EUR.products",
+      "shop.usa.USD.products",
+    ]);
+  });
+
+  it("sweeps stale records from language indexes too", async () => {
+    browsed["shop.belgium.fr.EUR.products"] = [
+      { objectID: "kept", syncRunId: 42 },
+      { objectID: "stale", syncRunId: 41 },
+    ];
+
+    await createLanguageProvider(42).deleteNotWrittenInRun("PRODUCT");
+
+    expect(deleteObjects).toHaveBeenCalledWith(
+      ["stale"],
+      expect.anything(),
+      "shop.belgium.fr.EUR.products",
+    );
+  });
+
+  it("deletes categories and pages from every language index", async () => {
+    const provider = createLanguageProvider();
+
+    await provider.deleteCategories(["c1"]);
+    await provider.deletePages(["pg1"]);
+
+    expect(deleteObjects.mock.calls.map(([ids, , indexName]) => [indexName, ids])).toStrictEqual([
+      ["shop.categories", ["c1"]],
+      ["shop.categories.fr", ["c1"]],
+      ["shop.pages", ["pg1"]],
+      ["shop.pages.fr", ["pg1"]],
+    ]);
+  });
+
+  it("gives a language index its default index's settings plus the language", async () => {
+    await createLanguageProvider().updateIndicesSettings();
+
+    const settingsOf = (indexName: string) =>
+      setSettings.mock.calls.find(([name]) => name === indexName)?.[1];
+
+    expect(settingsOf("shop.belgium.fr.EUR.products")).toStrictEqual({
+      ...settingsOf("shop.belgium.EUR.products"),
+      indexLanguages: ["fr"],
+      queryLanguages: ["fr"],
+    });
+    expect(settingsOf("shop.categories.fr")).toStrictEqual({
+      ...settingsOf("shop.categories"),
+      indexLanguages: ["fr"],
+      queryLanguages: ["fr"],
+    });
+    expect(settingsOf("shop.belgium.EUR.products")).not.toHaveProperty("indexLanguages");
+    expect(setSettings).toHaveBeenCalledTimes(8);
+  });
+
+  it("leaves the default indexes alone when asked for language indexes only", async () => {
+    await createLanguageProvider().updateIndicesSettings({ languageIndexesOnly: true });
+
+    expect(setSettings.mock.calls.map(([indexName]) => indexName).sort()).toStrictEqual([
+      "shop.belgium.fr.EUR.products",
+      "shop.belgium.nl.EUR.products",
+      "shop.categories.fr",
+      "shop.pages.fr",
+    ]);
   });
 });

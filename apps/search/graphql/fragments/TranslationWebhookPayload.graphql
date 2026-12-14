@@ -1,0 +1,42 @@
+# Only the IDs: the worker reads translations from Saleor when it syncs.
+fragment TranslationWebhookPayload on TranslationTypes {
+  __typename
+  ... on ProductTranslation {
+    translatableContent {
+      productId
+    }
+  }
+  ... on ProductVariantTranslation {
+    translatableContent {
+      productVariantId
+    }
+  }
+  ... on CategoryTranslation {
+    translatableContent {
+      categoryId
+    }
+  }
+  ... on CollectionTranslation {
+    translatableContent {
+      collectionId
+    }
+  }
+  ... on PageTranslation {
+    translatableContent {
+      pageId
+    }
+  }
+  ... on AttributeTranslation {
+    translatableContent {
+      attributeId
+    }
+  }
+  ... on AttributeValueTranslation {
+    translatableContent {
+      attributeValueId
+      attribute {
+        attributeId
+      }
+    }
+  }
+}

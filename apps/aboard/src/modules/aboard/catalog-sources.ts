@@ -1,7 +1,12 @@
+import {
+  GOOGLE_MERCHANT_FEED_MAX_BYTES,
+  PRODUCT_CSV_MAX_BYTES as MIGRATE_TO_SALEOR_PRODUCT_CSV_MAX_BYTES,
+} from "@saleor/migrate-to-saleor";
+
 import { type SourceOption } from "./ui-types";
 
-export const PRODUCT_FEED_MAX_BYTES = 10 * 1024 * 1024;
-export const PRODUCT_CSV_MAX_BYTES = 5 * 1024 * 1024;
+export const PRODUCT_FEED_MAX_BYTES = GOOGLE_MERCHANT_FEED_MAX_BYTES;
+export const PRODUCT_CSV_MAX_BYTES = MIGRATE_TO_SALEOR_PRODUCT_CSV_MAX_BYTES;
 
 export const sourceOptions: SourceOption[] = [
   {

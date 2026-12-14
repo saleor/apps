@@ -184,9 +184,14 @@ Token typings: `node_modules/@saleor/macaw-ui/dist/theme/contract.css.d.ts`
 
 ## Layout family (`@saleor/apps-ui-next`)
 
+Browse the components in light and dark with `pnpm --filter @saleor/apps-ui-next storybook`.
+Before writing a component or CSS module in an app, check whether the package already has it.
+If two apps need the same piece, add it to the package with its own `*.stories.tsx` instead.
+
 | Need | Use |
 | ---- | --- |
-| Page shell (iframe-mounted config) | `DetailPageLayout` + `.Content` / `.RightSidebar` |
+| App page (header + left rail + sections, optional savebar) | `AppPageShell` |
+| Page shell parts, for layouts `AppPageShell` doesn't cover | `DetailPageLayout` + `.Content` / `.RightSidebar` |
 | Title / actions bar (not Dashboard TopNav) | `AppPageHeader` |
 | Bottom form actions | `Savebar` (fixed to iframe bottom; no Radix portal — apps lack Dashboard’s footer slot) |
 | Configuration hub (left rail + forms) | `SettingsPageContent` (`1fr` / `3fr`) |
@@ -197,14 +202,38 @@ Token typings: `node_modules/@saleor/macaw-ui/dist/theme/contract.css.d.ts`
 | Primary bordered settings block (entity detail) | `DetailSettingsCard` |
 | Secondary foldable section (SEO-style) | `DetailGroupBox` (`variant="secondary"`) |
 | Full-bleed fold inside a settings card | `DetailGroupBox` (`variant="flush"`) |
-| Guided setup with tasks + review rows | `SetupChecklist` |
+| Guided setup with tasks + review rows | `SetupChecklist` (`elevated` for the one at the top of a page) |
+| Full-bleed rows inside a `SettingsSection` | `RowList` + `RowListItem` |
+| ⋮ overflow menu on a card or row | `ActionsMenu` |
+| Numbered "how it works" steps in an `AsideInfoCard` | `FlowSteps` |
+| Identifier in text or a row (field name, event, gateway ID); JSON payload | `Code`; `CodeBlock` |
+| Read-only value to copy (webhook URL, ID) | `CopyableField` (`copyToClipboard` for custom buttons) |
+| Lift another surface like the checklist | `ElevatedBox` |
 | Dismissed setup (parked restore) | `ParkedSetupChecklist` |
 | Unsaved-changes confirmation | `ExitFormDialog` (+ `useUnsavedChangesGuard` from `@saleor/apps-shared`) |
 
 ### App shell contract
 
 Wrap app pages so layout owns spacing (do **not** add a global `<Box padding={10}>`
-around every page — it fights `DetailPageLayout` / `AppPageHeader`):
+around every page — it fights `DetailPageLayout` / `AppPageHeader`). `AppPageShell` covers the
+usual configuration page; render loading and error states inside it so the header doesn't shift:
+
+```tsx
+import { AppPageShell, Savebar } from "@saleor/apps-ui-next";
+
+<AppPageShell
+  title="Configuration"
+  back={{ href: "/configuration", title: "Configuration" }}
+  actions={docsLink}
+  description="Connect Stripe and assign configurations per channel."
+  aside={legend}
+  savebar={<Savebar>{/* … */}</Savebar>}
+>
+  {/* SettingsSections */}
+</AppPageShell>
+```
+
+The same page built from the parts:
 
 ```tsx
 import { DetailPageLayout, AppPageHeader, DetailSettingsCard, Savebar } from "@saleor/apps-ui-next";
@@ -424,12 +453,11 @@ main settings column (same slot as the full card) — do not restore via page-he
 or cog icons.
 
 ```tsx
-import { SetupChecklist, ParkedSetupChecklist, setupChecklistStyles } from "@saleor/apps-ui-next";
-import clsx from "clsx";
+import { SetupChecklist, ParkedSetupChecklist } from "@saleor/apps-ui-next";
 
 {!dismissed ? (
   <SetupChecklist
-    className={clsx(setupChecklistStyles.elevated, theme === "defaultDark" && setupChecklistStyles.elevatedDark)}
+    elevated
     title="Finish Stripe setup"
     progress={{ done: 1, total: 3 }}
     tasksSection={{ title: "Required" }}
@@ -466,7 +494,7 @@ import clsx from "clsx";
 line, chevron. Click reveals the full checklist.
 
 Task statuses: `pending` | `active` | `locked` | `completed` | `optional`.
-Use `setupChecklistStyles.elevated` for floating emphasis (never combine with a CSS `border`).
+`elevated` reads the Macaw theme and swaps the ring in dark mode; don't build the class name by hand.
 
 ### Typography and heading ownership
 
@@ -514,9 +542,21 @@ import { Globe } from "lucide-react";
 ### Full-bleed list rows
 
 Lists **inside bordered cards** are full-bleed: row dividers and hover hit areas
-reach the card edges. Put horizontal padding on the **row**
-(`padding: var(--mu-spacing-1) var(--mu-spacing-4)`), not on the list wrapper.
-See Dashboard `AssignListCard` and `ChannelListItem`.
+reach the card edges, and the padding sits on the **row**, not the list wrapper.
+Use `RowList` + `RowListItem` in a `SettingsSection`; for channels, `ChannelListItem`.
+See Dashboard `AssignListCard`.
+
+```tsx
+<SettingsSection title="Events" ownership="shop">
+  <RowList>
+    <RowListItem
+      title="Order created"
+      description="Sent when a customer places an order."
+      end={<Toggle pressed={enabled} onPressedChange={setEnabled} />}
+    />
+  </RowList>
+</SettingsSection>
+```
 
 ### Buttons and icons (`IconButton`, `iconSize`)
 
@@ -607,7 +647,8 @@ Bake a 1px hairline into the final shadow layer instead:
 | ------- | --------- |
 | `DetailSettingsCard` | Flat — `border: 1px solid var(--mu-colors-border-default1)`, no shadow |
 | Macaw `Modal` / `Popover` | Prefer macaw primitives |
-| `SetupChecklist` emphasis | Elevated — smooth-shadow-ring pattern above |
+| `SetupChecklist` emphasis | `elevated` prop |
+| Another surface that floats like the checklist | `<ElevatedBox>` in place of `<Box>` |
 
 Upstream pattern credit: [shadow-plugin](https://github.com/flornkm/shadow-plugin)
 / [shadow.floriankiem.com](https://shadow.floriankiem.com/).

@@ -1,5 +1,11 @@
 # saleor-app-onboarding
 
+## 0.1.19
+
+### Patch Changes
+
+- 1791f4f: Upgraded Next.js from v16.4.5 to v16.5.1
+
 ## 0.1.18
 
 ### Patch Changes
