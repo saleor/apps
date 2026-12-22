@@ -1,6 +1,6 @@
 ---
 name: verify-saleor-app
-description: Verify any Saleor app in this monorepo (apps/<app>) end to end on the Saleor Cloud sandbox. One helper, `verify-saleor-app <app>`, works out the app's package, store, env, ports and Dashboard surfaces from its code and live manifest, serves the checkout behind a quick tunnel, installs it through the Dashboard, proves new code on data the previous release saved, and drives the Dashboard like a merchant, with screenshots, videos and a review page as evidence. Use it to prove a change to any app works for a merchant or shopper: app pages, home widgets, extensions, payment or tax flows through a test client, provider webhooks, upgrades.
+description: 'Verify any Saleor app in this monorepo (apps/<app>) end to end on the Saleor Cloud sandbox. One helper, `verify-saleor-app <app>`, works out the app''s package, store, env, ports and Dashboard surfaces from its code and live manifest, serves the checkout behind a quick tunnel, installs it through the Dashboard, proves new code on data the previous release saved, and drives the Dashboard like a merchant, with screenshots, videos and a review page as evidence. Use it to prove a change to any app works for a merchant or shopper: app pages, home widgets, extensions, payment or tax flows through a test client, provider webhooks, upgrades.'
 ---
 
 # Verify a Saleor app
